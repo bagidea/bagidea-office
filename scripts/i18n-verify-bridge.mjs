@@ -27,7 +27,8 @@ export function verify() {
 
   // 1. Every seed key is bridged, dropped, or explicitly waiting for English.
   const seen = new Set();
-  for (const f of fs.readdirSync(SEED).filter((n) => /^[a-z]{2}\.json$/.test(n)))
+  // th.json is English-keyed (checked in 5 below); every other table is still Thai-keyed.
+  for (const f of fs.readdirSync(SEED).filter((n) => /^[a-z]{2}\.json$/.test(n) && n !== "th.json"))
     for (const k of Object.keys(read(path.join(SEED, f)))) seen.add(k);
   for (const k of seen)
     if (!(k in bridge) && !(k in dropped) && !missing.has(k)) errs.push(`seed key not classified: ${JSON.stringify(k).slice(0, 60)}`);
@@ -55,6 +56,19 @@ export function verify() {
   for (const g of merges) {
     const vals = new Set(g.map((k) => bridge[k]));
     if (vals.size !== 1 || vals.has(undefined)) errs.push(`merge group does not share one English value: ${g.join(" | ")}`);
+  }
+  // 5. th.json (PR 5) is the bridge inverted: English key -> an original Thai string.
+  const thFile = path.join(SEED, "th.json");
+  if (fs.existsSync(thFile)) {
+    const th = read(thFile);
+    for (const [en, thai] of Object.entries(th)) {
+      if (!hasEnglish(en) || hasThai(en)) errs.push(`th.json key is not English: ${JSON.stringify(en).slice(0, 40)}`);
+      if (!hasThai(thai)) errs.push(`th.json value has no Thai: ${JSON.stringify(en).slice(0, 40)}`);
+      if (bridge[thai] !== en) errs.push(`th.json entry is not an original pair: ${JSON.stringify(en).slice(0, 40)} -> ${JSON.stringify(thai).slice(0, 40)}`);
+      if (tokens(en) !== tokens(thai)) errs.push(`th.json placeholder mismatch: ${JSON.stringify(en).slice(0, 40)}`);
+    }
+    for (const [thai, en] of Object.entries(bridge))
+      if (hasThai(thai) && !(en in th)) errs.push(`bridged English key missing from th.json: ${JSON.stringify(en).slice(0, 40)}`);
   }
   return errs;
 }

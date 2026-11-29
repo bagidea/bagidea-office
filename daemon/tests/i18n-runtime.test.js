@@ -88,3 +88,13 @@ test("WinLang: an English-source window bypasses en and fetches th", async () =>
   assert.equal(th.tr("Cancel"), "ยกเลิก");
   assert.equal(th.tr("Unknown"), "Unknown");
 });
+
+test("th.json is the bridge inverted: English key -> the original Thai, served as an ordinary table", () => {
+  const { execFileSync } = require("child_process");
+  execFileSync(process.execPath, [path.join(__dirname, "..", "..", "scripts", "i18n-build-th.mjs"), "--check"], { stdio: "pipe" });
+  const { th } = S.buildSeeds(SEED);
+  assert.equal(th["Cancel"], "ยกเลิก");
+  assert.equal(th["Official"], "ทางการ");
+  assert.equal(th["In progress"], "กำลังทำ");
+  assert.ok(Object.keys(th).length > 700);
+});
