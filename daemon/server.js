@@ -33,6 +33,7 @@ const providers = require("./providers");
 const execBackend = require("./exec-backend");
 const worktree = require("./worktree");
 const semantic = require("./semantic");
+const i18nSeed = require("./i18n-seed");
 const media = require("./media");
 const proxy = require("./proxy");
 const { RunWatchdog } = require("./watchdog");
@@ -1080,10 +1081,10 @@ try {
     const runDir = path.join(__dirname, "i18n");
     if (!fs.existsSync(seedDir)) return;
     fs.mkdirSync(runDir, { recursive: true });
-    for (const f of fs.readdirSync(seedDir)) {
-      if (!f.endsWith(".json")) continue;
-      let seed = {}, run = {};
-      try { seed = JSON.parse(fs.readFileSync(path.join(seedDir, f), "utf8")); } catch {}
+    // Each cache answers Thai keys AND the English key of the same string (see i18n-seed.js).
+    for (const [lang, seed] of Object.entries(i18nSeed.buildSeeds(seedDir))) {
+      const f = lang + ".json";
+      let run = {};
       try { run = JSON.parse(fs.readFileSync(path.join(runDir, f), "utf8")); } catch {}
       const out = path.join(runDir, f), tmp = out + ".tmp";
       fs.writeFileSync(tmp, JSON.stringify({ ...seed, ...run }));
@@ -7644,7 +7645,9 @@ end tell`;
     // now-strip chrome) can be translated inline too.
     const L = String((req.url.split("?")[1] || "").replace(/^lang=/, "")).toLowerCase();
     let map = {};
-    if (L && L !== "th" && /^[a-z]{2}$/.test(L)) {
+    // Any language, "th" and "en" included: which source language a surface is written in
+    // is the surface's business (it may bypass this call), not the server's.
+    if (/^[a-z]{2}$/.test(L)) {
       try { map = JSON.parse(fs.readFileSync(path.join(__dirname, "i18n", L + ".json"), "utf8")); } catch {}
     }
     res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
@@ -7659,7 +7662,7 @@ end tell`;
       try {
         const { lang, strings } = JSON.parse(body);
         const L = String(lang || "").toLowerCase();
-        if (!L || L === "th" || !Array.isArray(strings)) { res.writeHead(400); return res.end("bad"); }
+        if (!/^[a-z]{2}$/.test(L) || !Array.isArray(strings)) { res.writeHead(400); return res.end("bad"); }
         const dir = path.join(__dirname, "i18n");
         fs.mkdirSync(dir, { recursive: true });
         const file = path.join(dir, L + ".json");
@@ -7682,22 +7685,19 @@ end tell`;
         reply();
         const gm = (reg.apiKeys || {}).GEMINI_API_KEY;
         if (!missing.length || !gm) return;
-        const langName = { en: "English", zh: "Simplified Chinese", ja: "Japanese",
-          ko: "Korean", es: "Spanish", fr: "French", de: "German", hi: "Hindi",
-          ar: "Arabic", pt: "Portuguese", ru: "Russian", id: "Indonesian",
-          vi: "Vietnamese" }[L] || L;
-        // batch in chunks to keep prompts sane
+        const langName = i18nSeed.LANG_NAMES[L] || L;
+        // Only Thai or English prose is ever sent out, each with its own source language;
+        // a string already in the target language, or a URL/number, is not.
         const chunks = [];
-        for (let i = 0; i < missing.length; i += 60) chunks.push(missing.slice(i, i + 60));
+        for (const { from, strings: list } of i18nSeed.planGapFill(missing, L))
+          for (let i = 0; i < list.length; i += 60) chunks.push({ from, list: list.slice(i, i + 60) });
+        if (!chunks.length) return;
         let pending = chunks.length;
         const finish = () => { if (--pending <= 0) {
           try { const tmp = file + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(cache)); fs.renameSync(tmp, file); } catch {}
         } };
-        for (const chunk of chunks) {
-          const prompt = `Translate these UI strings from Thai to ${langName}. ` +
-            `Keep emoji, symbols, numbers, code and placeholders (like \${...}, <...>) EXACTLY. ` +
-            `Natural, concise product-UI wording. Return ONLY a JSON object mapping each ` +
-            `original string to its translation.\n\n` + JSON.stringify(chunk);
+        for (const { from, list: chunk } of chunks) {
+          const prompt = i18nSeed.gapPrompt(from, langName, chunk);
           const reqBody = JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
