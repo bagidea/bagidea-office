@@ -1131,7 +1131,7 @@
     ["en", "🇬🇧 English"], ["zh", "🇨🇳 中文"], ["es", "🇪🇸 Español"], ["hi", "🇮🇳 हिन्दी"],
     ["ar", "🇸🇦 العربية"], ["pt", "🇧🇷 Português"], ["ru", "🇷🇺 Русский"], ["ja", "🇯🇵 日本語"],
     ["de", "🇩🇪 Deutsch"], ["fr", "🇫🇷 Français"], ["ko", "🇰🇷 한국어"], ["id", "🇮🇩 Indonesia"],
-    ["vi", "🇻🇳 Tiếng Việt"], ["th", "🇹🇭 ไทย"],
+    ["vi", "🇻🇳 Tiếng Việt"], ["th", "🇹🇭 Thai"],
   ];
   // DICT["thai"] = { en, zh, ja }
   const DICT = {
@@ -1272,15 +1272,34 @@
     } catch { return "en"; }
   }
   let LANG = uiLang();
-  // Runtime cache (curated DICT seeds it; Gemini fills the rest, persisted).
-  let TR = {};   // thai -> translation for the CURRENT language
+  // English is the source language of every string in this file; each other language (Thai
+  // included) is a table keyed by the English string. Stray Thai (the daemon's own messages,
+  // until server.js is rewritten) is still looked up in the legacy Thai-keyed tables.
+  const THAI = /[฀-๿]/;
+  const ENGLISH = /[A-Za-z]/;
+  let _pending = new Set(), _timer = null;
+  const _asked = new Set();   // English strings already sent for translation this session
+  // Runtime cache (curated DICT seeds it; the translator fills the rest, persisted).
+  let TR = {};   // source string -> translation for the CURRENT language
   function loadTR() {
     TR = {};
     try { Object.assign(TR, JSON.parse(localStorage.getItem("i18n2_" + LANG) || "{}")); } catch {}
     for (const [k, v] of Object.entries(DICT)) if (v[LANG]) TR[k] = v[LANG];
   }
   loadTR();
-  function tr(s) { if (!s) return s; return TR[String(s).trim()] || s; }
+  function tr(s) {
+    if (!s) return s;
+    const k = String(s).trim();
+    if (TR[k]) return TR[k];
+    // An English string the code itself passes through tr() and this language has no
+    // translation for yet: ask the daemon. Only strings written in the source are ever sent here;
+    // page text that merely looks English (chat, names, file names) is never queued.
+    if (LANG !== "en" && ENGLISH.test(k) && !THAI.test(k) && k.length <= 400 && !_asked.has(k)) {
+      _asked.add(k); _pending.add(k);
+      clearTimeout(_timer); _timer = setTimeout(fetchTR, 400);
+    }
+    return s;
+  }
   const t = tr;  // back-compat for inline ${t(...)} uses
 
   // Dynamic content (chat, feed, agent names, thread titles, live counters)
@@ -1291,10 +1310,9 @@
     while (el) { if (el.id && NO_I18N.has(el.id)) return true; el = el.parentElement; }
     return false;
   }
-  const THAI = /[฀-๿]/;
-  let _pending = new Set(), _timer = null;
 
-  // Translate exact matches in a subtree; collect unknown Thai for the API.
+  // Translate exact matches in a subtree. Unknown Thai (the daemon's messages) is collected for
+  // the API; unknown English page text is NOT — only tr() sends English (see above).
   function applyI18n(root) {
     if (inNoI18n(root)) return;
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -1373,7 +1391,7 @@
       applyI18n(document.body);
       // tr()-built chrome (the now-strip) may have rendered from a task event
       // that beat the async preload — re-render it now that TR is complete, or
-      // a steady "กำลังทำ N งาน" would stay Thai until the next task change.
+      // a steady "Working on N tasks" would stay Thai until the next task change.
       try { renderRunning(); } catch {}
       _obs.observe(document.body, { childList: true, subtree: true });
       setInterval(() => { if (!document.hidden) applyI18n(document.body); }, 1500);
@@ -1482,7 +1500,7 @@
       f.textContent = id[0].toUpperCase();
       face(f, id, 36);
       const nm = document.createElement("div");
-      nm.className = "nm"; nm.textContent = id === "ceo" ? nameOf(id) + " 〔คุณ〕" : nameOf(id);
+      nm.className = "nm"; nm.textContent = id === "ceo" ? nameOf(id) + " " + tr("〔You〕") : nameOf(id);
       const dot = document.createElement("div");
       dot.className = "dot";
       dot.style.background = DOTS[agents[id].state] || "#4ade80";
@@ -1499,11 +1517,11 @@
       const ed = document.createElement("div");
       ed.className = "editbtn";
       ed.textContent = "✏";
-      ed.title = "แก้ไข " + nameOf(id);
+      ed.title = tr("Edit") + " " + nameOf(id);
       ed.onclick = (e) => { e.stopPropagation(); openEditor(id); };
       seat.appendChild(ed);
       seat.title = id === "ceo"
-        ? `${nameOf(id)} — นี่คือคุณเอง สั่งงานที่นี่แล้ว Director จะมารับคำสั่ง`
+        ? `${nameOf(id)} ${tr("— This is you. Issue commands here and the Director will take them.")}`
         : `${nameOf(id)} — ${roleOf(id)} (double-click: ID card)`;
       railEl.appendChild(seat);
     }
@@ -1627,11 +1645,10 @@
     return (ev.agent === target || (target === "ceo" && ev.agent === "main")) &&
       (!ev.session || !CUR[target] || ev.session === CUR[target]);
   }
-  // Tool name → short, human "what am I doing" phrase. Reuses the Thai tool
-  // descriptions shipped from constants.js (BUILTIN_DESC, e.g. Read → "อ่านไฟล์ /
-  // รูปภาพ / PDF") and tr()'s BOTH the verb and the description into the active
-  // UI language — same pattern as the rest of the UI (Thai source → tr() →
-  // Gemini auto-translate for non-en/zh/ja). Falls back to the raw name for
+  // Tool name → short, human "what am I doing" phrase. Reuses the tool descriptions
+  // shipped from constants.js (BUILTIN_DESC — still Thai until that file moves to English,
+  // REKEY-PLAN PR 14) and tr()'s BOTH the verb and the description into the active UI
+  // language — the same pattern as the rest of the UI. Falls back to the raw name for
   // unknown / MCP tools so the user always sees *something*.
   function toolLabel(tool) {
     if (!tool) return tr("Working…");
@@ -1765,8 +1782,8 @@
   const escN = (x) => String(x ?? "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
   const uiPost = (p, body) => fetch(p, { method: "POST", headers: { "content-type": "application/json", "x-bagidea-ui": "1" }, body: JSON.stringify(body || {}) });
   let NTF_UNREAD = 0;
-  const KIND_TH = { "tool-permission": "ขอใช้เครื่องมือ", "project-trust": "hook ของโปรเจกต์", proposal: "ข้อเสนอโปรเจกต์",
-    blocked: "agent ติด รอคำตอบ", job: "งานรอสั่งรัน", workflow: "workflow รออนุมัติ", plugin: "plugin ถาม" };
+  const KIND_LABEL = { "tool-permission": "Tool request", "project-trust": "Project hook", proposal: "Project proposal",
+    blocked: "Agent stuck, awaiting a reply", job: "Job awaiting run", workflow: "Workflow awaiting approval", plugin: "Plugin question" };
   function apvPending() { return apvList ? apvList.children.length : 0; }
   function renderApvCount() {
     const c = document.getElementById("apvCount"); if (!c) return;
@@ -1809,7 +1826,7 @@
     const d = document.createElement("div");
     d.id = "apv-" + item.id; d.className = "apv";
     d.innerHTML =
-      `<div class="k">${escN(KIND_TH[item.kind] || item.kind)}${item.agent ? " · " + escN(nameOf(item.agent)) : ""}</div>` +
+      `<div class="k">${escN(tr(KIND_LABEL[item.kind] || item.kind))}${item.agent ? " · " + escN(nameOf(item.agent)) : ""}</div>` +
       `<div class="h">${escN(item.title)}</div>` +
       (item.detail ? `<div class="d">${escN(item.detail)}</div>` : "") +
       `<textarea placeholder="${tr("Leave a message for the team (optional)")}"></textarea><div class="row"></div>`;
@@ -1967,10 +1984,10 @@
           sel.appendChild(o);
         }
       };
-      fill(inSel, "audioinput", audioInId(), "ไมโครโฟน");
-      fill(outSel, "audiooutput", audioOutId(), "ลำโพง");
+      fill(inSel, "audioinput", audioInId(), "Microphone");
+      fill(outSel, "audiooutput", audioOutId(), "Speaker");
     } catch {
-      if (note) note.textContent = "อ่านรายชื่ออุปกรณ์เสียงไม่ได้ — ลองอนุญาตไมโครโฟนก่อน";
+      if (note) note.textContent = "Can't read the audio device list — try allowing the microphone first";
     }
     inSel.onchange = () => { try { localStorage.setItem("audioIn", inSel.value); } catch {} };
     if (sinkOK) {
@@ -1980,7 +1997,7 @@
       };
     } else {
       outSel.disabled = true;
-      if (note) note.textContent = "ℹ️ ระบบนี้ยังไม่รองรับการเลือกลำโพงในแอป — เสียงจะออกอุปกรณ์เริ่มต้น (เปลี่ยนได้ที่การตั้งค่าเสียงของ Windows/macOS)";
+      if (note) note.textContent = "ℹ️ This system doesn't support choosing a speaker in the app yet — sound will go to the default device (change it in the Windows/macOS sound settings)";
     }
   }
 
@@ -2001,7 +2018,7 @@
     src.connect(proc);
     proc.connect(ctx.destination);
     _rec = rec;
-    _recTimeout = setTimeout(() => voiceAbort("⏱ เกิน 60 วินาที — ตัดจบอัตโนมัติ"), 60000);
+    _recTimeout = setTimeout(() => voiceAbort("⏱ Over 60 seconds — Auto-terminated"), 60000);
   }
 
   function recStop() {
@@ -2063,7 +2080,7 @@
     if (lb) lb.classList.toggle("nokey", !FEATURES.live);
   }
   function voiceGateFail() {
-    pillShow("✗ ฟีเจอร์เสียงต้องมี Main API key (OpenAI หรือ Gemini)", "เปิดหน้าตั้งค่าให้แล้ว", false);
+    pillShow("✗ Voice features require a Main API key (OpenAI or Gemini)", "Settings page opened", false);
     setTimeout(pillHide, 3600);
     openSettings("connect");
   }
@@ -2072,17 +2089,17 @@
     if (!FEATURES.stt) { voiceGateFail(); return false; }
     if (_rec || _voiceBusy) return false;
     try { await recStart(); } catch (e) {
-      pillShow("✗ ไมโครโฟนไม่พร้อม — กดอนุญาตไมค์ให้แอปก่อน", "", false);
+      pillShow("✗ Microphone not ready — please grant microphone permission to the app first", "", false);
       setTimeout(pillHide, 3500);
       return false;
     }
-    pillShow("กำลังฟัง… พูดได้เลย", hint, true);
+    pillShow("Listening… speak now", hint, true);
     return true;
   }
   async function voiceFinish() {
     const blob = recStop();
     if (!blob) { pillHide(); return null; }
-    pillShow("⏳ กำลังถอดเสียง…", "", false);
+    pillShow("⏳ Transcribing…", "", false);
     _voiceBusy = true;
     try {
       const r = await fetch("/voice/transcribe", { method: "POST",
@@ -2105,13 +2122,13 @@
   let LIVE = null;
   async function liveStart() {
     if (!FEATURES.live) {
-      addChip("📞 Realtime ต้องมี GEMINI_API_KEY — ตั้งใน ⚙ CONNECT");
+      addChip("📞 Realtime requires GEMINI_API_KEY — set in ⚙ CONNECT");
       return openSettings("connect");
     }
     const btn = document.getElementById("liveBtn");
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraint({ channelCount: 1 }) }); }
-    catch { return addChip("📞 เปิดไมค์ไม่ได้ — กดอนุญาตไมค์ก่อน"); }
+    catch { return addChip("📞 Cannot open microphone — please allow microphone access first"); }
     // calls always go to the main agent (it uses its own voice, or a default preset)
     const ws = new WebSocket(`ws://127.0.0.1:8787/live?agent=main`);
     const ctxIn = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
@@ -2119,11 +2136,11 @@
     let playAt = 0;
     LIVE = { ws, stream, ctxIn, playCtx };
     btn.classList.add("rec");
-    pillShow("📞 กำลังเชื่อมต่อสายสด…", "กด 📞 อีกครั้งเพื่อวางสาย", false);
+    pillShow("📞 Connecting live call…", "Press 📞 again to hang up", false);
 
     ws.onmessage = (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch { return; }
-      if (m.type === "live-ready") pillShow("📞 สายต่อแล้ว — พูดได้เลย", "กด 📞 เพื่อวางสาย", true);
+      if (m.type === "live-ready") pillShow("📞 Call connected — speak now", "Press 📞 to hang up", true);
       else if (m.type === "error") { addChip("📞 " + m.text); liveStop(); }
       else if (m.type === "audio") {
         // 24k PCM16 → schedule back-to-back for smooth playback.
@@ -2201,6 +2218,8 @@
       // are retried server-side and otherwise skipped QUIETLY — a line that just
       // didn't get spoken shouldn't spam an alarming chip. Keep draining the queue.
       const msg = String((e && e.message) || e);
+      // The Thai words match the daemon's current error text (server.js moves to English in
+      // REKEY-PLAN PR 12/13); the English words match provider errors.
       if (/GEMINI_API_KEY|ต้องมี|ไม่รู้จักเสียง|api[_ ]?key|unauthor|forbidden|quota|invalid|permission/i.test(msg))
         addChip("🗣✗ " + msg.slice(0, 80));
       speakNext();
@@ -2211,7 +2230,7 @@
   // lands in the button's input box for you to review and send yourself.
   function wireMic(btn, input) {
     if (!btn) return;
-    btn.title = "🎤 คลิกเพื่อพูด — คลิกอีกครั้งเพื่อหยุด (ข้อความลงช่องพิมพ์)";
+    btn.title = "🎤 Click to speak — click again to stop (text goes to input field)";
     btn.onclick = async (e) => {
       e.preventDefault();
       if (btn.classList.contains("rec")) {
@@ -2227,7 +2246,7 @@
             input.focus();
           }
         }
-      } else if (await voiceBegin("คลิก 🎤 อีกครั้งเพื่อหยุด")) {
+      } else if (await voiceBegin("Click 🎤 again to stop")) {
         btn.classList.add("rec");
       }
     };
@@ -2241,7 +2260,7 @@
   async function _pttSend() {
     const val = await voiceFinish();
     if (!val) return;
-    pillShow("🎤 " + val.slice(0, 90), "ส่งแล้ว ✓", false);
+    pillShow("🎤 " + val.slice(0, 90), "Sent ✓", false);
     setTimeout(pillHide, 2400);
     // A spoken command is a REAL chat message: in normal mode the pane jumps to
     // the CEO seat and the words land as your bubble (with a voice badge); feed
@@ -2259,10 +2278,10 @@
     refreshThreadBar();
   }
   // Click the mic button = toggle (press to start, press to send).
-  window.pttToggle = () => { if (_rec) _pttSend(); else voiceBegin("กดอีกครั้ง / ปล่อยปุ่มเพื่อส่ง"); };
+  window.pttToggle = () => { if (_rec) _pttSend(); else voiceBegin("Press again / release to send"); };
   // Hold-to-talk from the global hotkey: key DOWN starts, key UP sends.
   window.pttSet = (on) => {
-    if (on) { if (!_rec) voiceBegin("ปล่อยปุ่มเพื่อส่ง"); }
+    if (on) { if (!_rec) voiceBegin("Release to send"); }
     else if (_rec) _pttSend();
   };
   // Tell the shell which chord to listen for (persisted per machine).
@@ -2349,13 +2368,13 @@
     return d;
   }
   function clearFeed() {
-    feedEl.innerHTML = `<div id="feedEmpty">— เงียบสงบ… รอความเคลื่อนไหวในออฟฟิศ —</div>`;
+    feedEl.innerHTML = `<div id="feedEmpty">— quiet… waiting for office activity —</div>`;
   }
   document.getElementById("feedClear").onclick = clearFeed;
   // Permission requests become ACTIONABLE cards right in the stream — the
   // same broker answers, no mode-switch needed to unblock an agent.
   function addFeedPerm(ev) {
-    const d = addFeed(ev.agent, "🛡 ขอใช้ " + ev.tool, ev.session || "", "alert");
+    const d = addFeed(ev.agent, tr("🛡 Requesting access") + " " + ev.tool, ev.session || "", "alert");
     d.id = "fperm-" + ev.perm;
     let inp = "";
     try { inp = JSON.stringify(JSON.parse(ev.input)); } catch { inp = String(ev.input || ""); }
@@ -2367,9 +2386,9 @@
     }
     const row = document.createElement("div");
     row.className = "fpbtns";
-    row.innerHTML = `<button class="ok">✓ อนุญาต</button>` +
-      `<button class="ok" title="อนุญาต ${ev.tool} ให้ agent นี้ตลอดไป">✓✓ ตลอดไป</button>` +
-      `<button class="no">✗ ไม่</button>`;
+    row.innerHTML = `<button class="ok">✓ Allow</button>` +
+      `<button class="ok" title="${tr("Allow")} ${ev.tool} ${tr("for this agent permanently")}">✓✓ Always</button>` +
+      `<button class="no">✗ Deny</button>`;
     const bt = row.querySelectorAll("button");
     bt[0].onclick = () => respondPerm(ev.perm, "allow");
     bt[1].onclick = () => respondPerm(ev.perm, "allow", true);
@@ -2530,28 +2549,28 @@
     if (ev.type === "chat.message") addFeed(ev.sub || ev.agent, ev.text, sess, ev.sub ? "ghostly" : "");
     else if (ev.type === "task.progress") addFeed(ev.agent, "⚙ " + (ev.tool || "…"), sess);
     else if (ev.type === "subagent.progress") addFeed(ev.sub, "⚙ " + (ev.tool || "…"), sess, "ghostly");
-    else if (ev.type === "subagent.spawned") addFeed(ev.sub, "👻 แตกร่างรับงาน: " + String(ev.text || "").slice(0, 80), sess, "ghostly");
-    else if (ev.type === "subagent.done") addFeed(ev.sub, ev.ok ? "✓ งานเสร็จ กลับเข้าร่าง" : "✗ ล้มเหลว", sess, "ghostly");
+    else if (ev.type === "subagent.spawned") addFeed(ev.sub, tr("👻 Cloning for task:") + " " + String(ev.text || "").slice(0, 80), sess, "ghostly");
+    else if (ev.type === "subagent.done") addFeed(ev.sub, ev.ok ? "✓ Task completed, merged back" : "✗ Failed", sess, "ghostly");
     else if (ev.type === "perm.requested") addFeedPerm(ev);
     else if (ev.type === "perm.approved") {
-      if (!resolveFeedPerm(ev.perm, ev.via === "rule" ? "✓ อนุญาตอัตโนมัติ (ตามสิทธิ์ที่ให้ไว้)" : "✓ อนุญาตแล้ว", true))
+      if (!resolveFeedPerm(ev.perm, ev.via === "rule" ? "✓ Auto-allowed (based on granted permissions)" : "✓ Allowed", true))
         addFeed(ev.agent, "🛡 " + ev.tool + " — allowed ✓", sess);
     } else if (ev.type === "perm.denied") {
-      if (!resolveFeedPerm(ev.perm, ev.via === "timeout" ? "✗ หมดเวลา — ปฏิเสธอัตโนมัติ" : "✗ ไม่อนุญาต", false))
+      if (!resolveFeedPerm(ev.perm, ev.via === "timeout" ? "✗ Timeout — auto-rejected" : "✗ Denied", false))
         addFeed(ev.agent, "🛡 " + ev.tool + " — denied ✗", sess);
     }
     else if (ev.type === "trust.requested")
-      addFeed(ev.agent || "main", "🛡 โปรเจค " + (ev.project || "") + " มี hook ของตัวเอง — รออนุมัติ", sess);
+      addFeed(ev.agent || "main", tr("🛡 Project") + " " + (ev.project || "") + " " + tr("has its own hook — awaiting approval"), sess);
     else if (ev.type === "trust.approved" || ev.type === "trust.denied")
-      addFeed("main", "🛡 โปรเจค " + (ev.project || "") +
-        (ev.type === "trust.approved" ? " — อนุมัติ hook แล้ว ✓" : " — ไม่อนุมัติ hook ✗"), sess);
-    else if (ev.type === "task.completed") addFeed(ev.agent, "✓ งานเสร็จ", sess);
-    else if (ev.type === "task.failed") addFeed(ev.agent, "✗ งานล้มเหลว", sess);
-    else if (ev.type === "task.delegated") addFeed("main", "📋 มอบหมายงานให้ " + nameOf(ev.target), sess);
-    else if (ev.type === "ceo.summon") addFeed("main", "👑 เข้ารับคำสั่งจาก CEO", sess);
-    else if (ev.type === "ceo.report") addFeed("main", "📨 ส่งสรุปงานให้ CEO", sess);
-    else if (ev.type === "collab.started") addFeed((ev.agents || ["main"])[0], "🤝 ประชุมเริ่ม: " + String(ev.text || ""), sess);
-    else if (ev.type === "skill.created") addFeed(ev.agent, "📚 เรียนรู้สกิลใหม่: " + ev.skill, sess);
+      addFeed("main", tr("🛡 Project") + " " + (ev.project || "") +
+        (ev.type === "trust.approved" ? " — hook approved ✓" : " — hook not approved ✗"), sess);
+    else if (ev.type === "task.completed") addFeed(ev.agent, "✓ Task completed", sess);
+    else if (ev.type === "task.failed") addFeed(ev.agent, "✗ Task failed", sess);
+    else if (ev.type === "task.delegated") addFeed("main", tr("📋 Assigning task to") + " " + nameOf(ev.target), sess);
+    else if (ev.type === "ceo.summon") addFeed("main", "👑 Taking orders from CEO", sess);
+    else if (ev.type === "ceo.report") addFeed("main", "📨 Sending task summary to CEO", sess);
+    else if (ev.type === "collab.started") addFeed((ev.agents || ["main"])[0], tr("🤝 Meeting started:") + " " + String(ev.text || ""), sess);
+    else if (ev.type === "skill.created") addFeed(ev.agent, tr("📚 Learning new skill:") + " " + ev.skill, sess);
     // Plugins changed anywhere (this window, another, the Hub, an agent) → keep the open
     // Plugins panel in sync so it never shows a stale installed/removed state.
     else if (ev.type === "plugins.changed") {
@@ -2582,7 +2601,7 @@
     else if (ev.type === "proposal.approved") markProposalResolved(ev.proposal, true);
     else if (ev.type === "proposal.rejected") markProposalResolved(ev.proposal, false);
     else if (ev.type === "memory.learned")
-      addFeed(ev.agent, "🧠 จดความจำใหม่ " + ev.count + " ข้อ", "");
+      addFeed(ev.agent, tr("🧠 Saving new memory") + " " + ev.count + " " + tr("items"), "");
     else if (ev.type === "plugin.intent" && ev.repo) {
       // A bagidea:// "install" deep link reached the office. Open the Plugins Hub
       // window pre-loaded with this repo for a CONFIRM-then-install — never silent.
@@ -2647,7 +2666,7 @@
         `<pre>${safe}</pre>` +
         `<div class="row"><button class="allow">✓ Allow</button>` +
         `<button class="allow" style="border-color:#4ade80;color:#4ade80" ` +
-        `title="อนุญาต ${esc(ev.tool)} ให้ agent นี้ตลอดไป — ไม่ถามซ้ำอีก">✓✓ ตลอดไป</button>` +
+        `title="${tr("Allow")} ${esc(ev.tool)} ${tr("for this agent permanently — won't ask again")}">✓✓ Always</button>` +
         `<button class="deny">✗ Deny</button></div>`;
       const btns = d.querySelectorAll("button");
       btns[0].onclick = () => respondPerm(ev.perm, "allow");
@@ -2661,11 +2680,11 @@
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ id, decision, always }),
     });
-    if (r.ok && always) addChip("🛡 จำสิทธิ์แล้ว — เครื่องมือนี้จะไม่ถามซ้ำสำหรับ agent นี้");
+    if (r.ok && always) addChip("🛡 Permission remembered — this tool won't ask again for this agent");
     if (!r.ok) {
       // Stale card (daemon restarted / request already timed out) — clean up.
       removePermCard(id);
-      addChip("🛡 การ์ดนี้หมดอายุไปแล้ว (คำขอถูกปิดไปก่อนหน้า)");
+      addChip("🛡 This card has expired (the request was already closed)");
     }
   }
   // ---- project trust (issue #39) -------------------------------------------
@@ -2722,11 +2741,11 @@
 
   // ---- daylight picker ------------------------------------------------------
   const DAY_OPTS = [
-    ["auto", "🔄 AUTO — ตามเวลาเครื่อง"],
-    [7.5, "🌅 เช้าตรู่"],
-    [13, "☀️ กลางวัน"],
-    [17.3, "🌇 เย็น"],
-    [22, "🌙 กลางคืน"],
+    ["auto", "🔄 AUTO — follow clock"],
+    [7.5, "🌅 Dawn"],
+    [13, "☀️ Daytime"],
+    [17.3, "🌇 Evening"],
+    [22, "🌙 Night"],
   ];
   // Remembered across restarts/updates so the world's atmosphere — and the
   // checkmark — survive a wiped journal (a fresh install just gets "auto").
@@ -2921,7 +2940,7 @@
       // set (✅ test / replace) and unset (paste + save). No ✕.
       card.innerHTML =
         `<div class="meta"><b>${has ? "✅" : "⚠️"} ${label} <span style="font-weight:400;color:var(--dim);font-size:10px">(${name})</span></b>
-          <span class="kstat">${has ? "<code>" + maskKey((regAll.apiKeys || {})[name]) + "</code> · " + feats : "Not configured → " + feats + " Will not work · Key required: " + where}</span></div>` +
+          <span class="kstat">${has ? "<code>" + maskKey((regAll.apiKeys || {})[name]) + "</code> · " + feats : tr("Not configured →") + " " + feats + " " + tr("Will not work · Key required:") + " " + where}</span></div>` +
         (has
           ? `<div class="winbtn" data-a="test" title="Test if key actually works">🧪</div>
              <div class="winbtn" data-a="change" title="Change key">🔄</div>`
@@ -3526,10 +3545,10 @@
       };
       const hireBtn = modalCard.querySelector("#newAgent");
       hireBtn.onclick = () => {
-        if (nStaff >= MAXSTAFF) return addChip(`Office is full — maximum ${MAXSTAFF} people (use ghost clones for parallel tasks)`);
+        if (nStaff >= MAXSTAFF) return addChip(`${tr("Office is full — maximum")} ${MAXSTAFF} ${tr("people (use ghost clones for parallel tasks)")}`);
         openEditor(null);
       };
-      if (nStaff >= MAXSTAFF) { hireBtn.classList.add("nokey"); hireBtn.textContent = `Office full (${nStaff}/${MAXSTAFF})`; }
+      if (nStaff >= MAXSTAFF) { hireBtn.classList.add("nokey"); hireBtn.textContent = `${tr("Office full (")}${nStaff}/${MAXSTAFF})`; }
       // 🪟 Start with Windows — reflects the live HKCU Run key (tray-synced).
       const startupSw = modalCard.querySelector("#startupSw");
       if (startupSw) {
@@ -3656,7 +3675,7 @@
         row.className = "arow";
         row.style.cursor = on ? "default" : "pointer";
         row.innerHTML = `<div class="meta"><b>${on ? "✅" : "🔒"} ${name}</b>
-          <span>${on ? desc : "Requires main key: " + need + " — Click to go to settings"}</span></div>`;
+          <span>${on ? desc : tr("Requires main key:") + " " + need + " " + tr("— Click to go to settings")}</span></div>`;
         if (!on) row.onclick = () => openSettings("connect");
         sysBox.appendChild(row);
       }
@@ -3878,7 +3897,7 @@
             row.className = "arow";
             row.style.marginLeft = "18px";
             row.innerHTML = `<div class="meta"><b>${isGroup ? "🗣" : isSub ? "👻" : "🧵"} ${s.title || s.key}</b>` +
-              `<span>${isSub ? `Clone of ${nameOf(s.parent)} · ` +
+              `<span>${isSub ? `${tr("Clone of")} ${nameOf(s.parent)} · ` +
                 (s.ok === false ? "✗ Failed · " : s.ok ? "✓ Success · " : "⏳ · ") : ""}` +
               `${new Date(s.ts).toLocaleString()}</span></div>` +
               `<div class="winbtn hide" title="Delete">✕</div>`;
@@ -4484,7 +4503,7 @@
     }
     const list = document.getElementById("fsList");
     list.innerHTML = (r.dirs || []).length ? "" :
-      `<div style="font-size:11px;color:var(--dim);padding:8px">— ไม่มีโฟลเดอร์ย่อย —</div>`;
+      `<div style="font-size:11px;color:var(--dim);padding:8px">— No subfolders —</div>`;
     for (const name of r.dirs || []) {
       const row = document.createElement("div");
       row.className = "fsrow";
@@ -4573,32 +4592,32 @@
   // 🎨 opens the full standalone 3D editor window (the daemon launches Godot).
   document.getElementById("editBtn").onclick = () => {
     api("/editor/open", {});
-    addChip("🎨 กำลังเปิด 3D Editor (หน้าต่างแยก)… จัดของเสร็จกดบันทึก แล้ววอลเปเปอร์อัปเดตทันที");
+    addChip("🎨 Opening 3D Editor (separate window)… Arrange items and click save, the wallpaper will update instantly");
   };
   async function openPlugins() {
     modal.classList.add("open");
     const r = await fetch("/plugins").then((x) => x.json()).catch(() => ({ plugins: [] }));
     modalCard.innerHTML = hdr("🧩 PLUGINS") +
-      `<div style="font-size:11px;color:var(--dim);margin-bottom:8px">ส่วนขยายของออฟฟิศ — คลิกเพื่อเปิดแผง · agents สั่งงาน plugin เหล่านี้ได้</div>
-       <button class="bigbtn" id="plgHub" style="margin-bottom:10px">🧩 เรียกดู Plugins Hub (ชุมชน) — กดติดตั้งทีเดียว</button>
-       <input id="plgFilter" class="filterbox" placeholder="🔍 ค้นหา plugin…" style="margin-bottom:6px">
+      `<div style="font-size:11px;color:var(--dim);margin-bottom:8px">Office extensions — click to open a panel · agents can drive these plugins</div>
+       <button class="bigbtn" id="plgHub" style="margin-bottom:10px">🧩 Browse the Plugins Hub (community) — one-click install</button>
+       <input id="plgFilter" class="filterbox" placeholder="🔍 Search plugins…" style="margin-bottom:6px">
        <div id="plgList"></div>
-       <div class="field" style="margin-top:12px"><label>📦 ติดตั้ง plugin จากลิงก์ GitHub (ง่ายสุด)</label>
+       <div class="field" style="margin-top:12px"><label>📦 Install plugin from GitHub link (easiest)</label>
          <div class="assistrow">
-           <input id="plgUrl" placeholder="เช่น https://github.com/you/my-plugin" autocomplete="off" style="flex:1">
-           <button class="sparkle" id="plgInstall">⬇ ติดตั้ง</button>
+           <input id="plgUrl" placeholder="e.g., https://github.com/you/my-plugin" autocomplete="off" style="flex:1">
+           <button class="sparkle" id="plgInstall">⬇ Install</button>
          </div>
          <div style="font-size:10px;color:var(--dim);margin-top:5px">
-           หรือวางโฟลเดอร์เองใน <code>plugins/</code> แล้วกด 🔄 · เขียน plugin เอง: docs/guide/plugins.md</div>
+           Or place the folder yourself in <code>plugins/</code> then press 🔄 · Write your own plugin: docs/guide/plugins.md</div>
        </div>
-       <div class="field" style="margin-top:12px"><label>📦 OFFICIAL LIBRARY — plugins ที่มากับออฟฟิศ กดติดตั้งทีเดียว</label>
+       <div class="field" style="margin-top:12px"><label>📦 OFFICIAL LIBRARY — plugins that ship with the office, install in one click</label>
          <div id="plgLib"><span style="font-size:11px;color:var(--dim)">…</span></div></div>
-       <button class="bigbtn" id="plgReload">🔄 โหลด plugins ใหม่</button>`;
+       <button class="bigbtn" id="plgReload">🔄 Reload plugins</button>`;
     modalCard.querySelector("#plgHub").onclick = () =>
       popWindow("/pluginshub", "🧩 Plugins Hub", "pluginshub", { w: 880, h: 720 });
     const box = modalCard.querySelector("#plgList");
     if (!(r.plugins || []).length)
-      box.innerHTML = `<div style="font-size:11.5px;color:var(--dim)">ยังไม่มี plugin</div>`;
+      box.innerHTML = `<div style="font-size:11.5px;color:var(--dim)">No plugins yet</div>`;
     // Core (🔒) plugins pin to the top so newly installed ones never push
     // them out of view; stable within each group.
     const ordered = pinFirst("plugins",
@@ -4612,18 +4631,18 @@
       const pName = /^\p{Extended_Pictographic}/u.test(p.name || "") ? p.name : "🧩 " + (p.name || p.id);
       row.innerHTML = `<div class="meta"><b>${pName}</b>
           <span>${esc(p.description || "")} · v${p.version || "?"}` +
-        (p.commands.length ? ` · ${p.commands.length} คำสั่ง` : "") + `</span></div>` +
+        (p.commands.length ? ` · ${p.commands.length} ${tr("commands")}` : "") + `</span></div>` +
         pinBtn("plugins", p.id) +
-        (p.panel ? `<div class="winbtn" title="เปิดหน้าต่าง">⤢</div>` : "") +
-        (p.core ? `<span class="hide" title="plugin หลัก ลบไม่ได้" style="opacity:.5;font-size:13px;align-self:center">🔒</span>`
-                : `<div class="winbtn hide" title="ถอนการติดตั้ง">🗑</div>`);
+        (p.panel ? `<div class="winbtn" title="Open window">⤢</div>` : "") +
+        (p.core ? `<span class="hide" title="Core plugin cannot be deleted" style="opacity:.5;font-size:13px;align-self:center">🔒</span>`
+                : `<div class="winbtn hide" title="Uninstall">🗑</div>`);
       // One mode only: a plugin panel opens as its OWN window (click the row or
       // the button). No in-modal panel — so it can't be open two ways at once.
-      const openBtn = row.querySelector('[title="เปิดหน้าต่าง"]');
+      const openBtn = row.querySelector('[title="Open window"]');
       if (openBtn) openBtn.onclick = (e) => { e.stopPropagation(); openPluginWindow(p); };
       if (p.panel) row.onclick = () => openPluginWindow(p);
       else row.style.cursor = "default";
-      const del = row.querySelector('[title="ถอนการติดตั้ง"]');
+      const del = row.querySelector('[title="Uninstall"]');
       if (del) del.onclick = async (e) => {
         e.stopPropagation();   // never fall through to opening the (about-to-be-removed) panel
         if (!(await confirmDanger(tr("Uninstall this plugin?"),
@@ -4647,7 +4666,7 @@
       for (const p of avail) {
         const row = document.createElement("div"); row.className = "arow"; row.style.cursor = "default";
         row.innerHTML = `<div class="meta"><b>${esc(p.name)}</b><span>${esc(p.description || "")}${p.library && p.library.for ? " · " + esc(p.library.for) : ""}${p.library && p.library.needs ? " · ⚠ " + esc(p.library.needs) : ""}</span></div>` +
-          `<div class="winbtn" title="ติดตั้ง">⬇</div>`;
+          `<div class="winbtn" title="Install">⬇</div>`;
         row.querySelector(".winbtn").onclick = async () => {
           row.querySelector(".winbtn").textContent = "…";
           const rr = await uiPost("/plugins/library/install", { id: p.id });
@@ -4665,7 +4684,7 @@
         const ups = (d && d.updates) || {};
         for (const id of Object.keys(ups)) {
           const row = box.querySelector(`[data-pid="${CSS.escape(id)}"]`);
-          if (!row || row.querySelector('[title="อัปเดต plugin"]')) continue;
+          if (!row || row.querySelector('[title="Update plugin"]')) continue;
           const nameEl = row.querySelector(".meta b");
           if (nameEl && !nameEl.querySelector(".updbadge")) {
             const badge = document.createElement("span");
@@ -4675,7 +4694,7 @@
             nameEl.appendChild(badge);
           }
           const ub = document.createElement("div");
-          ub.className = "winbtn"; ub.title = "อัปเดต plugin"; ub.textContent = "⬆";
+          ub.className = "winbtn"; ub.title = "Update plugin"; ub.textContent = "⬆";
           ub.style.color = "#4ade80";
           ub.onclick = async (e) => {
             e.stopPropagation();
@@ -4695,11 +4714,11 @@
     modalCard.querySelector("#plgReload").onclick = () =>
       api("/plugins/reload", {}).then(() => openPlugins());
     const doInstall = async (url, mode) => {
-      addChip("📦 กำลังติดตั้ง plugin…");
+      addChip("📦 Installing plugin…");
       const r2 = await fetch("/plugins/install", { method: "POST",
         headers: { "content-type": "application/json", "x-bagidea-ui": "1" },
         body: JSON.stringify({ url, mode: mode || "" }) });
-      if (r2.ok) { addChip("✅ ติดตั้ง plugin แล้ว"); openPlugins(); return; }
+      if (r2.ok) { addChip("✅ Plugin installed"); openPlugins(); return; }
       if (r2.status === 409) {   // already installed → overwrite or new copy?
         const j = await r2.json().catch(() => ({}));
         const choice = await dupChoice(j.id || "");
@@ -4772,17 +4791,17 @@
   // the room image behind the grid.
   const EDMAP = { x0: -16.9, x1: 16.9, z0: -13.0, z1: 13.0 };
   const ED_ITEMS = [
-    ["desk", "🪑 โต๊ะทำงาน"], ["table", "🍽 โต๊ะกลม"], ["chair", "💺 เก้าอี้"],
-    ["shelf", "📚 ชั้นวาง"], ["plant", "🪴 ต้นไม้"], ["lamp", "💡 โคมไฟ"],
-    ["rug", "🟫 พรม"],
-    ["poster", "🖼 รูป (import)"], ["model", "📦 โมเดล (import)"],
+    ["desk", "🪑 Desk"], ["table", "🍽 Round table"], ["chair", "💺 Chair"],
+    ["shelf", "📚 Shelf"], ["plant", "🪴 Plant"], ["lamp", "💡 Lamp"],
+    ["rug", "🟫 Rug"],
+    ["poster", "🖼 Image (import)"], ["model", "📦 Model (import)"],
   ];
   let EDIT = { items: [], sel: -1, asset: null };
   async function openEditor3d() {
     modal.classList.add("open");
     const r = await fetch("/layout").then((x) => x.json()).catch(() => ({ items: [] }));
     EDIT = { items: r.items || [], sel: -1, asset: null };
-    modalCard.innerHTML = hdr("🎨 จัดออฟฟิศ (Editor)") +
+    modalCard.innerHTML = hdr("🎨 Office Editor") +
       `<div style="font-size:11px;color:var(--dim);margin-bottom:8px">${t("Click to place · drag to move · double-click to remove")}</div>
        <div id="edPalette" class="edpal"></div>
        <div id="edGrid" class="edgrid"></div>
@@ -4823,7 +4842,7 @@
     modalCard.querySelector("#edClear").onclick = () => { EDIT.items = []; EDIT.sel = -1; edRender(); };
     modalCard.querySelector("#edSave").onclick = async () => {
       await api("/layout", { items: EDIT.items });
-      addChip("🎨 บันทึกผังออฟฟิศแล้ว — โลกอัปเดตทันที");
+      addChip("🎨 Office layout saved — world updated instantly");
       closeModal();
     };
     edRender();
@@ -4838,7 +4857,7 @@
       const up = await fetch("/upload", { method: "POST",
         headers: { "x-file-name": encodeURIComponent(f.name) }, body: f }).then((x) => x.json());
       EDIT.asset = up.path || up.url;
-      addChip("📎 พร้อมวาง: " + (up.name || f.name));
+      addChip(tr("📎 Ready to place:") + " " + (up.name || f.name));
     };
     inp.click();
   }
@@ -4880,9 +4899,9 @@
     const it = EDIT.items[EDIT.sel];
     pb.innerHTML =
       `<div class="field" style="margin-top:8px"><label>⚙ ${ICON[it.type] || ""} ${it.type}</label>
-        <div class="row" style="font-size:11px;color:var(--dim)">หมุน <input id="edRot" type="range" min="0" max="360" value="${it.rot || 0}">
-          ขนาด <input id="edScl" type="range" min="0.4" max="3" step="0.1" value="${it.scale || 1}">
-          สี <input id="edCol" type="color" value="#${it.color || '8a8f99'}"></div></div>`;
+        <div class="row" style="font-size:11px;color:var(--dim)">Rotate <input id="edRot" type="range" min="0" max="360" value="${it.rot || 0}">
+          Size <input id="edScl" type="range" min="0.4" max="3" step="0.1" value="${it.scale || 1}">
+          Color <input id="edCol" type="color" value="#${it.color || '8a8f99'}"></div></div>`;
     // Update ONLY the selected item's icon transform while dragging — calling
     // edRender() here rebuilt #edProps and killed the slider mid-drag (bug).
     const selDiv = () => modalCard.querySelectorAll(".editem")[EDIT.sel];
@@ -4899,25 +4918,25 @@
     const box = modalCard.querySelector("#dashBox");
     if (!box || !s) return;
     const today = s.days[s.days.length - 1];
-    const up = (sec) => sec > 86400 ? Math.floor(sec / 86400) + " วัน " + Math.floor((sec % 86400) / 3600) + " ชม."
-      : sec > 3600 ? Math.floor(sec / 3600) + " ชม. " + Math.floor((sec % 3600) / 60) + " นาที"
-      : Math.floor(sec / 60) + " นาที";
+    const up = (sec) => sec > 86400 ? Math.floor(sec / 86400) + " " + tr("days") + " " + Math.floor((sec % 86400) / 3600) + " " + tr("hrs")
+      : sec > 3600 ? Math.floor(sec / 3600) + " " + tr("hrs") + " " + Math.floor((sec % 3600) / 60) + " " + tr("mins")
+      : Math.floor(sec / 60) + " " + tr("mins");
     const card = (icon, label, val, sub) =>
       `<div class="statcard"><div class="ic">${icon}</div>
         <div><b>${val}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ""}</div></div>`;
     const maxRuns = Math.max(1, ...s.days.map((d) => d.runs));
     const bars = s.days.map((d) =>
-      `<div class="dbar" title="${d.day}: ${d.runs} งาน (✓${d.done} ✗${d.failed})">
+      `<div class="dbar" title="${d.day}: ${d.runs} ${tr("tasks (✓")}${d.done} ✗${d.failed})">
         <i style="height:${Math.round((d.runs / maxRuns) * 46) + 3}px"></i>
         <span>${d.day.slice(8)}</span></div>`).join("");
     const agentRows = Object.entries(today.agents || {}).sort((a, b) => b[1] - a[1]).slice(0, 8)
       .map(([id, n]) => `<div class="arow" style="cursor:default;padding:5px 9px">
         <div class="meta"><b>${nameOf(id)}</b></div>
-        <span style="color:var(--accent);font-weight:700">${n} งาน</span></div>`).join("") ||
-      `<div style="color:var(--dim);font-size:11px">วันนี้ยังไม่มีงาน</div>`;
+        <span style="color:var(--accent);font-weight:700">${n} ${tr("Task")}</span></div>`).join("") ||
+      `<div style="color:var(--dim);font-size:11px">No tasks today</div>`;
     const ch = Object.entries(s.channels).filter(([, v]) => v !== "off")
       .map(([k, v]) => `${k} <span style="color:${v === "on" ? "#4ade80" : "#ffb054"}">●</span>`)
-      .join(" · ") || "ยังไม่เชื่อมต่อ";
+      .join(" · ") || "Not connected";
     const bg = s.budget || null;
     const usdB = (n) => "$" + (Math.round(Number(n || 0) * 100) / 100).toFixed(2);
     const budgetLine = bg ? `<div style="font-size:11.5px;margin:0 0 8px;padding:7px 10px;border-radius:9px;border:1px solid ${bg.office.cap && bg.office.spent >= bg.office.cap ? "#ff544888" : bg.office.cap && bg.office.spent >= bg.office.cap * bg.warnAt ? "#ffb05488" : "var(--line)"};background:rgba(255,255,255,0.03)">
@@ -4925,18 +4944,18 @@
       </div>` : "";
     box.innerHTML = budgetLine +
       `<div class="statgrid">
-        ${card("⚡", "งานวันนี้", today.runs, `✓ ${today.done} · ✗ ${today.failed}`)}
+        ${card("⚡", "Today's tasks", today.runs, `✓ ${today.done} · ✗ ${today.failed}`)}
         ${(() => { const g = (today.aux && today.aux.gemini) || 0, o = (today.aux && today.aux.openai) || 0, c = today.cost || 0;
           const brains = today.brains || {};
           const bTotal = Object.values(brains).reduce((s, b) => s + (b.cost || 0), 0);
-          return card("💰", "Claude วันนี้", "$" + c.toFixed(2), "ค่าจริงจาก Claude API")
-            + card("🧠", "สมองอื่นๆ วันนี้", "≈ $" + bTotal.toFixed(3), "ประมาณการจาก token (GLM/OpenAI/Gemini…)")
-            + card("✨", "Gemini (TTS/ภาพ)", "≈ $" + g.toFixed(3), "ประมาณการ TTS/ภาพ/แปล")
-            + card("🤖", "OpenAI (เสียง/ภาพ)", "≈ $" + o.toFixed(3), "ประมาณการ เสียง/ภาพ")
-            + card("🧾", "รวมวันนี้", "≈ $" + (c + g + o + bTotal).toFixed(2), "ทุก provider รวมกัน"); })()}
-        ${card("⏱", "เปิดมาแล้ว", up(s.uptimeSec), `${s.clients} จอเชื่อมต่อ`)}
-        ${card("📋", "งานตั้งเวลา", s.jobs, `${s.events} นัดหมาย · ${s.notes} โน้ต`)}
-        ${card("📁", "โปรเจค", s.projects.length, s.projects.filter((p) => p.ai).length + " มี AI ทำงาน")}
+          return card("💰", "Claude Today", "$" + c.toFixed(2), "Actual from Claude API")
+            + card("🧠", "Other brains today", "≈ $" + bTotal.toFixed(3), "estimated from tokens (GLM/OpenAI/Gemini…)")
+            + card("✨", "Gemini (TTS/image)", "≈ $" + g.toFixed(3), "estimated TTS/image/translation")
+            + card("🤖", "OpenAI (audio/image)", "≈ $" + o.toFixed(3), "estimated audio/image")
+            + card("🧾", "Total Today", "≈ $" + (c + g + o + bTotal).toFixed(2), "all providers combined"); })()}
+        ${card("⏱", "Running for", up(s.uptimeSec), `${s.clients} ${tr("Connected display")}`)}
+        ${card("📋", "Scheduled tasks", s.jobs, `${s.events} ${tr("Schedule ·")} ${s.notes} ${tr("Note")}`)}
+        ${card("📁", "Project", s.projects.length, s.projects.filter((p) => p.ai).length + " " + tr("AI working"))}
         ${card("📡", "channels", ch, "")}
       </div>
       ${(() => {
@@ -4944,18 +4963,18 @@
         const rows = Object.entries(brains).sort((a, b) => (b[1].cost || 0) - (a[1].cost || 0));
         if (!rows.length) return "";
         const tk = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(n || 0);
-        return `<div class="field" style="margin-top:10px"><label>🧠 ค่าใช้จ่ายสมอง วันนี้ (ประมาณการจาก token)</label>` +
+        return `<div class="field" style="margin-top:10px"><label>🧠 Brain spend today (estimated from tokens)</label>` +
           rows.map(([p, b]) => `<div class="arow" style="cursor:default;padding:5px 9px">
-            <div class="meta"><b>${p}</b> <small style="color:var(--dim)">${b.runs} งาน · ${tk(b.in)}↓ ${tk(b.out)}↑ tok</small></div>
+            <div class="meta"><b>${p}</b> <small style="color:var(--dim)">${b.runs} ${tr("tasks ·")} ${tk(b.in)}↓ ${tk(b.out)}↑ tok</small></div>
             <span style="color:var(--accent);font-weight:700">≈ $${(b.cost || 0).toFixed(3)}</span></div>`).join("") +
           `</div>`;
       })()}
-      <div class="field" style="margin-top:10px"><label>📈 งาน 7 วันล่าสุด</label>
+      <div class="field" style="margin-top:10px"><label>📈 Last 7 days tasks</label>
         <div class="dchart">${bars}</div></div>
-      <div class="field" style="margin-top:8px"><label>🏆 ใครขยันสุดวันนี้</label>${agentRows}</div>
+      <div class="field" style="margin-top:8px"><label>🏆 Most active today</label>${agentRows}</div>
       <div style="font-size:10px;color:var(--dim);margin-top:6px">
         🔑 main keys: OpenAI ${s.features.openai ? "✅" : "—"} · Gemini ${s.features.gemini ? "✅" : "—"}
-        · perms ค้าง ${s.pendingPerms}</div>`;
+        ${tr("· pending perms")} ${s.pendingPerms}</div>`;
   }
 
   let opsSeq = 0;   // render token: only the newest openOps() commits async DOM
@@ -4969,108 +4988,108 @@
       body = `<div id="dashBox" style="font-size:12px;color:var(--dim)">loading…</div>`;
     } else if (tab === "proj") {
       body = `<div style="font-size:11px;color:var(--dim);margin-bottom:6px">
-          💡 สั่งงานในแชทโดยพูดชื่อโปรเจคได้เลย — agents รู้จักทุกโปรเจคในรายการนี้และเข้าไปทำงานเอง</div>
-        <input id="pFilter" class="filterbox" placeholder="🔍 ค้นหาโปรเจค…" style="margin-bottom:6px">
+          💡 Command in chat by mentioning the project name — agents know all projects in this list and will work on them automatically.</div>
+        <input id="pFilter" class="filterbox" placeholder="🔍 Search projects…" style="margin-bottom:6px">
         <div id="plist"></div>
-        <div class="field" style="margin-top:10px"><label>＋ สร้างโปรเจคใหม่ / ลงทะเบียนของเดิม</label>
+        <div class="field" style="margin-top:10px"><label>＋ Create New Project / Register Existing</label>
           <div class="assistrow">
-            <input id="pName" placeholder="ชื่อโปรเจค" maxlength="60" style="flex:1">
-            <button id="pBrowse" title="เลือกโฟลเดอร์โปรเจคที่มีอยู่แล้ว">📂 เลือกของเดิม</button>
+            <input id="pName" placeholder="Project name" maxlength="60" style="flex:1">
+            <button id="pBrowse" title="Select an existing project folder">📂 Select existing</button>
           </div>
           <div class="assistrow" style="margin-top:6px">
             <select id="pPlace" style="flex:1"></select>
           </div>
           <div class="assistrow" id="pPathRow" style="margin-top:6px;display:none">
-            <input id="pPath" placeholder="full path เช่น /Users/me/my-app" style="flex:1">
-            <button id="pPathBrowse" title="เลือกโฟลเดอร์">📂</button>
+            <input id="pPath" placeholder="full path, e.g. /Users/me/my-app" style="flex:1">
+            <button id="pPathBrowse" title="Select folder">📂</button>
           </div>
-          <button class="bigbtn" id="pAdd" style="margin-top:8px">📁 สร้าง / ลงทะเบียน</button></div>
-        <div class="field" style="margin-top:10px"><label>📍 PLACES — ชื่อย่อสถานที่เก็บโปรเจค (AI เข้าใจชื่อพวกนี้)</label>
+          <button class="bigbtn" id="pAdd" style="margin-top:8px">📁 Create / Register</button></div>
+        <div class="field" style="margin-top:10px"><label>📍 PLACES — Project storage abbreviations (AI understands these names)</label>
           <div id="pllist"></div>
           <div class="assistrow" style="margin-top:6px">
-            <input id="plName" placeholder="ชื่อย่อ เช่น ห้องสมุด" style="width:110px">
-            <input id="plFolder" placeholder="โฟลเดอร์ เช่น /Users/me/Library" style="flex:1">
-            <button id="plBrowse" title="เลือกโฟลเดอร์">📂</button>
+            <input id="plName" placeholder="Short name e.g., Library" style="width:110px">
+            <input id="plFolder" placeholder="a folder, e.g. /Users/me/Library" style="flex:1">
+            <button id="plBrowse" title="Select folder">📂</button>
             <button class="primary" id="plAdd">＋</button>
           </div></div>`;
     } else if (tab === "board") {
       body = `<div id="bdSummary" style="font-size:11px;color:var(--dim);margin-bottom:6px"></div>
         <div class="assistrow" style="margin-bottom:8px;flex-wrap:wrap">
-          <input id="bdTitle" placeholder="＋ งานใหม่… เช่น เขียนโพสต์เปิดตัว" maxlength="200" style="flex:1 1 180px">
+          <input id="bdTitle" placeholder="＋ New task… e.g. write the launch post" maxlength="200" style="flex:1 1 180px">
           <select id="bdOwner" style="flex:0 0 120px"></select>
-          <input id="bdDue" type="date" style="flex:0 0 130px" title="กำหนดส่ง">
+          <input id="bdDue" type="date" style="flex:0 0 130px" title="Due date">
           <button class="primary" id="bdAdd">＋</button>
         </div>
         <div id="bdEdit"></div>
         <div class="board" id="bdCols"></div>
         <div style="font-size:10.5px;color:var(--dim);margin-top:8px">
-          ลากการ์ดข้ามคอลัมน์ได้ · คลิกการ์ดเพื่อแก้ไข · งานที่มอบหมาย งานตั้งเวลา action item จากประชุม และ workflow ที่รัน จะขึ้นเป็นการ์ดเอง · agents ย้ายการ์ดของตัวเองขณะทำงาน</div>`;
+          Drag cards between columns · click a card to edit · assigned tasks, scheduled jobs, meeting action items and running workflows show up as cards by themselves · agents move their own cards while they work</div>`;
     } else if (tab === "jobs") {
       body = `<div id="jlist"></div>
-        <div class="field" style="margin-top:10px"><label>＋ สั่งงานใหม่</label>
+        <div class="field" style="margin-top:10px"><label>＋ New task</label>
           <select id="jAgent"></select>
           <div class="assistrow" style="margin-top:6px">
-            <textarea id="jPrompt" style="min-height:54px;flex:1" placeholder="สั่งงานที่นี่… เช่น สรุปข่าว AI เช้านี้ให้หน่อย"></textarea>
-            <button class="send" id="jMic" title="พูดแทนพิมพ์">🎤</button>
+            <textarea id="jPrompt" style="min-height:54px;flex:1" placeholder="Assign tasks here... e.g., summarize this morning's AI news"></textarea>
+            <button class="send" id="jMic" title="Voice typing">🎤</button>
           </div>
           <div class="checks" id="jMode" style="margin-top:6px">
-            <div class="chk on" data-m="now">⚡ ทำทันที</div>
-            <div class="chk" data-m="at">🕐 ตามเวลา</div>
-            <div class="chk" data-m="every">🔁 ทุกๆ N นาที</div>
+            <div class="chk on" data-m="now">⚡ Run instantly</div>
+            <div class="chk" data-m="at">🕐 Scheduled</div>
+            <div class="chk" data-m="every">🔁 Every N minutes</div>
           </div>
           <div id="jWhen" style="margin-top:6px"></div>
-          <button class="bigbtn" id="jAdd" style="margin-top:8px">📋 สั่งงาน</button>
+          <button class="bigbtn" id="jAdd" style="margin-top:8px">📋 Assign task</button>
         </div>
         <div id="prBox" style="margin-top:14px"></div>`;
     } else if (tab === "cal") {
       body = `<div id="clist"></div>
-        <div class="field" style="margin-top:10px"><label>＋ เพิ่มนัดหมาย</label>
-          <input id="cTitle" placeholder="เช่น ประชุมทีม / ไปหาหมอ" maxlength="120">
+        <div class="field" style="margin-top:10px"><label>＋ Add appointment</label>
+          <input id="cTitle" placeholder="e.g., Team meeting / Doctor appointment" maxlength="120">
           <div class="assistrow" style="margin-top:6px">
             <input id="cAt" type="datetime-local" style="flex:1">
             <select id="cRemind" style="width:130px">
-              <option value="5">เตือนก่อน 5 นาที</option>
-              <option value="10" selected>เตือนก่อน 10 นาที</option>
-              <option value="30">เตือนก่อน 30 นาที</option>
-              <option value="60">เตือนก่อน 1 ชม.</option>
-              <option value="1440">เตือนก่อน 1 วัน</option>
+              <option value="5">5 minutes before</option>
+              <option value="10" selected>10 minutes before</option>
+              <option value="30">30 minutes before</option>
+              <option value="60">1 hour before</option>
+              <option value="1440">Remind 1 day before</option>
             </select>
           </div>
           <div class="assistrow" style="margin-top:6px;align-items:center">
             <select id="cRepeat" style="flex:1" title="REPEAT">
-              <option value="">ไม่ซ้ำ</option>
-              <option value="daily">🔁 ทุกวัน</option>
-              <option value="weekdays">🔁 ทุกวันทำงาน (จ–ศ)</option>
-              <option value="weekly">🔁 ทุกสัปดาห์</option>
-              <option value="monthly">🔁 ทุกเดือน</option>
+              <option value="">No repeat</option>
+              <option value="daily">🔁 Daily</option>
+              <option value="weekdays">🔁 Every weekday (Mon–Fri)</option>
+              <option value="weekly">🔁 Every week</option>
+              <option value="monthly">🔁 Every month</option>
             </select>
-            <div class="chk" id="cAllDay" title="ALL DAY">🗓 ทั้งวัน</div>
+            <div class="chk" id="cAllDay" title="ALL DAY">🗓 All day</div>
           </div>
-          <button class="bigbtn" id="cAdd" style="margin-top:8px">📅 บันทึกนัด</button>
+          <button class="bigbtn" id="cAdd" style="margin-top:8px">📅 Save appointment</button>
         </div>
         <div class="assistrow" style="margin-top:8px">
-          <button class="sparkle" id="cExport" title="ICS EXPORT">📤 ส่งออก .ics</button>
-          <button class="sparkle" id="cImport" title="ICS IMPORT">📥 นำเข้า .ics</button>
+          <button class="sparkle" id="cExport" title="ICS EXPORT">📤 Export .ics</button>
+          <button class="sparkle" id="cImport" title="ICS IMPORT">📥 Import .ics</button>
           <input id="cIcsFile" type="file" accept=".ics,text/calendar" style="display:none">
         </div>
         <div style="font-size:10.5px;color:var(--dim);margin-top:8px">
-          🔔 Director จะเดินมาเตือนคุณก่อนถึงเวลา ตามที่ตั้งไว้ · นัดที่ซ้ำจะเตือนทุกครั้ง · agents จองนัดให้คุณได้ผ่าน API</div>`;
+          🔔 The Director will walk over to remind you before the time, as configured · repeating appointments remind every time · agents can book appointments for you via the API</div>`;
     } else if (tab === "notes") {
       body = `<div id="nlist"></div>
         <div class="assistrow" style="margin-top:10px">
-          <textarea id="nText" rows="1" placeholder="จดโน้ต…   ⏎ บันทึก · ⇧⏎ บรรทัดใหม่" maxlength="500"></textarea>
-          <button class="send" id="nMic" title="พูดแทนพิมพ์">🎤</button>
+          <textarea id="nText" rows="1" placeholder="Take a note…   ⏎ Save · ⇧⏎ New line" maxlength="500"></textarea>
+          <button class="send" id="nMic" title="Voice typing">🎤</button>
           <button class="primary" id="nAdd">📝</button>
         </div>
         <div class="field" style="margin-top:12px">
-          <label>🏛 OFFICE.md — ข้อมูลกลางที่ agents ทุกตัวรู้จัก (เปิดอ่านเมื่อเกี่ยวข้อง)</label>
+          <label>🏛 OFFICE.md — Central information known by all agents (opened when relevant)</label>
           <textarea id="officeMd" style="min-height:140px;font-size:11.5px" spellcheck="false"></textarea>
-          <button class="bigbtn" id="officeSave" style="margin-top:6px">💾 บันทึก OFFICE.md</button>
+          <button class="bigbtn" id="officeSave" style="margin-top:6px">💾 Save OFFICE.md</button>
         </div>`;
     } else {
       body = `<div id="orgBox"></div>
         <div style="font-size:10.5px;color:var(--dim);margin-top:8px">
-          ระดับองค์กรแก้ได้ในหน้าแก้ไข agent (🏢 ระดับในองค์กร)</div>`;
+          Org-level can be edited in the agent edit page (🏢 Org Level)</div>`;
     }
     modalCard.innerHTML = hdr("🗂 OFFICE OPS") + tabs + body;
     modalCard.querySelectorAll(".tab").forEach((t) => (t.onclick = () => openOps(t.dataset.t)));
@@ -5098,13 +5117,13 @@
       // Project rows with live status + actions, grouped by origin.
       const box = modalCard.querySelector("#plist");
       box.innerHTML = PROJECTS_CACHE.length ? "" :
-        `<div style="font-size:11.5px;color:var(--dim)">ยังไม่มีโปรเจค — สร้างข้างล่าง หรือสั่ง Director ว่า "สร้างโปรเจค X ที่ &lt;ชื่อย่อ&gt;"</div>`;
+        `<div style="font-size:11.5px;color:var(--dim)">No projects yet — create below or tell Director to "create project X at &lt;alias&gt;"</div>`;
       const projId = (p) => p.dir || p.name;
       const projPin = PROJECTS_CACHE.filter((p) => isPinned("projects", projId(p)));
       const projRest = PROJECTS_CACHE.filter((p) => !isPinned("projects", projId(p)));
       const groups = [[tr("📌 Pinned"), projPin],
-        ["สร้างโดยออฟฟิศ 🏠", projRest.filter((p) => p.created)],
-        ["ลงทะเบียนจากภายนอก 🔗", projRest.filter((p) => !p.created)]];
+        ["Created by Office 🏠", projRest.filter((p) => p.created)],
+        ["Registered externally 🔗", projRest.filter((p) => !p.created)]];
       for (const [gname, list] of groups) {
         if (!list.length) continue;
         const hd = document.createElement("div");
@@ -5117,23 +5136,23 @@
           // WHO is in here: you (window) and/or named agents — explicit.
           const who = (p.agents || []).map(nameOf).join(", ");
           const st = [];
-          if (p.open && p.visible) st.push(`<span style="color:#4ade80">🖥 คุณเปิดทำงานอยู่</span>`);
-          else if (p.open) st.push(`<span style="color:#c0a4ff">🫥 ของคุณทำงานเบื้องหลัง</span>`);
-          if (p.ai) st.push(`<span style="color:#5ec8ff">🤖 ${who || "agent"} กำลังทำงาน</span>`);
-          if (!st.length) st.push(`<span style="color:var(--dim)">⚪ ปิด — ไม่มีใครทำงาน</span>`);
-          // State-driven controls: closed → เปิด; visible → ซ่อน+ปิด;
-          // hidden → Resume+ปิด. Shell/folder always; ✕ always; 🗑 created-only.
+          if (p.open && p.visible) st.push(`<span style="color:#4ade80">🖥 You are active</span>`);
+          else if (p.open) st.push(`<span style="color:#c0a4ff">🫥 Yours is running in the background</span>`);
+          if (p.ai) st.push(`<span style="color:#5ec8ff">🤖 ${who || "agent"} ${tr("Working")}</span>`);
+          if (!st.length) st.push(`<span style="color:var(--dim)">⚪ Off — No one is working</span>`);
+          // State-driven controls: closed → Open; visible → Hide+Close;
+          // hidden → Resume+Close. Shell/folder always; ✕ always; 🗑 created-only.
           // While an AGENT works here the project is LOCKED to you — the only
           // primary action is to stop the agent and take over (two-click confirm).
           const main = p.ai
-            ? `<div class="winbtn work" title="หยุด agent เพื่อเข้าไปทำเอง">⏹ หยุด agent</div>`
+            ? `<div class="winbtn work" title="Stop agent to take over manually">⏹ Stop agent</div>`
             : !p.open
-            ? `<div class="winbtn" title="เปิดโปรเจค (เลือก session ให้เองอัตโนมัติ)">▶</div>`
+            ? `<div class="winbtn" title="Open project (auto-selects session)">▶</div>`
             : p.visible
-              ? `<div class="winbtn" title="ซ่อนหน้าต่าง — claude ทำงานต่อเบื้องหลัง">🫥</div>
-                 <div class="winbtn" title="ปิดจริง (จบการทำงานของหน้าต่างนี้)">⏹</div>`
-              : `<div class="winbtn" title="Resume — เรียกหน้าต่างเดิมกลับมา">▶</div>
-                 <div class="winbtn" title="ปิดจริง (จบการทำงานเบื้องหลัง)">⏹</div>`;
+              ? `<div class="winbtn" title="Hide window — Claude continues in the background">🫥</div>
+                 <div class="winbtn" title="Force close (terminate this window)">⏹</div>`
+              : `<div class="winbtn" title="Resume — Restore previous window">▶</div>
+                 <div class="winbtn" title="Close completely (terminate background process)">⏹</div>`;
           // Loud color coding: cyan = AI inside, green = you, both = both.
           if (p.ai) {
             row.style.borderLeft = "3px solid #5ec8ff";
@@ -5145,18 +5164,18 @@
           row.innerHTML = `<div class="meta"><b>📁 ${esc(p.name)}</b>
               <span>${esc(p.dir)} · ${st.join(" · ")}</span></div>` +
             pinBtn("projects", projId(p)) + main +
-            `<div class="winbtn" title="เทอร์มินัลเปล่า (ไม่นับว่าเปิดโปรเจค)">🖥</div>
-            <div class="winbtn" title="เปิดโฟลเดอร์">📂</div>
-            <div class="winbtn hide" title="เอาออกจากรายการ (ไฟล์ยังอยู่)">✕</div>` +
+            `<div class="winbtn" title="Empty terminal (not counted as opening a project)">🖥</div>
+            <div class="winbtn" title="Open folder">📂</div>
+            <div class="winbtn hide" title="Remove from list (files are kept)">✕</div>` +
             (p.created
-              ? `<div class="winbtn hide" title="ลบโปรเจคออกจากเครื่องจริงๆ">🗑</div>` : "") +
+              ? `<div class="winbtn hide" title="Permanently delete project from device">🗑</div>` : "") +
             (p.ai && shellPost
-              ? `<div class="winbtn" title="ดูน้องทำงาน (หน้าต่างแยก · ไม่รบกวน)">👁</div>` : "");
+              ? `<div class="winbtn" title="Watch the team work (separate window · no interruptions)">👁</div>` : "");
           const b = [...row.querySelectorAll(".winbtn:not(.pinbtn)")];
           const refresh = () => setTimeout(opsRefresh, 2600);
           const metaSpan = () => row.querySelector(".meta span");
           // 👁 watch — pop a read-only live stream of this project's agent(s).
-          const watchBtn = row.querySelector('[title="ดูน้องทำงาน (หน้าต่างแยก · ไม่รบกวน)"]');
+          const watchBtn = row.querySelector('[title="Watch the team work (separate window · no interruptions)"]');
           if (watchBtn) watchBtn.onclick = () =>
             popWindow("/watch?agents=" + encodeURIComponent((p.agents || []).join(",")) +
               "&title=" + encodeURIComponent(p.name),
@@ -5168,12 +5187,12 @@
               if (!armed) {
                 armed = true;
                 b[0].classList.add("arm");
-                b[0].textContent = "⏹ ยืนยันหยุด?";
-                setTimeout(() => { armed = false; b[0].classList.remove("arm"); b[0].textContent = "⏹ หยุด agent"; }, 4000);
+                b[0].textContent = "⏹ Confirm stop?";
+                setTimeout(() => { armed = false; b[0].classList.remove("arm"); b[0].textContent = "⏹ Stop agent"; }, 4000);
                 return;
               }
               await api("/projects/stopwork", { id: p.id });
-              addChip("⏹ หยุดงาน agent แล้ว — เปิดโปรเจคเข้าไปทำต่อได้เลย");
+              addChip("⏹ Agent stopped — Open project to continue");
               refresh();
             };
           } else if (!p.open) {
@@ -5202,7 +5221,7 @@
             else {
               row.dataset.rm = "1";
               metaSpan().innerHTML =
-                `<span style="color:#ffb054">เอาออกจากรายการ (ไฟล์ยังอยู่) — กด ✕ ซ้ำเพื่อยืนยัน</span>`;
+                `<span style="color:#ffb054">Remove from list (files kept) — press ✕ again to confirm</span>`;
               setTimeout(() => { if (row.dataset.rm === "1") { row.dataset.rm = ""; opsRefresh(); } }, 4000);
             }
           };
@@ -5211,7 +5230,7 @@
           // error right in the row instead of pretending it worked.
           if (p.created && b[4 + o]) b[4 + o].onclick = async () => {
             if (row.dataset.del === "1") {
-              metaSpan().innerHTML = `<span style="color:#ffb054">⏳ กำลังปิดโปรแกรมค้างในโฟลเดอร์แล้วลบ…</span>`;
+              metaSpan().innerHTML = `<span style="color:#ffb054">⏳ Closing active programs in folder and deleting...</span>`;
               const r = await fetch("/projects", {
                 method: "POST",
                 headers: { "content-type": "application/json", "x-bagidea-ui": "1" },
@@ -5227,7 +5246,7 @@
             } else {
               row.dataset.del = "1";
               metaSpan().innerHTML =
-                `<span style="color:#ff6258">⚠ ลบโฟลเดอร์จริงจากเครื่อง — กด 🗑 ซ้ำเพื่อยืนยัน</span>`;
+                `<span style="color:#ff6258">⚠ Delete actual folder from device — press 🗑 again to confirm</span>`;
               setTimeout(() => { if (row.dataset.del === "1") { row.dataset.del = ""; opsRefresh(); } }, 5000);
             }
           };
@@ -5256,7 +5275,7 @@
       const placeNames = Object.keys(r.places || {});
       placeSel.innerHTML = placeNames.map((n) =>
         `<option value="${n}">📍 ${n} — ${r.places[n]}</option>`).join("") +
-        `<option value="__path">⌨ กำหนด path เอง…</option>`;
+        `<option value="__path">⌨ Custom path…</option>`;
       const pathRow = modalCard.querySelector("#pPathRow");
       const pathInp = modalCard.querySelector("#pPath");
       if (!placeNames.length) { placeSel.value = "__path"; pathRow.style.display = "flex"; }
@@ -5293,12 +5312,12 @@
       // Places manager.
       const pl = modalCard.querySelector("#pllist");
       pl.innerHTML = placeNames.length ? "" :
-        `<div style="font-size:11px;color:var(--dim)">เช่น "ห้องสมุด" → /Users/me/Library แล้วสั่งงานว่า "สร้างโปรเจคใหม่ที่ห้องสมุด" ได้เลย</div>`;
+        `<div style="font-size:11px;color:var(--dim)">e.g. "Library" → /Users/me/Library — then just say "create a new project at Library"</div>`;
       for (const n of placeNames) {
         const row = document.createElement("div");
         row.className = "arow";
         row.innerHTML = `<div class="meta"><b>📍 ${n}</b><span>${esc(r.places[n])}</span></div>
-          <div class="winbtn hide" title="ลบชื่อย่อ">✕</div>`;
+          <div class="winbtn hide" title="Delete initials">✕</div>`;
         row.querySelector(".winbtn").onclick = () =>
           api("/places", { name: n, remove: true }).then(() => openOps("proj"));
         pl.appendChild(row);
@@ -5347,10 +5366,10 @@
               <select id="ce_dep" multiple style="flex:1 1 200px;min-height:44px;font-size:11px">${openCards.filter((c) => c.id !== t.id).map((c) => `<option value="${c.id}"${(t.dependsOn || []).includes(c.id) ? " selected" : ""}>${esc(c.title)}</option>`).join("")}</select>
             </div>
             <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-              <button class="bigbtn" id="ce_save" style="flex:1;margin:0">💾 บันทึก</button>
-              <button class="sparkle" id="ce_done">✅ เสร็จแล้ว</button>
-              <button class="winbtn" id="ce_del" title="ลบ">✕</button>
-              <button class="winbtn" id="ce_x" title="ยกเลิก">↩</button>
+              <button class="bigbtn" id="ce_save" style="flex:1;margin:0">💾 Save</button>
+              <button class="sparkle" id="ce_done">✅ Finished</button>
+              <button class="winbtn" id="ce_del" title="Delete">✕</button>
+              <button class="winbtn" id="ce_x" title="Cancel">↩</button>
             </div></div>`;
         ed.querySelector("#ce_title").value = t.title; ed.querySelector("#ce_detail").value = t.detail || "";
         ed.querySelector("#ce_owner").value = t.owner; ed.querySelector("#ce_pri").value = String(t.priority); ed.querySelector("#ce_rec").value = rec;
@@ -5395,7 +5414,7 @@
         // is silent — it just takes them off your plate (no message to the team).
         const selected = new Set();
         box.innerHTML = `<div class="field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <label style="margin:0">💡 ข้อเสนอโปรเจคจากทีม — รอคุณตัดสิน</label>
+            <label style="margin:0">💡 Project proposal from the team — awaiting your decision</label>
             <span style="display:flex;gap:6px;flex:none">
               <button id="prClearSel" class="danger" style="font:inherit;font-size:10.5px;padding:5px 9px;border-radius:8px;opacity:.45;pointer-events:none">${t("🧹 Clear selected")}</button>
               <button id="prClearAll" class="danger" style="font:inherit;font-size:10.5px;padding:5px 9px;border-radius:8px">${t("🧹 Clear all")}</button>
@@ -5420,20 +5439,20 @@
                </label>
                <span style="display:flex;gap:6px;flex:none">
                  ${pinBtn("proposals", p.id)}
-                 <span class="winbtn" title="อนุมัติ — สร้างโปรเจคให้ทีมทำเลย">✅</span>
-                 <span class="winbtn hide" title="ปฏิเสธ">✕</span>
+                 <span class="winbtn" title="Approve — Create project for the team immediately">✅</span>
+                 <span class="winbtn hide" title="Reject">✕</span>
                </span>
              </div>
-             <div style="font-size:10.5px;color:var(--dim);margin:3px 0 6px">เสนอโดย ${(p.agents || []).map(nameOf).join(", ")}</div>
+             <div style="font-size:10.5px;color:var(--dim);margin:3px 0 6px">${tr("Proposed by")} ${(p.agents || []).map(nameOf).join(", ")}</div>
              <div style="white-space:normal;overflow-wrap:anywhere;font-size:11.5px;line-height:1.55;max-height:40vh;overflow:auto;background:rgba(0,0,0,0.2);border:1px solid var(--line);border-radius:8px;padding:9px 11px">${md(p.detail || "")}</div>
-             <input class="prMsg" placeholder="ข้อความถึงทีม (ไม่บังคับ) — ใช้ทั้งตอนอนุมัติ/ไม่อนุมัติ"
+             <input class="prMsg" placeholder="Message to team (optional) — Used for both approval/rejection"
                     style="width:100%;margin-top:7px;font:inherit;font-size:11px;color:var(--text);background:rgba(255,255,255,0.05);border:1px solid var(--line);border-radius:8px;padding:7px 9px;outline:none">`;
           const b = card.querySelectorAll(".winbtn:not(.pinbtn)");
           const msgOf = () => (card.querySelector(".prMsg").value || "").trim();
           b[0].onclick = () => api("/proposals/respond", { id: p.id, decision: "approve", message: msgOf() })
-            .then(() => { addChip("✅ อนุมัติแล้ว — Director กำลังจัดทีม"); openOps("jobs"); });
+            .then(() => { addChip("✅ Approved — Director is assembling the team"); openOps("jobs"); });
           b[1].onclick = () => api("/proposals/respond", { id: p.id, decision: "reject", message: msgOf() })
-            .then(() => { addChip("ส่งคำตอบให้ทีมแล้ว"); openOps("jobs"); });
+            .then(() => { addChip("Response sent to team"); openOps("jobs"); });
           const chk = card.querySelector(".prChk");
           chk.onchange = () => { chk.checked ? selected.add(p.id) : selected.delete(p.id); syncSelBtn(); };
           box.appendChild(card);
@@ -5469,10 +5488,10 @@
       const renderWhen = () => {
         when.innerHTML = mode === "at"
           ? `<input id="jAt" type="datetime-local" style="width:100%">
-             <div class="chk" id="jDaily" style="margin-top:6px;display:inline-block">🔁 ทำซ้ำทุกวัน เวลานี้</div>`
+             <div class="chk" id="jDaily" style="margin-top:6px;display:inline-block">🔁 Repeat daily at this time</div>`
           : mode === "every"
-            ? `<input id="jEvery" type="number" min="5" value="30" style="width:110px"> นาที (ขั้นต่ำ 5)`
-            : `<span style="font-size:11px;color:var(--dim)">เริ่มทำทันทีที่กดสั่ง</span>`;
+            ? `<input id="jEvery" type="number" min="5" value="30" style="width:110px"> minutes (minimum 5)`
+            : `<span style="font-size:11px;color:var(--dim)">Start immediately upon trigger</span>`;
         const dl = when.querySelector("#jDaily");
         if (dl) dl.onclick = () => dl.classList.toggle("on");
       };
@@ -5505,7 +5524,7 @@
       const box = modalCard.querySelector("#jlist");
       const live = (r.jobs || []).filter((j) => !j.done);
       box.innerHTML = live.length ? "" :
-        `<div style="font-size:11.5px;color:var(--dim)">ยังไม่มีงานที่สั่งค้างไว้</div>`;
+        `<div style="font-size:11.5px;color:var(--dim)">No pending tasks</div>`;
       for (const j of live.slice().reverse()) {
         const row = document.createElement("div");
         row.className = "arow";
@@ -5514,18 +5533,18 @@
           row.style.display = ""; row.innerHTML = "";
           const f = document.createElement("div"); f.className = "face"; face(f, j.agent, 30);
           row.appendChild(f);
-          const desc = j.running ? `🔴 กำลังทำงานนี้อยู่…`
-            : j.mode === "every" ? `🔁 ทุก ${j.everyMin} นาที`
-            : j.mode === "at" && j.daily ? `🔁 ทุกวัน ${j.time}`
+          const desc = j.running ? `🔴 Working on this now…`
+            : j.mode === "every" ? `${tr("🔁 Every")} ${j.everyMin} ${tr("mins")}`
+            : j.mode === "at" && j.daily ? `${tr("🔁 Daily")} ${j.time}`
             : j.mode === "at" ? `🕐 ${new Date(j.at).toLocaleString()}`
-            : "⚡ ทันที";
+            : "⚡ Instantly";
           row.insertAdjacentHTML("beforeend",
             `<div class="meta"><b>${esc(j.prompt.slice(0, 56))}</b>
-               <span>${nameOf(j.agent)} · ${desc}${j.enabled === false ? " · ⏸ พัก" : ""}${(!j.running && j.lastRun) ? " · ล่าสุด " + new Date(j.lastRun).toLocaleTimeString() : ""}</span></div>` +
+               <span>${nameOf(j.agent)} · ${desc}${j.enabled === false ? " " + tr("· ⏸ Pause") : ""}${(!j.running && j.lastRun) ? " " + tr("· Recent") + " " + new Date(j.lastRun).toLocaleTimeString() : ""}</span></div>` +
             (j.running ? "" :
-              `<div class="winbtn" title="แก้ไข">✎</div>
-               <div class="winbtn" title="พัก/เล่น">${j.enabled === false ? "▶" : "⏸"}</div>`) +
-            `<div class="winbtn hide" title="ลบ">✕</div>`);
+              `<div class="winbtn" title="Edit">✎</div>
+               <div class="winbtn" title="Pause/Play">${j.enabled === false ? "▶" : "⏸"}</div>`) +
+            `<div class="winbtn hide" title="Delete">✕</div>`);
           const wb = row.querySelectorAll(".winbtn");
           if (j.running) {
             wb[0].onclick = () => api("/jobs/update", { id: j.id, remove: true }).then(refreshJobs);
@@ -5538,17 +5557,17 @@
         const edit = () => {
           const toLocal = (ms) => ms ? new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
           const sched = j.mode === "every"
-            ? `ทุก <input id="e_every" type="number" min="5" value="${j.everyMin || 10}" style="width:84px"> นาที`
-            : (j.mode === "at" && j.daily) ? `ทุกวันเวลา <input id="e_time" type="time" value="${j.time || ""}">`
+            ? `every <input id="e_every" type="number" min="5" value="${j.everyMin || 10}" style="width:84px"> mins`
+            : (j.mode === "at" && j.daily) ? `Every day at <input id="e_time" type="time" value="${j.time || ""}">`
             : j.mode === "at" ? `<input id="e_at" type="datetime-local" value="${toLocal(j.at)}">`
-            : `⚡ ทำทันที`;
+            : `⚡ Run instantly`;
           row.style.display = "block";
           row.innerHTML =
             `<textarea id="e_prompt" style="width:100%;min-height:52px;margin-bottom:6px"></textarea>
              <div style="font-size:12px;color:var(--dim);margin-bottom:8px">${sched}</div>
              <div style="display:flex;gap:6px">
-               <button class="bigbtn" id="e_save" style="flex:1;margin:0">💾 บันทึก</button>
-               <button class="winbtn" id="e_cancel" title="ยกเลิก">✕</button></div>`;
+               <button class="bigbtn" id="e_save" style="flex:1;margin:0">💾 Save</button>
+               <button class="winbtn" id="e_cancel" title="Cancel">✕</button></div>`;
           row.querySelector("#e_prompt").value = j.prompt;
           row.querySelector("#e_cancel").onclick = view;
           row.querySelector("#e_save").onclick = () => {
@@ -5591,7 +5610,7 @@
       const byId = {}; for (const c of r.cal || []) byId[c.id] = c;
       const upcoming = (r.upcoming || []).slice(0, 60);
       box.innerHTML = upcoming.length ? "" :
-        `<div style="font-size:11.5px;color:var(--dim)">ยังไม่มีนัดหมาย</div>`;
+        `<div style="font-size:11.5px;color:var(--dim)">No appointments yet</div>`;
       let lastDay = "";
       for (const o of upcoming) {
         const c = byId[o.eventId] || { id: o.eventId, title: o.title, at: o.at, remindMin: o.remindMin };
@@ -5606,7 +5625,7 @@
           const when = o.allDay ? tr("All day") : new Date(o.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + (o.end ? "–" + new Date(o.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
           row.innerHTML = `<div class="meta"><b>${soon ? "🔔 " : o.recurring ? "🔁 " : "📅 "}${esc(c.title)}</b>
               <span>${esc(when)}${c.remindMin ? " · " + tr("remind before") + " " + c.remindMin + " " + tr("mins") : ""}${c.agent ? " · " + esc(nameOf(c.agent)) : ""}${soon ? " · ⚠ " + tr("coming up") : ""}</span></div>` +
-            `<div class="winbtn" title="แก้ไข">✎</div><div class="winbtn hide" title="ลบ">✕</div>`;
+            `<div class="winbtn" title="Edit">✎</div><div class="winbtn hide" title="Delete">✕</div>`;
           const wb = row.querySelectorAll(".winbtn");
           wb[0].onclick = edit; wb[1].onclick = del;
         };
@@ -5621,8 +5640,8 @@
                <input id="ce_rm" type="number" min="0" value="${c.remindMin || 0}" style="flex:0 0 70px" title="REMIND MIN">
              </div>
              <div style="display:flex;gap:6px">
-               <button class="bigbtn" id="ce_s" style="flex:1;margin:0">💾 บันทึก</button>
-               <button class="winbtn" id="ce_x" title="ยกเลิก">✕</button></div>`;
+               <button class="bigbtn" id="ce_s" style="flex:1;margin:0">💾 Save</button>
+               <button class="winbtn" id="ce_x" title="Cancel">✕</button></div>`;
           row.querySelector("#ce_t").value = c.title;
           const rc = c.recurrence; row.querySelector("#ce_rep").value = !rc ? "" : (rc.freq === "weekly" && rc.byDay && rc.byDay.length === 5) ? "weekdays" : rc.freq;
           row.querySelector("#ce_x").onclick = view;
@@ -5661,7 +5680,7 @@
       const r = await fetch("/notes").then((x) => x.json()).catch(() => ({ notes: [] }));
       const box = modalCard.querySelector("#nlist");
       box.innerHTML = (r.notes || []).length ? "" :
-        `<div style="font-size:11.5px;color:var(--dim)">กระดานยังว่าง — จดอะไรไว้ให้ทีมหรือให้ตัวเองก็ได้</div>`;
+        `<div style="font-size:11.5px;color:var(--dim)">Board is empty — write something for the team or yourself</div>`;
       for (const n of (r.notes || []).slice().reverse()) {
         const row = document.createElement("div");
         row.className = "arow";
@@ -5703,7 +5722,7 @@
       fetch("/office-md").then((x) => x.text()).then((t) => { if (ta) ta.value = t; });
       modalCard.querySelector("#officeSave").onclick = async () => {
         await api("/office-md", { text: ta.value });
-        addChip("🏛 บันทึก OFFICE.md แล้ว — agents เห็นเวอร์ชันใหม่ใน session ถัดไป");
+        addChip("🏛 OFFICE.md saved — agents will see the new version in the next session");
         closeModal();
       };
     } else {
@@ -5792,8 +5811,8 @@
     groupView = key;
     setThreadLabel((bucket === "@sub" ? "👻 " : "🗣 ") + title);
     document.getElementById("inp").placeholder = bucket === "@sub"
-      ? "งานของ sub-agent (อ่านอย่างเดียว) — คลิก agent ใน rail เพื่อกลับไปคุย"
-      : "บันทึกการประชุม (อ่านอย่างเดียว) — คลิก agent ใน rail เพื่อกลับไปคุย";
+      ? "Sub-agent task (read-only) — Click agent in rail to resume chat"
+      : "Meeting notes (read-only) — Click agent in rail to resume chat";
     log.innerHTML = "";
     let live = false;
     try {
@@ -5854,7 +5873,7 @@
     if (!text || !groupView) return;
     api("/discuss/message", { session: groupView, text })
       .then(() => { inp.value = ""; })
-      .catch((e) => addChip("⚠ ส่งไม่ได้: " + (e && e.message)));
+      .catch((e) => addChip(tr("⚠ Couldn't send:") + " " + (e && e.message)));
   }
   // Wire the speak bar once (Enter to send, control buttons).
   (function wireSpeakBar() {
@@ -5867,7 +5886,7 @@
     pause.onclick = () => groupView && api("/discuss/control", { session: groupView, action: "pause" });
     resume.onclick = () => groupView && api("/discuss/control", { session: groupView, action: "resume" });
     document.getElementById("mtEnd").onclick = () =>
-      groupView && confirm("เลิกประชุมเลย?") && api("/discuss/control", { session: groupView, action: "end" });
+      groupView && confirm("End the meeting?") && api("/discuss/control", { session: groupView, action: "end" });
   })();
 
   // CEO orders run as the Director's sessions (👑-prefixed) — the CEO pane
@@ -5898,14 +5917,14 @@
       CUR[target] = null;
       log.innerHTML = "";
       setThreadCtx(null);
-      return setThreadLabel("🆕 thread ใหม่ — เริ่มเมื่อส่งข้อความแรก");
+      return setThreadLabel("🆕 New thread — Starts when the first message is sent");
     }
     try {
       const r = await fetch(`/sessions?agent=${encodeURIComponent(sessAgent())}`).then((x) => x.json());
       const list = r.sessions || [];
       let cur = SESS[target] ? list.find((s) => s.key === SESS[target]) : null;
       if (!cur) cur = list[0];
-      setThreadLabel((cur ? cur.title : "ยังไม่มี — จะสร้างให้เองเมื่อคุยครั้งแรก") +
+      setThreadLabel((cur ? cur.title : "None yet — Will be created automatically on first chat") +
         (cur && cur.proj ? " · 📁" : ""));
       setThreadCtx(cur && cur.lastUsage);   // restore the saved usage meter on reopen
       const key = cur ? cur.key : null;
@@ -5913,7 +5932,7 @@
         CUR[target] = key;
         await loadThreadLog(key);
       }
-    } catch { setThreadLabel("ล่าสุด"); }
+    } catch { setThreadLabel("Recent"); }
   }
 
   document.getElementById("sessBtn").onclick = async (e) => {
@@ -5923,7 +5942,7 @@
     if (m.classList.contains("open")) return m.classList.remove("open");
     const r = await fetch(`/sessions?agent=${encodeURIComponent(sessAgent())}`).then((x) => x.json());
     const list = r.sessions || [];
-    // ไม่ได้เลือกอะไร = คุยต่อ thread ล่าสุดเสมอ
+    // nothing selected = always continue the latest thread
     const activeKey = SESS[target] || (list[0] && list[0].key);
     m.innerHTML = "";
     const mk = (label, sub, key, active, onpick) => {
@@ -5933,16 +5952,16 @@
       o.onclick = () => { onpick(); m.classList.remove("open"); refreshThreadBar(); };
       m.appendChild(o);
     };
-    mk("🆕 เริ่ม thread ใหม่", "ความจำใหม่ ไม่ต่อจากของเดิม", "new",
+    mk("🆕 Start new thread", "New memory, not continuing from previous", "new",
       SESS[target] === "new",
-      () => { groupView = null; hideSpeakBar(); SESS[target] = "new"; addChip(`🧵 เริ่ม thread ใหม่กับ <b>${nameOf(target)}</b>`); });
+      () => { groupView = null; hideSpeakBar(); SESS[target] = "new"; addChip(`🧵 Start a new thread with <b>${nameOf(target)}</b>`); });
     for (const s of list)
       mk(`🧵 ${s.title || s.key}`, new Date(s.ts).toLocaleString(), s.key,
         !groupView && SESS[target] !== "new" && s.key === activeKey,
         () => { groupView = null; hideSpeakBar(); CUR[target] = null; SESS[target] = s.key;
-          addChip(`🧵 สลับไป thread: <b>${(s.title || s.key).slice(0, 40)}</b>`); });
+          addChip(`🧵 Switch to thread: <b>${(s.title || s.key).slice(0, 40)}</b>`); });
     if (!list.length && SESS[target] !== "new")
-      mk("(ยังไม่มี thread เก่า — คุยครั้งแรกจะสร้างให้เอง)", "", undefined, false, () => {});
+      mk("(No previous thread — Will be created automatically on first chat)", "", undefined, false, () => {});
     // 🗣 group sessions: every meeting, readable any time
     try {
       const g = await fetch(`/sessions?agent=${encodeURIComponent("@group")}`).then((x) => x.json());
@@ -5953,7 +5972,7 @@
         hd.style.cursor = "default";
         hd.style.color = "var(--dim)";
         hd.style.fontSize = "10.5px";
-        hd.textContent = "—  🗣 การประชุม  —";
+        hd.textContent = "—  🗣 Meeting  —";
         m.appendChild(hd);
         for (const s of meets) {
           const o = document.createElement("div");
@@ -6002,8 +6021,8 @@
           sub.style.display = "block";
           sub.style.color = "var(--dim)";
           sub.style.fontSize = "10px";
-          sub.textContent = `ร่างแยกของ ${nameOf(s.parent)} · ` +
-            (s.ok === false ? "✗ ล้มเหลว" : s.ok ? "✓ สำเร็จ" : "⏳ กำลังทำ") +
+          sub.textContent = `${tr("Clone of")} ${nameOf(s.parent)} · ` +
+            (s.ok === false ? "✗ Failed" : s.ok ? "✓ Success" : "⏳ In progress") +
             ` · ${new Date(s.ts).toLocaleString()}`;
           o.append(top, sub);
           o.onclick = () => { m.classList.remove("open");
@@ -6054,13 +6073,13 @@
     modalCard.innerHTML = hdr("🗣 AGENT DISCUSSION") +
       `<div class="field"><label>TEMPLATE</label>
          <select id="dTmpl">${tmplOpts}</select></div>
-       <div class="field"><label>TOPIC — หัวข้อให้ทีมถกกัน</label>
-         <input id="dTopic" placeholder='เช่น "วางแผนฟีเจอร์ onboarding ใหม่"'></div>
-       <div class="field"><label>PARTICIPANTS (เลือก 2-4 ตัว)</label>
+       <div class="field"><label>TOPIC — Topic for the team to discuss</label>
+         <input id="dTopic" placeholder='e.g., "Plan new onboarding feature"'></div>
+       <div class="field"><label>PARTICIPANTS (select 2-4)</label>
          <div class="checks" id="dWho"></div></div>
-       <div class="field"><label>DISCUSSION ROUNDS (ความลึกของวงถก)</label>
-         <select id="dRounds"><option value="1">1 — เร็ว</option>
-         <option value="2" selected>2 — มาตรฐาน</option><option value="3">3 — ลึก</option></select></div>
+       <div class="field"><label>DISCUSSION ROUNDS (how deep the debate goes)</label>
+         <select id="dRounds"><option value="1">1 — Fast</option>
+         <option value="2" selected>2 — Standard</option><option value="3">3 — Deep</option></select></div>
        <div class="btnrow">
          <button id="dCancel">Cancel</button>
          <button class="primary" id="dGo">🗣 Start discussion</button>
@@ -6073,7 +6092,7 @@
       modalCard.querySelector("#dRounds").value = String(t.rounds);
     };
     const box = modalCard.querySelector("#dWho");
-    // ทีมทั้งหมดจาก registry (CEO คือคุณ — ไม่เข้าร่วมวงประชุมของ AI)
+    // the whole team from the registry (the CEO is you — not part of the AI meeting)
     for (const id of Object.keys(ROSTER).filter((x) => x !== "ceo")) {
       const c = document.createElement("div");
       c.className = "chk";
@@ -6256,9 +6275,9 @@
     const gname = `${nameOf(pid)} · ${tag}`;
     if (ev.replay) return;
     if (ev.type === "subagent.spawned")
-      addLog(`👻 <b>${gname}</b> แตกร่างขึ้น Ghost Deck — ${String(ev.text || "").slice(0, 60)}`);
+      addLog(`👻 <b>${gname}</b> Clone to Ghost Deck — ${String(ev.text || "").slice(0, 60)}`);
     else if (ev.type === "subagent.done")
-      addLog(`👻 <b>${gname}</b> ${ev.ok ? "งานเสร็จ ✓ กลับเข้าร่าง" : "ล้มเหลว ✗ กลับเข้าร่าง"}`);
+      addLog(`👻 <b>${gname}</b> ${ev.ok ? "Task completed ✓ Returned to body" : "Failed ✗ Returned to body"}`);
     else if (ev.type === "subagent.progress") {
       addLog(`⚙ <b>${ev.tool || "…"}</b> — 👻 ${gname}`);
       if (groupView && ev.session === groupView) { addToolRow(ev.tool || "…"); showTyping("⚙", toolLabel(ev.tool)); }
@@ -6396,7 +6415,7 @@
       document.getElementById("updSha").textContent = ver ? "v" + ver : "";
       bar.classList.add("on");
       bar.onclick = async () => {
-        bar.textContent = "⏳ กำลังอัปเดต… โปรแกรมจะปิดและเปิดใหม่เอง (มีหน้าต่างอัปเดตเด้งขึ้นมา)";
+        bar.textContent = "⏳ Updating… The app will close and reopen automatically (an update window will pop up)";
         await api("/update", {});
         // If the updater took over, this page is gone before the timer fires.
         // If we're STILL here after 45s, it didn't start — un-stick the banner.
@@ -6405,12 +6424,12 @@
             const h = await fetch("/health");
             if (h && h.ok) {
               bar.classList.add("on");
-              bar.innerHTML = "⚠️ อัปเดตยังไม่เริ่ม — เปิด Terminal แล้วรัน <b>bagidea update</b> (หรือคลิกที่นี่เพื่อลองอีกครั้ง)";
+              bar.innerHTML = "⚠️ Update hasn't started — Open Terminal and run <b>bagidea update</b> (or click here to try again)";
             }
           } catch {}
         }, 45000);
       };
-      addFeed("main", "🔄 มีเวอร์ชันใหม่ " + (ver ? "v" + ver : "") + " — อัปเดตได้จากแถบในหน้าแชท หรือ `bagidea update`", "");
+      addFeed("main", tr("🔄 New version available") + " " + (ver ? "v" + ver : "") + " " + tr("— Update from the chat tab or `bagidea update`"), "");
       return;
     }
     if (ev.type === "ui.daylight") {
@@ -6432,7 +6451,7 @@
     const subId = ev.sub || (ev.agent && String(ev.agent).includes("#") ? ev.agent : null);
     if (subId) return routeSub(ev, subId);
     if (ev.type === "subagent.split") {
-      if (!ev.replay) addLog(`👻 <b>${nameOf(ev.agent)}</b> แตกร่าง ${ev.count} sub-agents → Ghost Deck`);
+      if (!ev.replay) addLog(`👻 <b>${nameOf(ev.agent)}</b> ${tr("spawned")} ${ev.count} sub-agents → Ghost Deck`);
       return;
     }
     if (ev.agent) ensureAgent(ev.agent);
@@ -6564,16 +6583,16 @@
       }
     }
     else if (ev.type === "job.started") {
-      if (!ev.replay) addLog(`📋 เริ่มงานที่สั่งไว้: <b>${esc(String(ev.title || ""))}</b> — ${nameOf(ev.agent)}`);
+      if (!ev.replay) addLog(`📋 Start scheduled task: <b>${esc(String(ev.title || ""))}</b> — ${nameOf(ev.agent)}`);
     }
     else if (ev.type === "notes.changed") {
-      if (!ev.replay && ev.by === "agent") addLog(`📝 มี agent เขียนโน้ตบนกระดาน (${ev.count} ข้อ)`);
+      if (!ev.replay && ev.by === "agent") addLog(`${tr("📝 An agent wrote a note on the board (")}${ev.count} ${tr("notes)")}`);
     }
     else if (ev.type === "collab.started") {
-      if (!ev.replay) addLog(`🤝 ประชุมเริ่ม — ${(ev.agents || []).map(nameOf).join(", ")}`);
+      if (!ev.replay) addLog(`${tr("🤝 Meeting started —")} ${(ev.agents || []).map(nameOf).join(", ")}`);
     }
     else if (ev.type === "collab.ended") {
-      if (!ev.replay) addLog(`🤝 ประชุมจบ`);
+      if (!ev.replay) addLog(`🤝 Meeting ended`);
     }
     else if (ev.type === "meeting.live") {
       // A meeting just went live. Track it so the speak bar can show when the
@@ -6592,8 +6611,8 @@
         const dot = document.getElementById("liveDot");
         if (pause) pause.style.display = ev.paused ? "none" : "";
         if (resume) resume.style.display = ev.paused ? "" : "none";
-        if (dot) dot.textContent = ev.paused ? "⏸ พักวงประชุม" : "🔴 LIVE meeting — พิมพ์เข้าวงประชุม";
-        if (ev.ended && dot) dot.textContent = "🏁 กำลังจบ…";
+        if (dot) dot.textContent = ev.paused ? "⏸ Meeting paused" : "🔴 LIVE meeting — type to join in";
+        if (ev.ended && dot) dot.textContent = "🏁 Wrapping up…";
       }
     }
     else if (ev.type === "meeting.resumed") {
@@ -6604,7 +6623,7 @@
         const dot = document.getElementById("liveDot");
         if (pause) pause.style.display = "";
         if (resume) resume.style.display = "none";
-        if (dot) dot.textContent = "🔴 LIVE meeting — พิมพ์เข้าวงประชุม";
+        if (dot) dot.textContent = "🔴 LIVE meeting — type to join in";
       }
     }
     else if (ev.type === "meeting.action") {
@@ -6671,7 +6690,7 @@
           PENDING_FILES = PENDING_FILES.filter((x) => x !== j);
           chip.remove();
         };
-        chip.title = "คลิกเพื่อเอาออก";
+        chip.title = "Click to remove";
       } catch (e) {
         chip.textContent = "✗ " + f.name;
         setTimeout(() => chip.remove(), 2500);
@@ -6700,7 +6719,7 @@
       _lbEl.appendChild(_lbImg);
       _lbOpen = document.createElement("button");
       _lbOpen.id = "lbOpen";
-      _lbOpen.textContent = "⤢ เปิดในหน้าต่างใหม่";
+      _lbOpen.textContent = "⤢ Open in a new window";
       _lbOpen.onclick = (e) => { e.stopPropagation(); if (_lbPath) openExternal(_lbPath); };
       _lbEl.appendChild(_lbOpen);
       const close = () => { _lbEl.style.display = "none"; _lbImg.src = ""; };
@@ -6758,7 +6777,7 @@
     if (kind === "image") {
       el = document.createElement("img");
       el.src = url; el.loading = "lazy";
-      el.title = "คลิกเพื่อดูภาพ · ปุ่ม ⤢ เปิดเป็นหน้าต่างใหม่";
+      el.title = "Click to view the image · the ⤢ button opens it in a new window";
       el.onclick = () => openLightbox(url, realPath);
     } else if (kind === "video") {
       el = document.createElement("video");
@@ -6772,7 +6791,7 @@
       // it in the OS default app (real window), same as the ⤢ button.
       el = document.createElement("a");
       el.href = "javascript:void 0"; el.textContent = "📄 " + (name || url);
-      el.title = "เปิดด้วยโปรแกรมของเครื่อง (หน้าต่างใหม่)";
+      el.title = "Open with the system's app (new window)";
       el.onclick = (e) => { e.preventDefault(); openExternal(realPath || url); };
     }
     el.className = "msgmedia";
@@ -6783,12 +6802,12 @@
     wrap.appendChild(el);
     const fb = document.createElement("button");
     fb.className = "revealbtn";
-    fb.title = "เปิดโฟลเดอร์ที่เก็บไฟล์";
+    fb.title = "Open the folder that holds the file";
     fb.textContent = "📂";
     fb.onclick = (e) => { e.stopPropagation(); revealInFolder(realPath); };
     const ob = document.createElement("button");
     ob.className = "revealbtn openbtn";
-    ob.title = "เปิดเป็นหน้าต่างใหม่ (โปรแกรมดูไฟล์ของเครื่อง)";
+    ob.title = "Open in a new window (the system's file viewer)";
     ob.textContent = "⤢";
     ob.onclick = (e) => { e.stopPropagation(); openExternal(realPath); };
     wrap.appendChild(ob);
@@ -6824,17 +6843,17 @@
     document.getElementById("attachRow").innerHTML = "";
     if (!prompt && !files.length) return;
     if (groupView) {
-      addChip("📖 กำลังดูบันทึกย้อนหลัง (อ่านอย่างเดียว) — คลิก agent ใน rail เพื่อกลับไปคุย");
+      addChip("📖 Viewing history (read-only) — Click agent in rail to resume chat");
       return;
     }
     inp.value = "";
     inp.style.height = "auto";  // collapse the grown textarea back to one row
     uiSnd("send");
-    const d = addMsg("you", null, prompt || "(ส่งไฟล์แนบ)");
+    const d = addMsg("you", null, prompt || "(Send attachment)");
     for (const f of files) d.appendChild(mediaNode(f.url, f.kind, f.name, f.path || f.url));
     showTyping("⏳", tr("Receiving order…"));  // instant feedback while the agent spins up (no more dead silence)
     if (files.length) {
-      prompt += "\n\n[ไฟล์แนบจากผู้ใช้ — เปิดดูได้ด้วย Read]:\n" +
+      prompt += "\n\n[User attachment — Open with Read]:\n" +  // LLM-facing: stays a plain string, never translated
         files.map((f) => "- " + f.path).join("\n");
     }
     const session = SESS[target];

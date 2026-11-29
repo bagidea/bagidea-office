@@ -4,7 +4,7 @@
   "daemon/autopilot.js": 1,
   "daemon/constants.js": 15,
   "daemon/liveview.ps1": 3,
-  "daemon/overlay.html": 263,
+  "daemon/overlay.html": 2,
   "daemon/pluginshub.html": 14,
   "daemon/semantic.js": 1,
   "daemon/server.js": 195,

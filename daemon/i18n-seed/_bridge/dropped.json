@@ -46,6 +46,5 @@
   "<span style=\"color:#ffb054\">เอาออกจากรายการ (ไฟล์ยังอยู่) — กด ✕ ซ้ำเพื่อยืนยัน</span>": "markup",
   "<span style=\"color:var(--dim)\">⚪ ปิด — ไม่มีใครทำงาน</span>": "markup",
   "<span style=\"font-size:11px;color:var(--dim)\">เริ่มทำทันทีที่กดสั่ง</span>": "markup",
-  "const THAI = /[฀-๿]/;": "source-code",
-  "สร้างโปรเจค X ที่ &lt;ชื่อย่อ&gt;": "html-entity (the DOM never yields this text)"
+  "const THAI = /[฀-๿]/;": "source-code"
 }
