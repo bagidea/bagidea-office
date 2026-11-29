@@ -5,6 +5,7 @@
 // th-en.json   Thai source string -> English (what an English user sees today)
 // dropped.json harvested fragments that were never UI strings, with the reason
 // missing-english.json  Thai keys in some table with no English yet (PR 3 writes them)
+// (PR 3 emptied missing-english.json into th-en.json — do not re-run this generator over that work.)
 // merges.json  Thai keys that intentionally map to the same English string
 //
 // English comes from overlay.html's curated DICT first (it overrides en.json at
