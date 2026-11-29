@@ -6,7 +6,7 @@
   "daemon/liveview.ps1": 3,
   "daemon/overlay.html": 1,
   "daemon/semantic.js": 1,
-  "daemon/server.js": 91,
+  "daemon/server.js": 28,
   "godot/scripts/agent_manager.gd": 44,
   "godot/scripts/map_editor.gd": 41,
   "godot/scripts/world_builder.gd": 1,

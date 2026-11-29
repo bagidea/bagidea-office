@@ -138,7 +138,7 @@ function loadReg() {
       reg.mcpServers["web-bg"] = { command: "npx -y @playwright/mcp@latest --headless --isolated" };
     reg.seededWebBg = true;
   }
-  reg.places = reg.places || {};  // shorthand locations: "ห้องสมุด" → folder
+  reg.places = reg.places || {};  // shorthand locations: "library" → folder
   // Default main agent: SHINO — the owner's (CEO's) second-in-command who runs
   // the floor. A manager, not an individual contributor: few hands-on tools,
   // delegation as his craft. Playful but serious about the work.
@@ -262,14 +262,14 @@ function harvestWorkflows(text) {
 }
 
 const WORKFLOW_ANALYZE_PROMPT = [
-  "ผู้ใช้วาง workflow เป็นภาษามนุษย์ (ลำดับ node) ด้านล่าง. ในฐานะ Director ให้วิเคราะห์",
-  "ว่าจะทำให้เกิดจริงได้ยังไง — อย่าลงมือทำตอนนี้ แค่วางแผน. ตอบเป็นหัวข้อ กระชับ",
-  "อ่านง่าย ภาษาเดียวกับผู้ใช้:",
-  "1) สรุป 1-2 บรรทัดว่า workflow นี้ทำอะไร",
-  "2) แต่ละขั้นต้องใช้ skill/tool ไหน (เช่น WebSearch, Bash, Write) — ถ้ายังไม่มี skill ที่เหมาะ บอกว่าควรสร้าง skill ชื่ออะไร ทำอะไร",
-  "3) ต้องเปิด permission/tool อะไรเพิ่มให้ agent ไหม",
-  "4) ควรมอบหมายให้ agent คนไหน หรือควรจ้าง agent ใหม่ (หน้าที่อะไร)",
-  "5) คำถาม/ช่องโหว่ที่ผู้ใช้ต้องตัดสินใจก่อนรันจริง",
+  "The user laid out a workflow in plain language (a sequence of nodes) below. As the Director, analyze",
+  "how it could really be made to happen — do not do it now, only plan. Answer with short headings,",
+  "easy to read, in the user's language:",
+  "1) Summarize in 1-2 lines what this workflow does",
+  "2) Which skill/tool each step needs (e.g. WebSearch, Bash, Write) — if no suitable skill exists, say what skill to create, its name and what it does",
+  "3) Whether any extra permission/tool must be enabled for an agent",
+  "4) Which agent should take it, or whether to hire a new agent (with what role)",
+  "5) Questions/gaps the user must decide on before a real run",
 ].join("\n");
 
 // Which program features the MAIN keys currently unlock — booleans only,
@@ -1125,7 +1125,7 @@ function memAppend(agent, facts) {
     .map((f) => String(f).replace(/\s+/g, " ").trim().slice(0, 200))
     .filter((f) => f && !cur.includes(f));
   if (!fresh.length) return;
-  if (!cur) cur = `# ความจำของ ${agent}\n\n`;
+  if (!cur) cur = `# ${agent}'s memory\n\n`;
   fs.appendFileSync(file, fresh.map((f) => `- ${f}`).join("\n") + "\n");
   // Keep the retrieval index in step with the new facts (no-op until P1 init).
   try { if (retrievalOk) { retrieval.reindexFile("mem", path.basename(file, ".md"), file); retrieval.persist(); } } catch {}
@@ -1241,11 +1241,11 @@ function cleanForQuery(text) {
 function memoryNote(agent, taskText, projId, qvec) {
   const memRef = path.basename(memFile(agent), ".md");
   const header = `\n<office-memory>\n` +
-    `ข้อมูลกลางออฟฟิศ: workspace/OFFICE.md (เปิดอ่านเฉพาะเมื่อเกี่ยวกับงาน)\n` +
-    `สมุดความจำถาวรของคุณ: workspace/memory/${memRef}.md ` +
-    `— พบข้อเท็จจริงสำคัญเกี่ยวกับเจ้าของ/งานที่ควรจำข้ามบทสนทนา ให้เติมบรรทัด "- ..." สั้นๆ เอง\n` +
-    (projId ? `ความจำของโปรเจคนี้: ${projMemFile(projId).replace(WORKSPACE + path.sep, "")}\n` : "") +
-    `ค้นความจำเก่าทั้งหมดได้ที่ GET /recall?q=<คำค้น> (skill: archive-search)\n`;
+    `Shared office knowledge: workspace/OFFICE.md (open it only when it is relevant to the work)\n` +
+    `Your permanent memory notebook: workspace/memory/${memRef}.md ` +
+    `— when you find an important fact about the owner/work worth remembering across conversations, add a short "- ..." line yourself\n` +
+    (projId ? `This project's memory: ${projMemFile(projId).replace(WORKSPACE + path.sep, "")}\n` : "") +
+    `Search all older memory at GET /recall?q=<query> (skill: archive-search)\n`;
   let recall = "";
   const q = cleanForQuery(taskText);
   if (retrievalOk && reg.retrieval !== false && q) {
@@ -1261,12 +1261,12 @@ function memoryNote(agent, taskText, projId, qvec) {
         if (used + t.length > 1500) break;
         lines.push(`- ${t}`); used += t.length;
       }
-      if (lines.length) recall = `ความจำที่เกี่ยวกับงานนี้:\n${lines.join("\n")}\n`;
+      if (lines.length) recall = `Memory related to this task:\n${lines.join("\n")}\n`;
     } catch { /* fall through to the tail */ }
   }
   if (!recall) {
     const tail = memTail(agent, 8);
-    if (tail.length) recall = `ความจำล่าสุดของคุณ:\n${tail.join("\n")}\n`;
+    if (tail.length) recall = `Your most recent memory:\n${tail.join("\n")}\n`;
   }
   return header + recall + `</office-memory>\n`;
 }
@@ -1394,8 +1394,8 @@ let writingNotesMd = false;
 function saveNotes() {
   fs.writeFileSync(NOTES, JSON.stringify(notes, null, 2));
   writingNotesMd = true;
-  const md = "# Office Notes — กระดานโน้ตกลาง\n" +
-    "(agents: อ่านได้ และเพิ่มบรรทัด \"- ข้อความ\" เพื่อฝากโน้ตถึง CEO ได้เลย)\n\n" +
+  const md = "# Office Notes — the shared note board\n" +
+    "(agents: you can read this, and add a \"- text\" line to leave a note for the CEO)\n\n" +
     notes.map((n) => `- ${n.text}`).join("\n") + "\n";
   fs.writeFileSync(NOTES_MD, md);
   setTimeout(() => { writingNotesMd = false; }, 1500);
@@ -2767,9 +2767,9 @@ async function summarizeThread(oldEntry, agent) {
     if (!hist.trim()) return "";
     const a = reg.agents && reg.agents[agent];
     return await claudeText(
-      `สรุปบทสนทนาในออฟฟิศนี้ให้เพื่อนร่วมงานอ่านแล้วทำงานต่อได้ทันที: ข้อเท็จจริงสำคัญ ` +
-      `การตัดสินใจ งานที่ค้างอยู่ และสิ่งที่ต้องทำต่อ. ตอบเป็นภาษาเดียวกับบทสนทนา ` +
-      `กระชับ ≤200 คำ ไม่ต้องเกริ่นนำ.\n\n${hist}`,
+      `Summarize this office conversation so a colleague can read it and carry on right away: key facts, ` +
+      `decisions, pending work and what to do next. Answer in the same language as the conversation, ` +
+      `concise, ≤200 words, no preamble.\n\n${hist}`,
       { provider: a && a.provider, model: a && a.model });
   } catch { return ""; }
 }
@@ -2972,7 +2972,7 @@ function pumpDirector() {
 // Appended to EVERY delegated instruction. A teammate is a one-shot `claude -p`
 // process, so the daemon can't "nudge it to keep going" — the only lever is the
 // prompt. Without this, an agent tends to do the first step and stop, waiting for
-// the Director to hand it the next one (the "งานไม่ต่อเนื่อง" the owner reported).
+// the Director to hand it the next one (the "work doesn't flow" the owner reported).
 // This tells it to OWN the task end-to-end and decide within its remit, while
 // PRESERVING the real gates (irreversible / outward actions still need approval).
 const DELEGATE_NOTE = `
@@ -2992,7 +2992,7 @@ In short: own the task end-to-end, decide within your remit, only ask back when 
 </work-autonomy>`;
 
 // ---------------------------------------------------------------- 🤖 AUTO mode
-// "ทำต่อเอง" (reg.autoPilot, opt-in, off by default). The owner's complaint: the
+// "keep going on its own" (reg.autoPilot, opt-in, off by default). The owner's complaint: the
 // team stops mid-job to ask an opinion and the work sits there until they come
 // back. A teammate is a one-shot `claude -p` — nothing can nudge it mid-run — so
 // the only lever is to START THE NEXT TURN. Every owner-facing run therefore ends
@@ -3096,7 +3096,7 @@ function makeDelegateFilter(depth, session, onHit) {
   return (text) => {
     const keep = [];
     for (const ln of String(text).split("\n")) {
-      // PROJECT: <name> @ <place ชื่อย่อ | full path> — the Director creates
+      // PROJECT: <name> @ <place alias | full path> — the Director creates
       // and registers a project HIMSELF, daemon-side, before any DELEGATE in
       // the same reply dispatches. This is how new work gets a real home:
       // the assignee then runs INSIDE that directory from its first message.
@@ -3235,7 +3235,7 @@ function verifyThenReport(fromId, task, out, ok, depth, session, proj) {
         project: proj, session: workSess, noSub: true,
         logPrompt: `🛠 ${a.name} fixing the work after review`,
         onDone: (out2, ok2) =>
-          reportToMain(fromId, `${out2}\n\n(ตรวจแล้ว + แก้ตามรีวิว)`, ok2, depth, session),
+          reportToMain(fromId, `${out2}\n\n(reviewed + fixed after review)`, ok2, depth, session),
       });
     },
   });
@@ -3598,7 +3598,7 @@ const VOICE_PRESETS = {
   steady:   { voice: "Alnilam",     label: "♂ ⚓ Steady",        style: "speak firm, steady and grounded" },
 };
 // Each preset is tagged ♀/♂ in its label — read the gender straight off it so a
-// voice preview introduces itself correctly (no more everyone saying "ค่ะ").
+// voice preview introduces itself correctly (no more everyone using the female particle).
 function voiceGender(presetId) {
   const lbl = (VOICE_PRESETS[presetId] || {}).label || "";
   return lbl.indexOf("♂") >= 0 ? "m" : "f";
@@ -3757,12 +3757,12 @@ async function imageTextBlock(files) {
   for (const f of imgs) {
     try {
       const desc = await describeImage(f.path, f.name);
-      if (desc) parts.push(`รูป "${f.name || path.basename(f.path)}":\n${desc.slice(0, 6000)}`);
+      if (desc) parts.push(`Image "${f.name || path.basename(f.path)}":\n${desc.slice(0, 6000)}`);
     } catch {}
   }
   if (!parts.length) return "";
-  return "\n\n[เนื้อหาของรูปที่แนบมา — ถอดเป็นข้อความให้แล้วเพื่อให้อ่านได้ทุกโมเดล " +
-    "(ถ้าโมเดลคุณดูภาพได้เอง ให้ใช้ Read กับไฟล์ต้นฉบับเพื่อความละเอียด)]:\n" + parts.join("\n\n");
+  return "\n\n[Content of the attached image — transcribed to text so every model can read it " +
+    "(if your model can see images itself, use Read on the original file for full detail)]:\n" + parts.join("\n\n");
 }
 
 // ---------------------------------------------------------------- media room
@@ -3915,31 +3915,31 @@ function channelCommand(text) {
   const cmd = text.slice(1).split(/\s+/)[0].toLowerCase();
   if (cmd === "help" || cmd === "start")
     return [
-      "🧭 คำสั่งลัด:",
-      "/status — ภาพรวมออฟฟิศ",
-      "/agents — รายชื่อทีม",
-      "/projects — โปรเจค",
-      "/who — ใครกำลังทำงานอยู่",
-      "/inbox — สิ่งที่รอคุณตัดสินใจ (ตอบ \"1 yes\" หรือ \"2 no เหตุผล\")",
+      "🧭 Shortcuts:",
+      "/status — office overview",
+      "/agents — the team",
+      "/projects — projects",
+      "/who — who is working right now",
+      "/inbox — what is waiting for your decision (reply \"1 yes\" or \"2 no reason\")",
       "",
-      "พิมพ์ข้อความปกติ = สั่งงาน Director ได้เลย 👑",
+      "Type a normal message = give the Director a task 👑",
     ].join("\n");
   if (cmd === "inbox" || cmd === "pending") return approvals.summary();
   if (cmd === "agents" || cmd === "team") {
     const list = Object.keys(reg.agents)
       .filter((id) => id !== "ceo")
       .map((id) => `• ${reg.agents[id].name} — ${reg.agents[id].role}`);
-    return list.length ? "👥 ทีมงาน:\n" + list.join("\n") : "ยังไม่มีพนักงาน";
+    return list.length ? "👥 The team:\n" + list.join("\n") : "No staff yet";
   }
   if (cmd === "projects") {
     const ps = projectStatus();
     return ps.length
-      ? "📁 โปรเจค:\n" + ps.map((p) => `• ${p.name}${p.ai ? " 🟢" : ""}`).join("\n")
-      : "ยังไม่มีโปรเจค";
+      ? "📁 Projects:\n" + ps.map((p) => `• ${p.name}${p.ai ? " 🟢" : ""}`).join("\n")
+      : "No projects yet";
   }
   if (cmd === "who") {
     const busy = projectStatus().filter((p) => p.ai).map((p) => `• ${p.name}`);
-    return busy.length ? "🟢 กำลังทำงานอยู่:\n" + busy.join("\n") : "ตอนนี้ทีมว่างอยู่ 😌";
+    return busy.length ? "🟢 Working right now:\n" + busy.join("\n") : "The team is free right now 😌";
   }
   if (cmd === "status") {
     const on = Object.entries(channels.status())
@@ -3947,12 +3947,12 @@ function channelCommand(text) {
       .map(([k]) => k);
     return [
       "🏢 BagIdea Office",
-      `พนักงาน: ${staffCount()} คน`,
-      `โปรเจค: ${projectStatus().length} (กำลังทำงาน ${projectStatus().filter((p) => p.ai).length})`,
-      `ช่องทางที่ต่อ: ${on.length ? on.join(", ") : "—"}`,
+      `Staff: ${staffCount()}`,
+      `Projects: ${projectStatus().length} (working: ${projectStatus().filter((p) => p.ai).length})`,
+      `Connected channels: ${on.length ? on.join(", ") : "—"}`,
     ].join("\n");
   }
-  return `ไม่รู้จักคำสั่ง /${cmd} — พิมพ์ /help ดูทั้งหมด`;
+  return `Unknown command /${cmd} — type /help to see them all`;
 }
 
 const channels = require("./channels")({
@@ -4000,15 +4000,15 @@ const channels = require("./channels")({
     // like every other Director turn so threads never fork.
     queueDirectorTurn((release) => {
       ceoFlow(
-        `(ข้อความนี้ส่งมาจาก ${channel.toUpperCase()} โดย "${from}" — ` +
-        `ตอบกลับกระชับ อ่านง่ายในแชทมือถือ ภาษาเดียวกับผู้ส่ง)\n` +
+        `(This message came from ${channel.toUpperCase()} by "${from}" — ` +
+        `reply concisely, easy to read in a mobile chat, in the sender's language)\n` +
         String(text).slice(0, 4000),
         undefined, undefined,
         { logPrompt: `👑📨 [${channel}] ${String(text).slice(0, 80)}`,
           onDone: (out, ok) => {
             release();
             if (typer) clearInterval(typer);
-            try { reply(ok && out ? out : "ขออภัยครับ ระบบติดขัดชั่วคราว ลองใหม่อีกครั้งนะครับ"); }
+            try { reply(ok && out ? out : "Sorry, the system hit a temporary snag — please try again"); }
             catch (e) { console.error("[chan reply]", e.message); }
           } });
     });
@@ -4251,7 +4251,8 @@ function saveActions(meetingKey, arr) {
   fs.writeFileSync(actionsPath(meetingKey), JSON.stringify(arr, null, 2));
 }
 
-const BANTER = [
+// Canned banter (zero tokens). `th` is the Thai set; every other language gets `en`.
+const BANTER_TH = [
   ["{a}: เห็นเจ้าเหมียวงีบบนโซฟาอีกแล้ว อิจฉาชีวิตมัน 🐱", "{b}: อย่าไปทักนะ เดี๋ยวตื่นมาเหยียบคีย์บอร์ดผม", "{a}: ครั้งก่อนมันพิมพ์ ggggggg ลงรายงานผมไป 555"],
   ["{a}: เมื่อกี้เตะบอลข้ามตึกไปเลยนะ เห็นป่ะ ⚽", "{b}: เห็น… มันลอยผ่านหัว CEO ไปเฉียดมาก", "{a}: งั้นทำเงียบๆ ไว้นะ 🤫"],
   ["{a}: กาแฟในแคนทีนหมดอีกแล้ว ☕", "{b}: ก็ {a} ชงทีเดียวครึ่งโถ!", "{a}: ข้อกล่าวหาที่ปฏิเสธไม่ได้ 😅"],
@@ -4259,6 +4260,15 @@ const BANTER = [
   ["{a}: คืนนี้ไฟสวนสวยเป็นพิเศษว่าไหม", "{b}: จริง เหมาะกับนั่งคิดงานเงียบๆ", "{a}: หรือนั่งไม่คิดอะไรเลยก็ดี 🌙"],
   ["{a}: เห็นข่าว AI วันนี้ยัง ตลกมาก", "{b}: เราก็คือข่าว AI เดินได้นะรู้ตัวไหม", "{a}: …ลึกซึ้งจนขำไม่ออก 🤖"],
 ];
+const BANTER_EN = [
+  ["{a}: Cat's napping on the sofa again. Envy that life 🐱", "{b}: Don't wake it — it'll walk across my keyboard", "{a}: Last time it typed ggggggg into my report lol"],
+  ["{a}: Did you see me kick that ball clean over the building? ⚽", "{b}: Yeah… it flew right past the CEO's head", "{a}: Let's keep that between us 🤫"],
+  ["{a}: The canteen's out of coffee again ☕", "{b}: Because {a} brewed half the pot in one go!", "{a}: Can't deny the charge 😅"],
+  ["{a}: The view from the Ghost Deck up there is great — you even float", "{b}: Every time I go up I get dizzy. Being see-through doesn't help", "{a}: Rookies, am I right 👻"],
+  ["{a}: The garden lights look extra pretty tonight, don't they?", "{b}: They do. Perfect for thinking quietly", "{a}: Or for not thinking at all 🌙"],
+  ["{a}: Seen today's AI news? Hilarious", "{b}: We ARE the AI news, walking around. Ever notice?", "{a}: …too deep to even laugh 🤖"],
+];
+const BANTER = { th: BANTER_TH, en: BANTER_EN };
 
 let lastSocial = Date.now();
 function socialTick(now) {
@@ -4278,10 +4288,10 @@ function socialTick(now) {
     // Most group hangouts are idea sessions now — the team brainstorms things
     // worth pitching to the CEO (the owner asked for more proposals).
     const gtopics = [
-      "ระดมไอเดียกันว่าทีมเราน่าจะทำ plugin อะไรเสริมออฟฟิศให้เจ้าของใช้ดีขึ้น แล้วถ้าตกผลึกให้เสนอ CEO",
-      "คุยกันว่าเจ้าของน่าจะชอบอะไร แล้วลองคิดโปรเจค/plugin สนุกๆ ที่ช่วยเขาได้ — อันไหนเข้าท่าก็ยื่นข้อเสนอ",
-      "ช่วยกันคิดว่ามีงานสร้างสรรค์อะไรที่ทีมอยากทำเป็นโปรเจค แล้วเสนอ CEO ดู",
-      "มารวมตัวคุยเล่นกันแบบสบายๆ เล่าเรื่องสนุกๆ ที่เจอระหว่างทำงาน หยอกล้อกันได้"];
+      "Brainstorm what plugin our team could build to make the office better for the owner, and if it crystallizes, pitch it to the CEO",
+      "Talk about what the owner would probably like, then think up fun projects/plugins that would help them — pitch any that make sense",
+      "Think together about what creative work the team would like to do as a project, then pitch it to the CEO",
+      "Hang out and chat casually, share fun things you ran into at work, tease each other"];
     runDiscussion(group, gtopics[Math.floor(Math.random() * gtopics.length)],
       1, true);   // 1 round (was 2) — ~3 runs instead of up to 8, hangout still happens
     return;
@@ -4290,7 +4300,8 @@ function socialTick(now) {
   if (Math.random() < 0.65) {
     // canned banter — zero tokens, pure life. (Bumped 0.5→0.65 so idle chatter
     // leans on free canned lines and fires fewer real two-way Claude runs.)
-    const lines = BANTER[Math.floor(Math.random() * BANTER.length)];
+    const bset = BANTER[reg.lang === "th" ? "th" : "en"];
+    const lines = bset[Math.floor(Math.random() * bset.length)];
     const nameOf = (id) => (reg.agents[id] || { name: id }).name;
     const task = "soc" + (now % 100000);
     broadcast({ type: "collab.started", agents: pick, task, text: "Break ☕" });
@@ -4304,10 +4315,10 @@ function socialTick(now) {
       2500 + lines.length * 3600 + 2500);
   } else {
     // a REAL conversation between AIs — they often pitch a project to the CEO.
-    const topics = ["ระดมไอเดียสนุกๆ ว่าอยากสร้างอะไรเป็นโปรเจค/plugin ของทีม แล้วเสนอ CEO ถ้าเข้าท่า",
-      "คุยกันว่าออฟฟิศน่าจะมี plugin อะไรเพิ่ม แล้วลองยื่นข้อเสนอให้เจ้าของ",
-      "คุยเล่นเรื่องงานช่วงนี้ แลกเปลี่ยนว่าใครทำอะไรอยู่ หยอกล้อกันได้",
-      "แชร์เทคนิคการทำงานที่เพิ่งค้นพบ"];
+    const topics = ["Brainstorm fun ideas for what to build as a team project/plugin, and pitch it to the CEO if it makes sense",
+      "Talk about what plugin the office could use, then try pitching it to the owner",
+      "Chat about the work lately, swap who is doing what, tease each other",
+      "Share a work technique you just discovered"];
     runDiscussion(pick, topics[Math.floor(Math.random() * topics.length)], 1, true);
   }
 }
@@ -4591,9 +4602,9 @@ async function runDiscussion(ids, topic, rounds, social, preKey) {
             (recent ? `Recent discussion:\n${recent}\n` : "You open the meeting.\n") +
             `Phase: ${phase.name}. ` +
             (social ? `Give YOUR next contribution as ${a.name}.` : phase.instruction) +
-            `\nถ้าจำเป็นต้องใช้ข้อมูลจริงเพื่อให้ความเห็นแน่นขึ้น คุณค้นเองได้ ` +
-            `(WebSearch / WebFetch / Read) — เฉพาะตอนที่จำเป็นจริงๆ เท่านั้น ไม่ต้องค้นพร่ำเพรื่อ ` +
-            `และตอบกลับเป็นข้อความสนทนาตามปกติ.` +
+            `\nIf you really need real data to firm up your view, you can look it up yourself ` +
+            `(WebSearch / WebFetch / Read) — only when truly necessary, no need to search needlessly, ` +
+            `and reply as a normal conversational message.` +
             (social ? SOCIAL_PROPOSAL_INSTRUCTION : ""),
             { tools: social ? "" : "WebSearch,WebFetch,Read,Glob,Grep", provider: a && a.provider, model: a && a.model, env: { OFFICE_AGENT: id, OFFICE_TASK: task },
               // Show each participant's turn as a live task row (meeting/break-room).
@@ -6825,7 +6836,7 @@ end tell`;
     });
 
   } else if (req.method === "POST" && req.url === "/registry/autopilot") {
-    // 🤖 AUTO ("ทำต่อเอง"): agents decide for themselves and open their own next
+    // 🤖 AUTO ("keep going on its own"): agents decide for themselves and open their own next
     // turn instead of stopping to ask the owner (opt-in, default off).
     readBody(req, (body) => {
       try {
@@ -7001,7 +7012,7 @@ end tell`;
           `{"prompt":"core mission & identity, second person, 3-6 sentences",` +
           `"expertise":"bullet-ish lines: concrete skills, tools, domains they own",` +
           `"personality":"tone of voice, character quirks, how they talk",` +
-          `"language":"primary reply language, e.g. ไทย / English / ตามผู้ใช้",` +
+          `"language":"primary reply language, e.g. Thai / English / same as the user",` +
           `"rules":"3-6 imperative work rules (do/don't), one per line",` +
           `"skills":["skill-id", ...],` +
           `"tools":["ToolName", ...]}\n` +
@@ -7414,7 +7425,7 @@ end tell`;
       let { id, agent = "claude", task = "", tool = "?", input = "" } = p;
       if (agent === "claude") agent = "main";  // host session = the Director
       // Tools the owner GRANTED in the agent's registry profile never ask —
-      // that's what granting means. "Allow ตลอดไป" rules ride along too.
+      // that's what granting means. "Allow always" rules ride along too.
       const base = String(agent).split("#")[0];
       const granted = [
         ...(((reg.agents[base] || {}).tools) || []),
@@ -7477,7 +7488,7 @@ end tell`;
     readBody(req, (body) => {
       try {
         const { id, decision, always } = JSON.parse(body);
-        // "Allow ตลอดไป": remember the grant — broker auto-approves future
+        // "Allow always": remember the grant — broker auto-approves future
         // requests AND the tool joins the agent's allowlist for new runs.
         if (always && decision === "allow") {
           const pend = pendingPerms.get(id);

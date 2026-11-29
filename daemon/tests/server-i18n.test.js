@@ -36,3 +36,23 @@ test("the two deliberate Thai migrations are untouched", () => {
   assert.match(SRC, /OFFICE_MD_OLD_TH/);
   assert.match(SRC, /มองเห็นเฉพาะไฟล์ใน workspace/);
 });
+
+// PR 13: the prompts, channel replies and notes templates are English; what stays Thai is on purpose.
+test("every Thai line left in server.js is a deliberate one", () => {
+  const ALLOWED = [
+    /ครับ\/ผม|ค่ะ\/ฉัน/,                       // pronoun instructions for a Thai-speaking agent
+    /\[\^[^\]]*ก-๙/,                           // file-name character classes
+    /OFFICE_MD_OLD_TH|^\s*"(?:# OFFICE\.md — ข้อมูล|\(เจ้าของ|และจะเปิด|## เกี่ยวกับ)/, // the old Thai template (migration matcher)
+    /มองเห็นเฉพาะไฟล์|ส่งไฟล์ให้ CEO ในแชท/,   // the stale-line migration
+    /^\s*(?:th: \{ f: |m: "สวัสดี)/,            // Thai voice-preview sample
+    /^\s*\["\{a\}: /,                           // BANTER_TH
+    /^\s*(?:th: \["วัน|"[ก-๙])/,               // MOOD_LINES.th
+  ];
+  const stray = SRC.split("\n").map((l, i) => [i + 1, l]).filter(([, l]) => hasThai(l) && !ALLOWED.some((re) => re.test(l)));
+  assert.deepEqual(stray.map(([n, l]) => n + ": " + l.trim().slice(0, 80)), []);
+});
+
+test("ambient banter is chosen by language: Thai keeps its set, everyone else gets English", () => {
+  assert.match(SRC, /const BANTER = \{ th: BANTER_TH, en: BANTER_EN \}/);
+  assert.match(SRC, /BANTER\[reg\.lang === "th" \? "th" : "en"\]/);
+});
