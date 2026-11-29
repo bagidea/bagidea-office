@@ -93,7 +93,7 @@
     background: rgba(13, 19, 32, 0.97);
     border: 1px solid var(--line); border-radius: 12px; padding: 6px;
     box-shadow: 0 12px 40px rgba(0,0,0,0.65);
-    /* Never run off a short window — 14-language menu was clipping ไทย/Việt/etc.
+    /* Never run off a short window — 14-language menu was clipping Thai/Việt/etc.
        on small / mini / Windows-10 windows. Cap to the window and scroll. */
     max-height: calc(100vh - 56px); overflow-y: auto;
   }
@@ -216,7 +216,7 @@
   /* spoken command: same right-side bubble, voice-flavored */
   .msg.you.voice { border-color: rgba(255,110,130,0.55); background: rgba(255,110,130,0.10); }
   .msg.you.voice::before {
-    content: "🎤 สั่งด้วยเสียง"; display: block; font-size: 9.5px;
+    content: var(--voice-label, "🎤 Voice Command"); display: block; font-size: 9.5px;
     color: #ff9aa8; margin-bottom: 3px; letter-spacing: 0.5px;
   }
   .msg.agent { align-self: flex-start; background: var(--glass); border: 1px solid rgba(255,255,255,0.07); border-bottom-left-radius: 4px; }
@@ -605,7 +605,7 @@
 
   /* ---- 🔵 NOW WORKING — one calm summary line, click to expand ----
      With 10 tasks running the old chip cloud buried everything; now both
-     modes show a single line ("N งาน · latest…") and the full list opens
+     modes show a single line ("N tasks · latest…") and the full list opens
      on demand in a bounded, scrollable panel. */
   #nowStrip, #feedTasks { display: none; }
   /* Normal + mini mode: sits in normal flow BELOW the agents rail and pushes
@@ -823,7 +823,7 @@
     line-height: 1.5; overflow-wrap: break-word; word-break: break-word; }
   .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); }
   /* style BOTH option and optgroup — an unstyled optgroup label renders on a
-     white system background (the "เสียงผู้หญิง/ผู้ชาย" headers vanished). */
+     white system background (the "Female voices/Male voices" headers vanished). */
   .field select option, .field select optgroup,
   select option, select optgroup { background: #131c30; color: var(--text); }
   #avGrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
@@ -980,9 +980,9 @@
   <img src="/brand/logo_ico_cute.png" width="20" height="20" draggable="false" style="flex:none">
   <span class="titletxt"><span class="logo">BAGIDEA</span> OFFICE</span>
   <span id="conn"></span>
-  <button id="opsBtn" title="Office Ops — งาน / ปฏิทิน / โน้ต / ผังองค์กร" style="margin-left:auto">🗂</button>
+  <button id="opsBtn" title="Office Ops — Tasks / Calendar / Notes / Org Chart" style="margin-left:auto">🗂</button>
   <button id="setBtn" title="Office settings — agents, roles" style="margin-left:6px">⚙</button>
-  <button id="moreBtn" title="เพิ่มเติม" style="margin-left:6px">⋯</button>
+  <button id="moreBtn" title="More" style="margin-left:6px">⋯</button>
   <button id="sideBtn" title="Security Center & Mission Control" style="margin-left:6px">🛡<span id="permBadge"></span></button>
   <div class="winbtn" id="largeBtn" title="Large window (resizable)" style="margin-left:6px"></div>
   <div class="winbtn" id="miniBtn" title="Mini window" style="margin-left:6px"></div>
@@ -995,12 +995,12 @@
   <div class="opt" id="toolshubBtn">🧰 <span>Tools Hub</span></div>
   <div class="opt" id="pluginshubBtn">🧩 <span>Plugins Hub</span></div>
   <div class="opt" id="studioBtn">🎨 <span>Media Studio</span></div>
-  <div class="opt" id="editBtn">🎨 <span>จัดออฟฟิศ</span></div>
-  <div class="opt" id="discussBtn">🗣 <span>ประชุม agents</span></div>
-  <div class="opt" id="mapBtn">🗺 <span>แผนที่</span></div>
-  <div class="opt" id="dayBtn">🌗 <span>บรรยากาศ</span></div>
-  <div class="opt" id="dispBtn">🖥 <span>จอแสดงผล</span></div>
-  <div class="opt" id="langBtn">🌐 <span>ภาษา / Language</span></div>
+  <div class="opt" id="editBtn">🎨 <span>Edit office</span></div>
+  <div class="opt" id="discussBtn">🗣 <span>Agent meeting</span></div>
+  <div class="opt" id="mapBtn">🗺 <span>Map</span></div>
+  <div class="opt" id="dayBtn">🌗 <span>Atmosphere</span></div>
+  <div class="opt" id="dispBtn">🖥 <span>Display</span></div>
+  <div class="opt" id="langBtn">🌐 <span>Language</span></div>
 </div>
 <div id="langMenu"></div>
 <!-- 🔔 in-app toasts (v1.1); the OS's own toasts arrive with the v1.2 shell -->
@@ -1008,7 +1008,7 @@
 <div id="dispMenu"></div>
 
 <!-- 🔄 update banner: appears when a newer release is on main -->
-<div id="updBar">🔄 มีเวอร์ชันใหม่ <b id="updSha"></b> — คลิกที่นี่เพื่ออัปเดต (โปรแกรมจะรีสตาร์ทเอง) <a id="updWhat" href="https://github.com/bagidea/bagidea-office/blob/main/CHANGELOG.md" target="_blank" rel="noopener" onclick="event.stopPropagation()">📝 มีอะไรใหม่</a></div>
+<div id="updBar">🔄 New version available <b id="updSha"></b> — Click here to update (app will restart automatically) <a id="updWhat" href="https://github.com/bagidea/bagidea-office/blob/main/CHANGELOG.md" target="_blank" rel="noopener" onclick="event.stopPropagation()">📝 What's New</a></div>
 
 <div id="rail"></div>
 <!-- 🔵 live work strip: sits BELOW the agents rail so it never covers the
@@ -1024,7 +1024,7 @@
     <div id="log"></div>
   </div>
   <aside id="side" class="closed">
-    <h2>🔔 NOTIFICATIONS <span id="ntfCount" class="cnt"></span><button id="ntfReadAll" class="mini" title="ทำเครื่องหมายว่าอ่านแล้วทั้งหมด">✓ อ่านแล้ว</button></h2>
+    <h2>🔔 NOTIFICATIONS <span id="ntfCount" class="cnt"></span><button id="ntfReadAll" class="mini" title="Mark all as read">✓ Read</button></h2>
     <div id="ntfList"></div>
     <h2>📥 APPROVALS <span id="apvCount" class="cnt"></span></h2>
     <div id="apvList"></div>
@@ -1045,43 +1045,43 @@
 <div id="feedHead">
   <img src="\brand\logo_ico_cute.png" width="16" height="16" draggable="false">
   <span>📡 OFFICE FEED</span>
-  <button id="feedClear" title="ล้างรายการ log">🧹 ล้าง</button><span id="feedConn"></span>
+  <button id="feedClear" title="Clear logs">🧹 Clear</button><span id="feedConn"></span>
 </div>
 <div id="feedTasks"></div>
 <!-- Feed mode has no input box, so surface the voice hotkey here (otherwise the
      feature is invisible). Shown only in feed mode via CSS. -->
-<div id="feedTip">🎤 กดปุ่มลัดเสียงค้างไว้ (ค่าเริ่มต้น <b>Right Ctrl</b>) เพื่อพูดสั่งงานออฟฟิศ · Hold the voice hotkey (default <b>Right Ctrl</b>) to speak a command</div>
+<div id="feedTip">🎤 Press and hold the voice hotkey (default <b>Right Ctrl</b>) to speak to the office</div>
 <div id="feed">
-  <div id="feedEmpty">— เงียบสงบ… รอความเคลื่อนไหวในออฟฟิศ —</div>
+  <div id="feedEmpty">— quiet… waiting for office activity —</div>
 </div>
 <!-- 🎤 voice pill — recording happens IN the webview (getUserMedia → WAV →
      Whisper/Gemini via the daemon). The bars are a live VU meter. -->
 <div id="pttLive">🎤
   <div id="vu"><i></i><i></i><i></i><i></i><i></i></div>
-  <span id="pttTxt">กำลังฟัง…</span>
+  <span id="pttTxt">Listening…</span>
   <span class="hint" id="pttHint"></span></div>
 
-<div id="threadBar">🧵 thread: <b id="threadName">ล่าสุด (ต่อเนื่องอัตโนมัติ)</b><span id="threadCtx" style="color:var(--dim);font-size:10.5px"></span></div>
+<div id="threadBar">🧵 thread: <b id="threadName">Latest (auto-continued)</b><span id="threadCtx" style="color:var(--dim);font-size:10.5px"></span></div>
 <div id="attachRow"></div>
 <!-- Speak bar for LIVE meetings only. Separate element + handler from send():
      send() hard-returns whenever groupView is set, so it can't be reused. -->
 <div id="speakBar" style="display:none">
   <div style="display:flex;gap:6px;align-items:center;padding:6px 8px;background:rgba(80,160,255,.08);border:1px solid rgba(80,160,255,.25);border-radius:6px">
-    <span id="liveDot" style="font-size:11px;flex:1">🔴 LIVE meeting — พิมพ์เข้าวงประชุม</span>
-    <button id="mtPause" class="send" title="พักวงประชุม (หยุดเริ่มคนถัดไป)">⏸</button>
-    <button id="mtResume" class="send" title="ประชุมต่อ" style="display:none">▶</button>
-    <button id="mtEnd" class="send" title="เลิกประชุมเลย">🏁</button>
+    <span id="liveDot" style="font-size:11px;flex:1">🔴 LIVE meeting — type to join in</span>
+    <button id="mtPause" class="send" title="Pause the meeting (hold before the next speaker)">⏸</button>
+    <button id="mtResume" class="send" title="Resume meeting" style="display:none">▶</button>
+    <button id="mtEnd" class="send" title="End the meeting">🏁</button>
   </div>
-  <textarea id="speakInp" rows="1" placeholder="พิมพ์ข้อความเข้าวงประชุม…   ⏎ send"
+  <textarea id="speakInp" rows="1" placeholder="Type into the meeting…   ⏎ send"
             autocomplete="off" spellcheck="false" style="width:100%;margin-top:4px"></textarea>
 </div>
 <footer>
   <textarea id="inp" rows="1" placeholder="Message Main…   ⏎ send · ⇧⏎ new line"
             autofocus autocomplete="off" spellcheck="false"></textarea>
   <input id="filePick" type="file" multiple style="display:none">
-  <button class="send" id="attachBtn" title="แนบไฟล์ (หรือลากมาวางได้เลย)">📎</button>
-  <button class="send" id="micBtn" title="พูดแทนพิมพ์ — หรือกดปุ่มลัดเสียงค้าง (ค่าเริ่มต้น Right Ctrl) พูดได้ทุกที่ในเครื่อง">🎤</button>
-  <button class="send" id="liveBtn" title="คุยเสียงสด (realtime)">📞</button>
+  <button class="send" id="attachBtn" title="Attach file (or drag and drop)">📎</button>
+  <button class="send" id="micBtn" title="Speak instead of typing — or hold the voice hotkey (default Right Ctrl) to talk from anywhere">🎤</button>
+  <button class="send" id="liveBtn" title="Live voice chat (real-time)">📞</button>
   <button class="send" id="sessBtn" title="Chat sessions (threads)">🧵</button>
   <button class="send" id="send">➤</button>
 </footer>
@@ -1092,21 +1092,21 @@
 <!-- 📂 In-house folder picker (Blender-style) — no Windows dialogs. -->
 <div id="fsPick">
   <div id="fsCard">
-    <h3>📂 เลือกโฟลเดอร์ <span class="x" id="fsCancel">✕</span></h3>
+    <h3>📂 Select Folder <span class="x" id="fsCancel">✕</span></h3>
     <div id="fsDrives"></div>
     <div class="assistrow" style="margin:8px 0 6px">
-      <button id="fsUp" title="ขึ้นหนึ่งระดับ">⬆</button>
+      <button id="fsUp" title="Up one level">⬆</button>
       <input id="fsPath" spellcheck="false">
-      <button id="fsGo" title="ไปที่ path นี้">→</button>
+      <button id="fsGo" title="Go to this path">→</button>
     </div>
     <div id="fsList"></div>
     <div class="assistrow" style="margin-top:8px">
-      <input id="fsNew" placeholder="ชื่อโฟลเดอร์ใหม่…">
+      <input id="fsNew" placeholder="New folder name…">
       <button id="fsMk">➕</button>
     </div>
     <div class="btnrow" style="margin-top:10px">
-      <button id="fsNo">ยกเลิก</button>
-      <button class="primary" id="fsOk">✓ เลือกโฟลเดอร์นี้</button>
+      <button id="fsNo">Cancel</button>
+      <button class="primary" id="fsOk">✓ Choose this folder</button>
     </div>
   </div>
 </div>
@@ -1320,8 +1320,8 @@
     try { Object.assign(TR, JSON.parse(localStorage.getItem("i18n2_" + LANG) || "{}")); } catch {}
     for (const [k, v] of Object.entries(DICT)) if (v[LANG]) TR[k] = v[LANG];
   }
-  if (LANG !== "th") loadTR();
-  function tr(s) { if (LANG === "th" || !s) return s; return TR[String(s).trim()] || s; }
+  loadTR();
+  function tr(s) { if (!s) return s; return TR[String(s).trim()] || s; }
   const t = tr;  // back-compat for inline ${t(...)} uses
 
   // Dynamic content (chat, feed, agent names, thread titles, live counters)
@@ -1337,7 +1337,7 @@
 
   // Translate exact matches in a subtree; collect unknown Thai for the API.
   function applyI18n(root) {
-    if (LANG === "th" || inNoI18n(root)) return;
+    if (inNoI18n(root)) return;
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const hits = []; let n;
     while ((n = walk.nextNode())) {
@@ -1345,7 +1345,7 @@
       const raw = n.nodeValue, key = raw.trim();
       if (!key) continue;
       if (TR[key]) hits.push([n, raw.replace(key, TR[key])]);
-      else if (THAI.test(key)) _pending.add(key);
+      else if (THAI.test(key) && LANG !== "th") _pending.add(key);
     }
     for (const [node, val] of hits) node.nodeValue = val;
     const attrEls = root.nodeType === 1 ? [root, ...root.querySelectorAll("[placeholder],[title]")] : [];
@@ -1355,10 +1355,16 @@
       const v = el.getAttribute && el.getAttribute(a); if (!v) continue;
       const key = v.trim();
       if (TR[key]) el.setAttribute(a, TR[key]);
-      else if (THAI.test(key)) _pending.add(key);
+      else if (THAI.test(key) && LANG !== "th") _pending.add(key);
       }
     }
     if (_pending.size) { clearTimeout(_timer); _timer = setTimeout(fetchTR, 400); }
+    applyCssText();
+  }
+  // Text drawn by CSS (::before { content }) is out of the DOM walker's reach: hand it over as a
+  // custom property instead.
+  function applyCssText() {
+    document.documentElement.style.setProperty("--voice-label", JSON.stringify(tr("🎤 Voice Command")));
   }
   async function fetchTR() {
     const batch = [..._pending]; _pending = new Set();
@@ -1385,7 +1391,7 @@
   // GUARANTEES coverage regardless of how content was rendered or whether a
   // batch failed — already-translated text turns non-Thai and never re-queues,
   // so the sweep settles to near-zero work once the cache is warm.
-  if (LANG !== "th") {
+  {
     const _obs = new MutationObserver((muts) => {
       for (const m of muts) for (const nd of m.addedNodes)
         if (nd.nodeType === 1 && !inNoI18n(nd)) applyI18n(nd);
