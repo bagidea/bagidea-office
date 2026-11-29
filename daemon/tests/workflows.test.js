@@ -280,10 +280,10 @@ test("wiring: the daemon runs the engine, hooks every trigger kind, and keeps th
 });
 
 test("builder: new node types, a run that watches itself, runs history and triggers", () => {
-  for (const s of ['["approval","✋ รออนุมัติ"]', '["notify","🔔 แจ้งเตือน"]', '["delay","⏳ หน่วงเวลา"]', 'id="runsBox"', 'id="trigBox"', "function watch(runId)", "function loadTriggers()",
+  for (const s of ['["approval","✋ Approval"]', '["notify","🔔 Notify"]', '["delay","⏳ Delay"]', 'id="runsBox"', 'id="trigBox"', "function watch(runId)", "function loadTriggers()",
                    '"/workflows/run?id="', '"/workflows/runs?id="', ".node.st-running", '"x-bagidea-ui":"1"'])
     assert.ok(BUILDER.includes(s), "builder is missing " + s);
-  // every new Thai UI string has an English entry in the builder's TR map
-  for (const th of ["✋ รออนุมัติ", "🔔 แจ้งเตือน", "⏳ หน่วงเวลา", "⏰ ตามเวลา", "🌐 webhook", "— ยังไม่มี trigger —", "ลบ trigger นี้?"])
-    assert.ok(BUILDER.includes('"' + th + '":"'), "no English for " + th);
+  // the builder is written in English; Thai users get th.json (see workflow-i18n.test.js)
+  for (const en of ["✋ Approval", "🔔 Notify", "⏳ Delay", "⏰ On a schedule", "— no triggers yet —", "Delete this trigger?"])
+    assert.ok(BUILDER.includes(en), "builder is missing " + en);
 });
