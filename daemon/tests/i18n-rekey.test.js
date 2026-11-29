@@ -8,7 +8,7 @@ const S = require("../i18n-seed");
 
 const SEED = path.join(__dirname, "..", "i18n-seed");
 const read = (f) => JSON.parse(fs.readFileSync(path.join(SEED, f), "utf8"));
-const REKEYED = ["ar", "de", "es", "fr", "hi", "id", "ja", "ko", "pt"];
+const REKEYED = ["ar", "de", "es", "fr", "hi", "id", "ja", "ko", "pt", "ru", "vi", "zh"];
 
 test("rekeyed tables: English keys only, sorted, every key a bridged English string", async () => {
   const { verify } = await import("../../scripts/i18n-verify-rekey.mjs");
@@ -39,4 +39,10 @@ test("merged Thai keys no longer let an empty value hide the real translation", 
   const seeds = S.buildSeeds(SEED);
   for (const l of Object.keys(seeds).filter((x) => x !== "en"))
     assert.ok(seeds[l]["In progress"], l + " has In progress");
+});
+
+test("no shipped table is Thai-keyed any more: the 12 languages are English-keyed, th is English -> Thai", () => {
+  const langs = fs.readdirSync(SEED).filter((f) => /^[a-z]{2}\.json$/.test(f) && f !== "en.json" && f !== "th.json").map((f) => f.slice(0, 2)).sort();
+  assert.deepEqual(langs, [...REKEYED].sort());
+  assert.deepEqual(Object.keys(read("th.json")).filter(hasThai), []);
 });
