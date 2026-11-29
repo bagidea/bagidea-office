@@ -8,7 +8,7 @@ const S = require("../i18n-seed");
 
 const SEED = path.join(__dirname, "..", "i18n-seed");
 const read = (f) => JSON.parse(fs.readFileSync(path.join(SEED, f), "utf8"));
-const REKEYED = ["ar", "de", "es"];
+const REKEYED = ["ar", "de", "es", "fr", "hi", "id"];
 
 test("rekeyed tables: English keys only, sorted, every key a bridged English string", async () => {
   const { verify } = await import("../../scripts/i18n-verify-rekey.mjs");
@@ -31,8 +31,6 @@ test("the runtime answers the English key of a rekeyed table, and the real trans
   const de = read("de.json");
   assert.equal(seeds.de["Cancel"], de["Cancel"]);
   assert.ok(seeds.de["Cancel"] && seeds.de["Cancel"] !== "Cancel");
-  // a table that is not rekeyed yet still answers English through the bridge
-  assert.ok(seeds.fr["Cancel"] && seeds.fr["Cancel"] !== "Cancel");
   // no empty answers
   for (const l of REKEYED) assert.deepEqual(Object.entries(seeds[l]).filter(([, v]) => !v), [], l);
 });

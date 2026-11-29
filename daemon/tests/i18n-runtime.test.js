@@ -23,13 +23,21 @@ test("buildSeeds: en serves Thai -> English from the bridge, including the PR 3 
 });
 
 test("buildSeeds: a Thai-keyed table answers the English key as well as the Thai key", () => {
+  // every shipped table is English-keyed after PR 17-20; the runtime still accepts an old Thai-keyed one
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "seed-"));
+  fs.mkdirSync(path.join(dir, "_bridge"));
+  fs.writeFileSync(path.join(dir, "_bridge", "th-en.json"), JSON.stringify({ "ยกเลิก": "Cancel" }));
+  fs.writeFileSync(path.join(dir, "fr.json"), JSON.stringify({ "ยกเลิก": "Annuler" }));
+  const seeds = S.buildSeeds(dir);
+  assert.equal(seeds.fr["ยกเลิก"], "Annuler");
+  assert.equal(seeds.fr["Cancel"], "Annuler");
+});
+
+test("buildSeeds: every shipped table is English-keyed and answers the English key", () => {
   const seeds = S.buildSeeds(SEED);
-  const fr = read("fr.json"); // not rekeyed yet (PR 18)
-  assert.ok(fr["ยกเลิก"], "fixture: fr has the Thai key");
-  assert.equal(seeds.fr["ยกเลิก"], fr["ยกเลิก"]);
-  assert.equal(seeds.fr["Cancel"], fr["ยกเลิก"]);
-  // an alias never shadows a key the table already has
-  for (const [k, v] of Object.entries(fr)) assert.equal(seeds.fr[k], v);
+  const de = read("de.json");
+  assert.equal(seeds.de["Cancel"], de["Cancel"]);
+  for (const [k, v] of Object.entries(de)) assert.equal(seeds.de[k], v);
 });
 
 test("buildSeeds: a th table (added later) is served as-is, not aliased", () => {

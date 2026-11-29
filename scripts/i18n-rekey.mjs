@@ -30,6 +30,11 @@ const dropped = read(path.join(SEED, "_bridge", "dropped.json"));
 const FIXES = {
   ar: { "📋 Assign task": "📋 إسناد مهمة" },
   es: { "create project X at &lt;alias&gt;": "Crear proyecto X en &lt;alias&gt;" },
+  hi: {
+    "create project X at &lt;alias&gt;": "प्रोजेक्ट X को &lt;उपनाम&gt; पर बनाएं",
+    "e.g., \"Thai\" / \"English\" / \"User's language\"": "जैसे \"थाई\" / \"English\" / \"उपयोगकर्ता की भाषा के अनुसार\"",
+    "🎤 VOICE COMMAND HOTKEY — Press = Start recording · Press again = Transcribe + Send to Director (Transcribed via Whisper/Gemini using keys in CONNECT)": "🎤 HOTKEY वॉयस कमांड — दबाएं = रिकॉर्डिंग शुरू · फिर से दबाएं = ट्रांसक्राइब + Director को भेजें (CONNECT में मौजूद कुंजी से Whisper/Gemini द्वारा ट्रांसक्राइब किया गया)",
+  },
 };
 
 export function rekey(table, lang) {
