@@ -52,24 +52,24 @@
   <div class="intro" id="intro"></div>
 
   <div class="card">
-    <h3 id="tMakeT">🖼 สร้างภาพ</h3>
+    <h3 id="tMakeT">🖼 Make a picture</h3>
     <p class="sub" id="tMakeD"></p>
     <textarea id="mkPrompt" placeholder="a low-poly voxel castle at golden hour, soft rim light"></textarea>
-    <div class="row"><button class="go" id="mkBtn">🖼 <span id="tMakeB">สร้าง</span></button></div>
+    <div class="row"><button class="go" id="mkBtn">🖼 <span id="tMakeB">Make</span></button></div>
     <div class="status" id="mkStatus"></div>
   </div>
 
   <div class="card">
-    <h3 id="tEditT">✏️ แก้ภาพเดิม</h3>
+    <h3 id="tEditT">✏️ Change a picture</h3>
     <p class="sub" id="tEditD"></p>
     <div class="picked" id="edPicked"></div>
     <textarea id="edPrompt" placeholder="make the sky darker and add fog at the base"></textarea>
-    <div class="row"><button class="go" id="edBtn">✏️ <span id="tEditB">แก้</span></button></div>
+    <div class="row"><button class="go" id="edBtn">✏️ <span id="tEditB">Change it</span></button></div>
     <div class="status" id="edStatus"></div>
   </div>
 
   <div class="card">
-    <h3 id="tVidT">🎬 ทำวิดีโอ</h3>
+    <h3 id="tVidT">🎬 Make a video</h3>
     <p class="sub" id="tVidD"></p>
     <textarea id="vdPrompt" placeholder="slow push-in on the castle, torches flickering"></textarea>
     <div class="row">
@@ -78,13 +78,13 @@
         <option value="9:16">9:16</option>
         <option value="1:1">1:1</option>
       </select>
-      <button class="go" id="vdBtn">🎬 <span id="tVidB">สร้างวิดีโอ</span></button>
+      <button class="go" id="vdBtn">🎬 <span id="tVidB">Make video</span></button>
       <span class="pricetag" id="tVidPrice"></span>
     </div>
     <div class="status" id="vdStatus"></div>
   </div>
 
-  <div class="sec" id="tGal">ที่ทำไว้แล้ว</div>
+  <div class="sec" id="tGal">Made so far</div>
   <div class="gal" id="gal"></div>
   <p class="empty" id="galEmpty"></p>
 </div>
@@ -102,36 +102,25 @@
       body: JSON.stringify({ path: a.getAttribute("href") }) }).catch(() => {});
   });
 
-  let L = "th", WL = null;
+  // English is the source language. Every other language, Thai included, is a table keyed by the
+  // English string (daemon/i18n-seed/<lang>.json, served by /i18n/all and filled in by /i18n).
+  let L = "en", WL = null;
   const UI = {
-    th: {
-      title: "Media Studio",
-      intro: "ห้องสร้างสื่อของออฟฟิศ — ทำภาพใหม่ แก้ภาพเดิม แล้วทำให้มันขยับ ทุกอย่างเซฟลงโฟลเดอร์ uploads ของ workspace ใช้ต่อในแชทหรือในโปรเจกต์ได้เลย",
-      makeT: "🖼 สร้างภาพ", makeD: "พิมพ์ว่าอยากได้ภาพอะไร (ภาษาอังกฤษได้ผลดีกว่า)", makeB: "สร้าง",
-      editT: "✏️ แก้ภาพเดิม", editD: "เลือกภาพจากด้านล่างก่อน แล้วบอกว่าจะแก้อะไร — ภาพเดิมไม่ถูกทับ ได้เป็นไฟล์ใหม่เสมอ", editB: "แก้",
-      vidT: "🎬 ทำวิดีโอ", vidD: "ทำจากข้อความ หรือเลือกภาพด้านล่างไว้เป็นเฟรมแรกก็ได้ · ใช้เวลาหลายนาที", vidB: "สร้างวิดีโอ",
-      vidPrice: "≈ $2 ต่อคลิป",
-      gal: "ที่ทำไว้แล้ว", galEmpty: "ยังไม่มีอะไรเลย — ลองสร้างภาพสักอันดูก่อน",
-      pickNone: "ยังไม่ได้เลือกภาพ (กดที่ภาพด้านล่าง)", pickOne: "ใช้ภาพนี้",
-      working: "กำลังทำ… อาจใช้เวลาสักครู่", vidWorking: n => "กำลังสร้างวิดีโอ… " + n + " วินาทีแล้ว (ปกติ 1–3 นาที)",
-      needPrompt: "พิมพ์ก่อนว่าอยากได้อะไร", needPick: "เลือกภาพที่จะแก้ก่อน",
-      done: "✓ เสร็จแล้ว", failed: "⚠ ",
-    },
     en: {
       title: "Media Studio",
       intro: "The office's media room — make a picture, change one, then make it move. Everything lands in the workspace uploads folder, ready to use in chat or in a project.",
       makeT: "🖼 Make a picture", makeD: "Describe what you want (English tends to work better)", makeB: "Make",
-      editT: "✏️ Change a picture", editD: "Pick one below, then say what to change — the original is never overwritten, you always get a new file", editB: "Change",
+      editT: "✏️ Change a picture", editD: "Pick one below, then say what to change — the original is never overwritten, you always get a new file", editB: "Change it",
       vidT: "🎬 Make a video", vidD: "From text, or pick a picture below to use as the first frame · takes several minutes", vidB: "Make video",
       vidPrice: "≈ $2 per clip",
       gal: "Made so far", galEmpty: "Nothing yet — try making a picture first",
       pickNone: "No picture picked (tap one below)", pickOne: "using this one",
-      working: "Working… this can take a moment", vidWorking: n => "Generating… " + n + "s so far (usually 1–3 minutes)",
+      working: "Working… this can take a moment", vidWorking: "Generating… {n}s so far (usually 1–3 minutes)",
       needPrompt: "Say what you want first", needPick: "Pick a picture to change first",
       done: "✓ Done", failed: "⚠ ",
     },
   };
-  const t = (k) => (UI[L] && UI[L][k]) || UI.en[k] || UI.th[k];
+  const t = (k) => (UI[L] && UI[L][k]) || UI.en[k];
 
   let items = [], picked = null;
 
@@ -227,7 +216,7 @@
     if (!prompt) return say("vdStatus", t("needPrompt"), "warn");
     busy("vdBtn", true);
     const t0 = Date.now();
-    say("vdStatus", t("vidWorking")(0));
+    say("vdStatus", t("vidWorking").replace("{n}", 0));
     try {
       const started = await callJson("/gen/video",
         { prompt, url: picked || undefined, aspectRatio: document.getElementById("vdRatio").value },
@@ -236,7 +225,7 @@
       // eventual failure never looks like the window froze.
       for (;;) {
         await new Promise((r) => setTimeout(r, 10000));
-        say("vdStatus", t("vidWorking")(Math.round((Date.now() - t0) / 1000)));
+        say("vdStatus", t("vidWorking").replace("{n}", Math.round((Date.now() - t0) / 1000)));
         const st = await callJson("/gen/video?op=" + encodeURIComponent(started.op), null, { method: "GET" });
         if (st.done) { say("vdStatus", t("done")); await refresh(); break; }
       }
@@ -244,24 +233,22 @@
     busy("vdBtn", false);
   };
 
-  // Language follows the office. Beyond th/en the strings are translated at
-  // runtime like the other hub windows; the two function-valued ones stay
-  // English rather than being mangled by a template-unaware translator.
+  // Language follows the office. Anything other than English is translated from the English
+  // source: cached translations come from the daemon, gaps are filled in the background.
   async function boot() {
     try {
       const reg = await (await fetch("/registry")).json();
-      const lang = reg.lang || "th";
-      if (lang !== "th") L = lang;
-      if (lang !== "th" && lang !== "en" && window.WinLang) {
-        WL = await WinLang.build(lang);
-        const thai = Object.values(UI.th).filter((v) => typeof v === "string");
+      const lang = reg.lang || "en";
+      if (lang !== "en" && window.WinLang) {
+        L = lang;
+        WL = await WinLang.build(lang, { source: "en" });
         const apply = () => {
           UI[lang] = {};
-          for (const k in UI.th) UI[lang][k] = (typeof UI.th[k] === "function")
-            ? UI.en[k] : (WL.map[UI.th[k]] || UI.en[k] || UI.th[k]);
+          for (const k in UI.en) UI[lang][k] = WL.map[UI.en[k]] || UI.en[k];
         };
         apply();
-        WL.ensure(thai, () => { apply(); paint(); });
+        // "title" is the product name: never sent for translation
+        WL.ensure(Object.keys(UI.en).filter((k) => k !== "title").map((k) => UI.en[k]).filter((v) => /[A-Za-z]/.test(v)), () => { apply(); paint(); });
       }
     } catch {}
     paint();

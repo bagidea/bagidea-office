@@ -33,6 +33,7 @@ const providers = require("./providers");
 const execBackend = require("./exec-backend");
 const worktree = require("./worktree");
 const semantic = require("./semantic");
+const i18nSeed = require("./i18n-seed");
 const media = require("./media");
 const proxy = require("./proxy");
 const { RunWatchdog } = require("./watchdog");
@@ -232,7 +233,7 @@ function buildWorkflowFromSteps(name, steps) {
   const nodes = [], edges = [];
   let i = 1, y = 40; const x = 80;
   const push = (type, text) => { const id = "n" + (i++); nodes.push({ id, type, text: String(text).slice(0, 300), x, y }); y += 150; return id; };
-  let prev = push("trigger", "เมื่อสั่งให้เริ่ม");
+  let prev = push("trigger", "When started");
   clean.forEach((s) => { const id = push("action", s); edges.push({ from: prev, to: id }); prev = id; });
   return { name: String(name || "Workflow").slice(0, 60), nodes, edges };
 }
@@ -801,14 +802,14 @@ function claudeAuthHeaders() {
 }
 async function fetchClaudeModels(signal) {
   const h = claudeAuthHeaders();
-  if (!h) return { ok: false, msg: "ยังไม่มี Claude API key / login ให้ดึงรายชื่อโมเดล" };
+  if (!h) return { ok: false, msg: "No Claude API key / login yet to fetch the model list" };
   const url = (providers.PROVIDERS.claude || {}).modelsUrl || "https://api.anthropic.com/v1/models?limit=100";
   const r = await fetch(url, { headers: h, signal });
-  if (!r.ok) return { ok: false, msg: "Anthropic ตอบ HTTP " + r.status };
+  if (!r.ok) return { ok: false, msg: "Anthropic replied HTTP " + r.status };
   const j = await r.json();
   // The API returns newest-first, which is exactly the picker order we want.
   const models = proxy.cleanModels((j.data || []).map((m) => m.id));
-  return models.length ? { ok: true, models } : { ok: false, msg: "รายชื่อว่าง" };
+  return models.length ? { ok: true, models } : { ok: false, msg: "The list is empty" };
 }
 // Pull ONE provider's live list and cache it on reg.providerConfig[id].models.
 // Used by the ↻ buttons and by the boot + 12h sweep, so a model that shipped
@@ -833,18 +834,18 @@ async function refreshProviderModels(id) {
       const r = await fetchClaudeModels(signal);
       return r.ok ? store(r.models) : fail(r.msg);
     }
-    if (!kind) return fail("ไม่รู้จัก provider นี้");
+    if (!kind) return fail("Unknown provider");
     let murl, headers;
     if (kind === "openai") {
       const up = proxy.upstreamFor(id, reg);
       murl = up && up.models;
-      if (!murl) return fail("ไม่พบ endpoint");
-      if (!up.key && !(spec && spec.local)) return fail("ยังไม่ได้วาง key");
+      if (!murl) return fail("No endpoint found");
+      if (!up.key && !(spec && spec.local)) return fail("No key pasted yet");
       headers = up.key ? { authorization: "Bearer " + up.key } : {};
     } else {
       murl = pc.modelsUrl || (spec && spec.modelsUrl);
-      if (!murl) return fail("provider นี้ไม่มี /models ให้ดึง");
-      if (!pc.token) return fail("ยังไม่ได้วาง key");
+      if (!murl) return fail("This provider has no /models to fetch");
+      if (!pc.token) return fail("No key pasted yet");
       headers = { authorization: "Bearer " + pc.token };
     }
     const r = await fetch(murl, { headers, signal });
@@ -852,7 +853,7 @@ async function refreshProviderModels(id) {
     const j = await r.json();
     captureModelCtx(id, j.data);
     const models = proxy.cleanModels((j.data || []).map((m) => m.id)).slice(0, 300);
-    return models.length ? store(models) : fail("รายชื่อว่าง");
+    return models.length ? store(models) : fail("The list is empty");
   } catch (e) { return fail(String((e && e.message) || e)); }
 }
 // Claude + every connected provider. Serial on purpose: a handful of GETs, no rush.
@@ -911,7 +912,7 @@ function claudeText(prompt, opts = {}) {
     if (opts.track && opts.track.agent) {
       tid = "t" + ++taskCounter;
       broadcast({ type: "task.started", agent: opts.track.agent, task: tid,
-        title: String(opts.track.title || "งาน").replace(/\s+/g, " ").slice(0, 90) });
+        title: String(opts.track.title || "Task").replace(/\s+/g, " ").slice(0, 90) });
     }
     const endTask = (ok) => {
       if (!tid) return;
@@ -1080,10 +1081,10 @@ try {
     const runDir = path.join(__dirname, "i18n");
     if (!fs.existsSync(seedDir)) return;
     fs.mkdirSync(runDir, { recursive: true });
-    for (const f of fs.readdirSync(seedDir)) {
-      if (!f.endsWith(".json")) continue;
-      let seed = {}, run = {};
-      try { seed = JSON.parse(fs.readFileSync(path.join(seedDir, f), "utf8")); } catch {}
+    // Each cache answers Thai keys AND the English key of the same string (see i18n-seed.js).
+    for (const [lang, seed] of Object.entries(i18nSeed.buildSeeds(seedDir))) {
+      const f = lang + ".json";
+      let run = {};
       try { run = JSON.parse(fs.readFileSync(path.join(runDir, f), "utf8")); } catch {}
       const out = path.join(runDir, f), tmp = out + ".tmp";
       fs.writeFileSync(tmp, JSON.stringify({ ...seed, ...run }));
@@ -1371,7 +1372,7 @@ const calendar = require("./calendar")({
       `${new Date(occ.at).toLocaleString()} (in about ${Math.max(1, occ.minutes)} minutes)` +
       (ev.notes ? `. Notes: ${String(ev.notes).slice(0, 300)}` : "") +
       `. Write a short, friendly reminder of 1–2 sentences, in the office language.` + officeLangNote(),
-      { noSub: true, logPrompt: `🔔 เตือนนัด: ${ev.title}` });
+      { noSub: true, logPrompt: `🔔 Reminder: ${ev.title}` });
   },
 });
 // Clean up one-shot jobs that already fired (no `running` survives a restart) —
@@ -1707,11 +1708,11 @@ function createProject(name, place, pathArg) {
     return String(s).replace(/\/+$/, "").toLowerCase();
   };
   if (projects.some((x) => norm(x.dir) === norm(dir)))
-    throw new Error("โปรเจคนี้อยู่ในรายการแล้ว (path ซ้ำ)");
+    throw new Error("This project is already in the list (same path)");
   if (projects.some((x) => x.name.toLowerCase() === name.toLowerCase()))
-    throw new Error("มีโปรเจคชื่อนี้อยู่แล้ว — ห้ามลงทะเบียนซ้ำ");
+    throw new Error("A project with this name already exists — do not register it twice");
   if (Object.values(reg.places).some((f) => norm(f) === norm(dir)))
-    throw new Error("path นี้คือโฟลเดอร์ของ place — โปรเจคต้องเป็นโฟลเดอร์ย่อยข้างใน");
+    throw new Error("This path is a place folder — a project must be a subfolder inside it");
   const existed = fs.existsSync(dir);
   fs.mkdirSync(dir, { recursive: true });
   // Registering an EXISTING folder is the moment consent is really being asked for
@@ -1843,7 +1844,7 @@ function dispatchJob(job) {
   }
   agentBusy.add(job.agent);
   job.lastRun = Date.now();
-  job.running = true;  // drives the "กำลังทำงาน" state in the UI
+  job.running = true;  // drives the "working" state in the UI
   saveJobs();
   broadcast({ type: "job.started", agent: job.agent, title: job.prompt.slice(0, 60), job: job.id });
   broadcast({ type: "jobs.changed" }, false);
@@ -1870,7 +1871,7 @@ function dispatchJob(job) {
     director, directorNote: director ? directorNote() : "", autoNote: autoNote() });
   runClaude(job.agent, text, {
     session: job.sessionKey || "new",
-    logPrompt: "📋 [งานที่สั่งไว้] " + job.prompt,
+    logPrompt: "📋 [Scheduled task] " + job.prompt,
     // Built at filter time, not now: a first firing has no thread yet, and the
     // report-back must resume the thread this job actually ran on (onEntry has
     // filled keyRef by then) so the Director answers with his own order in view.
@@ -2026,7 +2027,7 @@ function heartbeat() {
     `If there is something the CEO should know right now (an appointment coming up, work that stalled, ` +
     `an overdue card, a note worth seeing), write a short, easy-to-read message in the office language. ` +
     `If everything is in order and nothing needs their attention, answer with the single word OK.` + officeLangNote(),
-    { noSub: true, logPrompt: "💓 รอบตรวจความเรียบร้อย",
+    { noSub: true, logPrompt: "💓 Inspection Round",
       filterText: (t) => (/^\s*OK\.?\s*$/i.test(t) ? "" : t) });
 }
 
@@ -2041,7 +2042,7 @@ function resumePausedTick(now) {
     if (w.tries >= RESUME_MAX_TRIES) {
       pauseClear(w.key);
       broadcast({ type: "chat.message", agent: w.agent || "main",
-        text: "⏹ พยายามทำงานต่อหลายครั้งแล้วยังติดลิมิตอยู่ — ขอพักงานนี้ไว้ก่อนนะครับ (สั่งใหม่ได้ทุกเมื่อ)" });
+        text: "⏹ Tried to resume several times but the limit is still hit — pausing this task for now (you can give it again any time)" });
       continue;
     }
     // Backoff: 5, 10, 20, 40 min between attempts (ts=0 on a restart ⇒ try right away).
@@ -2050,12 +2051,12 @@ function resumePausedTick(now) {
     if (agentRunning(w.agent)) continue;   // don't pile onto an agent already busy
     w.tries++; w.state = "active"; w.ts = now; savePaused();
     broadcast({ type: "chat.message", agent: w.agent,
-      text: "▶ โควต้าน่าจะคืนแล้ว — ขอทำงานที่ค้างไว้ต่อจากเดิมนะครับ" });
+      text: "▶ The quota has probably come back — resuming the pending task" });
     runClaude(w.agent,
       "Continue the work that was left unfinished (it was interrupted by a temporary limit or a restart of the program). " +
       "Read the context in this thread and finish what is not yet done:\n\n" + String(w.prompt || ""),
       { session: w.key, project: w.project, resumable: true, _tries: w.tries,
-        resumePrompt: w.prompt, logPrompt: "▶ ทำงานต่อ (resume)",
+        resumePrompt: w.prompt, logPrompt: "▶ Resuming the task",
         // Same defect as the job runner had: a resumed Director turn that hands
         // work back out needs its DELEGATE lines parsed, or the work it just
         // dispatched is printed as prose and silently lost.
@@ -2200,12 +2201,12 @@ function runClaude(agent, prompt, opts = {}) {
   if (projId && !ensureTrusted(cwd, { agent, project: projId })) {
     const name = (projects.find((p) => p.id === projId) || {}).name || projId;
     broadcast({ type: "chat.message", agent, session: entry.key,
-      text: `🛡 โปรเจค “${name}” มี hook ของตัวเองที่จะรันอัตโนมัติเมื่อเปิดงาน — ` +
-        `รออนุมัติในศูนย์ความปลอดภัยก่อน แล้วผมจะทำงานนี้ต่อให้เองครับ` });
+      text: `🛡 Project “${name}” has its own hook that runs automatically when work starts — ` +
+        `waiting for approval in the Security Center first, then I will carry on with this task` });
     waitForTrust(cwd, (denied) => {
       if (denied === null) {
         broadcast({ type: "chat.message", agent, session: entry.key,
-          text: `🛡 ไม่อนุมัติ hook ของโปรเจค “${name}” — งานนี้ยกเลิก (โปรเจคยังไม่ถูกเปิดใช้)` });
+          text: `🛡 Hook of project “${name}” not approved — this task is cancelled (the project has not been opened)` });
         return;
       }
       runClaude(agent, prompt, opts);
@@ -2520,7 +2521,7 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
       else if (isRateLimit(`${text || ""}\n${errText}\n${lastText}`)) {
         pausePause(agent, opts.resumePrompt || prompt, projId, entry.key);
         broadcast({ type: "chat.message", agent, task,
-          text: "⏸ ติดลิมิต (rate/usage) ชั่วคราว — พักงานไว้ก่อน เดี๋ยวจะทำต่อให้อัตโนมัติเมื่อโควต้าคืน" });
+          text: "⏸ Temporarily rate/usage limited — pausing the task; it will resume automatically when the quota returns" });
       } else pauseClear(entry.key);
     }
     if (opts.onDone) try { opts.onDone(text, ok); } catch (e) { console.error("[onDone]", e); }
@@ -2566,9 +2567,9 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
     broadcast({ type: "task.completed", agent, task, session: entry.key }); // clear the stalled row
     const an = (reg.agents[agent] || {}).name || agent;
     const toTag = fb.model ? fb.provider + "/" + fb.model : fb.provider;
-    const why = st === 429 ? "ติดลิมิต (rate/usage) ต่อเนื่อง" : "โดน overload ต่อเนื่อง";
+    const why = st === 429 ? "keeps hitting the rate/usage limit" : "keeps getting overloaded";
     broadcast({ type: "chat.message", agent, task, session: entry.key, model: mtag,
-      text: `🛟 สมองของ ${an} (${mtag}) ${why} — สลับไปสมองสำรอง ${toTag} ให้ชั่วคราว แล้วทำงานเดิมต่อ (ปรับได้ในการตั้งค่า)` });
+      text: `🛟 ${an}'s brain (${mtag}) ${why} — switched to the backup brain ${toTag} for now and carrying on with the task (adjustable in Settings)` });
     // Re-run the SAME task on the fallback brain. Fresh thread (the down brain can't be
     // summarized through); onDone rides along so a delegation still reports back normally.
     runClaude(agent, prompt, { ...opts, session: "new", _brainOverride: fb, _failedOver: true });
@@ -2600,15 +2601,15 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
           const dead = (st === null || st === undefined) && apiRetries >= 2;  // endpoint not responding
           if (permanent || dead) {
             brainDead = true;
-            const why = st === 401 ? "API key ผิด/หมดอายุ (401)"
-              : st === 403 ? "ไม่ได้รับอนุญาต (403)"
-              : "endpoint ไม่ตอบ (น่าจะ down หรือไม่น่าจะกลับมา)";
+            const why = st === 401 ? "the API key is wrong or expired (401)"
+              : st === 403 ? "not authorized (403)"
+              : "the endpoint is not responding (probably down, and unlikely to come back)";
             const an = (reg.agents[agent] || {}).name || agent;
             const whyEn = st === 401 ? "the API key is wrong or expired (401)" : st === 403 ? "the key is not permitted (403)" : "the endpoint is not responding";
             abnormalEnd(`the brain ${mtag} could not answer — ${whyEn}; the run was stopped instead of retrying blind`);
             broadcast({ type: "chat.message", agent, task, session: entry.key, model: mtag,
-              text: `⚠️ สมองของ ${an} (${mtag}) ใช้งานไม่ได้ — ${why}.\n` +
-                `ตรวจ key/ตั้งค่าใน 🧠 BRAIN ของคุณคนนี้ (หรือเปลี่ยนสมอง) แล้วสั่งใหม่ — ไม่ต้องรอ retry ครบ 10 รอบ` });
+              text: `⚠️ ${an}'s brain (${mtag}) is unusable — ${why}.\n` +
+                `Check the key/settings in this agent's 🧠 BRAIN (or change the brain) and give the task again — no need to wait for all 10 retries` });
             try { killTree(child); } catch (e) { /* best-effort */ }
           } else {
             // 529/503 (transient overload): if the owner opted in to a fallback brain and
@@ -2667,7 +2668,7 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
               if (found.length) {
                 subTasks.push(...found);
                 raw = (kept.join("\n").trim() +
-                  `\n\n👻 แตกร่าง ${found.length} sub-agents:\n` +
+                  `\n\n👻 Spawned ${found.length} sub-agents:\n` +
                   found.map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join("\n")).trim();
               }
             }
@@ -2678,7 +2679,7 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
               const hw = harvestWorkflows(out);
               out = hw.text;
               if (hw.created.length)
-                out = (out + "\n\n🔀 บันทึก workflow ลง Builder แล้ว: " +
+                out = (out + "\n\n🔀 Workflow saved to the Builder: " +
                   hw.created.map((w) => w.name).join(", ")).trim();
             }
             if (out && !opts._recovered && isOverflowError(out)) {
@@ -2776,7 +2777,7 @@ async function summarizeThread(oldEntry, agent) {
 function brainLabel(agent) {
   const a = (reg.agents && reg.agents[agent]) || {};
   return a.provider && a.provider !== "claude"
-    ? a.provider + (a.model ? "/" + a.model : "") : "โมเดลที่เลือก";
+    ? a.provider + (a.model ? "/" + a.model : "") : "the selected model";
 }
 
 // Restart a task on a FRESH thread seeded with a Claude-made summary of the old one,
@@ -2812,15 +2813,15 @@ async function restartOnFreshThread(agent, prompt, opts, oldEntry, notice, flag)
 // user's task runs without ever hitting the limit. Claude-Code-style, for any model.
 function compactThenRun(agent, prompt, opts, oldEntry) {
   return restartOnFreshThread(agent, prompt, opts, oldEntry,
-    `🧠 บทสนทนายาวขึ้น — สรุปใจความเดิม (auto-compact) แล้วทำงานต่อใน thread ใหม่นี้ ` +
-    `เพื่อให้ ${brainLabel(agent)} ไหว`, "_compacted");
+    `🧠 The conversation got long — summarized the earlier points (auto-compact) and continuing in this new thread ` +
+    `so ${brainLabel(agent)} can keep up`, "_compacted");
 }
 
 // REACTIVE recovery (see maybeRecover): the backend already rejected the request as
 // too big (overflow or rate/TPM). Same summarize → fresh-thread restart, one attempt.
 function autoRecoverOverflow(agent, prompt, opts, oldEntry) {
   return restartOnFreshThread(agent, prompt, opts, oldEntry,
-    `⚠ ${brainLabel(agent)} รับ context เต็มไม่ไหว — สรุปใจความเดิมแล้วย้ายมาทำงานต่อใน thread ใหม่นี้ให้อัตโนมัติ`,
+    `⚠ ${brainLabel(agent)} can't take the full context — summarized the earlier points and moved on to this new thread automatically`,
     "_recovered");
 }
 
@@ -3056,13 +3057,13 @@ function autoContinue(agent, project, keyRef, next, isDirector, dele) {
     if (n > AUTOPILOT_MAX) {
       autoRounds.delete(key);
       broadcast({ type: "chat.message", agent, session: key,
-        text: `🤖 AUTO: ${an} ทำต่อเองครบ ${AUTOPILOT_MAX} รอบแล้วแต่งานยังไม่จบ — ` +
-          `หยุดไว้ตรงนี้ก่อนกันวนไม่จบ สั่ง "ทำต่อ" ได้เลยครับ` });
+        text: `🤖 AUTO: ${an} has carried on by itself for ${AUTOPILOT_MAX} rounds and the task is still not done — ` +
+          `stopping here to avoid an endless loop; say "continue" to go on` });
       return;
     }
     autoRounds.set(key, n);
     broadcast({ type: "chat.message", agent, session: key,
-      text: `🤖 AUTO — ไม่รอเจ้าของ: ทำต่อเอง (รอบ ${n}/${AUTOPILOT_MAX})` });
+      text: `🤖 AUTO — not waiting for the owner: carrying on by itself (round ${n}/${AUTOPILOT_MAX})` });
     const cont =
       `Carry on with the outstanding work now — the owner is away, don't wait for an answer.\n` +
       (st && st.note ? `The next step you named yourself: ${st.note}\n` : "") +
@@ -3073,7 +3074,7 @@ function autoContinue(agent, project, keyRef, next, isDirector, dele) {
       const df = isDirector ? makeDelegateFilter(0, key, () => { d2.hit = true; }) : null;
       runClaude(agent, cont, {
         session: key || undefined, project,
-        logPrompt: `🤖 AUTO: ทำต่อเอง (รอบ ${n}/${AUTOPILOT_MAX})`,
+        logPrompt: `🤖 AUTO: carrying on by itself (round ${n}/${AUTOPILOT_MAX})`,
         filterText: df ? (t) => stripStatus(df(t)) : (t) => stripStatus(t),
         onEntry: (k) => { keyRef.key = k; },
         onDone: autoContinue(agent, project, keyRef, undefined, isDirector, d2),
@@ -3105,11 +3106,11 @@ function makeDelegateFilter(depth, session, onHit) {
         try {
           const proj = reg.places[loc] ? createProject(nm, loc, "")
             : createProject(nm, "", loc);
-          keep.push(`📁 สร้างโปรเจค "${proj.name}" แล้ว → ${proj.dir}`);
+          keep.push(`📁 Created project "${proj.name}" → ${proj.dir}`);
         } catch (e) {
           // Already registered = fine (idempotent for routing); real errors show.
-          if (projectByName(nm)) keep.push(`📁 โปรเจค "${nm}" มีอยู่แล้ว — ใช้ตัวเดิม`);
-          else keep.push(`📁⚠️ สร้างโปรเจค "${nm}" ไม่สำเร็จ: ${e.message}`);
+          if (projectByName(nm)) keep.push(`📁 Project "${nm}" already exists — using the existing one`);
+          else keep.push(`📁⚠️ Could not create project "${nm}": ${e.message}`);
         }
         continue;
       }
@@ -3220,7 +3221,7 @@ function verifyThenReport(fromId, task, out, ok, depth, session, proj) {
     `Be skeptical but fair — only raise concrete problems, not style nitpicks.`;
   runClaude(fromId, reviewPrompt, {
     project: proj, session: "new", noSub: true,
-    logPrompt: `🔍 ตรวจงานของ ${a.name} ก่อนส่ง CEO`,
+    logPrompt: `🔍 Reviewing ${a.name}'s work before sending to the CEO`,
     onDone: (verdict, vok) => {
       const txt = String(verdict || "");
       const flagged = vok && /(^|\n)\s*ISSUES\s*:/i.test(txt) && !/^\s*APPROVED\s*$/im.test(txt);
@@ -3232,7 +3233,7 @@ function verifyThenReport(fromId, task, out, ok, depth, session, proj) {
         `"""${txt.slice(0, 3000)}"""\n\nFix them now, then give your updated result.`;
       runClaude(fromId, fixPrompt, {
         project: proj, session: workSess, noSub: true,
-        logPrompt: `🛠 ${a.name} แก้งานตามรีวิว`,
+        logPrompt: `🛠 ${a.name} fixing the work after review`,
         onDone: (out2, ok2) =>
           reportToMain(fromId, `${out2}\n\n(ตรวจแล้ว + แก้ตามรีวิว)`, ok2, depth, session),
       });
@@ -3261,7 +3262,7 @@ function reportToMain(fromId, text, ok, depth, session) {
     runClaude("main", wrapped + autoNote(), {
       session,
       noSub: true,
-      logPrompt: `📨 รายงานผลจาก ${a.name}`,
+      logPrompt: `📨 Report from ${a.name}`,
       filterText: df ? (t) => stripStatus(df(t)) : (t) => stripStatus(t),
       onEntry: (k) => { keyRef.key = k; },
       // 🤖 AUTO hooks the summary turn: this is where the office used to go quiet
@@ -3319,19 +3320,19 @@ function runSubAgents(parentId, parentEntry, tasks, onDone) {
     // Every ghost failed → nothing to synthesize. Don't burn a synthesis call;
     // hand the failure straight back so the Director can re-plan.
     if (!okResults.length) {
-      if (onDone) try { onDone("(ทุก sub-agent ทำงานไม่สำเร็จ)", false); } catch {}
+      if (onDone) try { onDone("(every sub-agent failed)", false); } catch {}
       return;
     }
     const failed = results.length - okResults.length;
     // Feed only the succeeded outputs (trims input, too).
     const report = okResults.map((r, i) => `--- SUB ${i + 1}: ${r.task}\n${r.text}`).join("\n\n") +
-      (failed ? `\n\n(${failed} sub-agent ไม่สำเร็จ — ข้ามไป)` : "");
+      (failed ? `\n\n(${failed} sub-agent(s) failed — skipped)` : "");
     runClaude(parentId,
       `All your sub-agents have reported back:\n\n${report}\n\n` +
       `Now synthesize the FINAL answer to the user's original request (earlier ` +
       `in this conversation), in the user's language. Complete but concise.`,
       { session: parentEntry.key, noSub: true, onDone,
-        logPrompt: `👻 sub-agents ${tasks.length} ตัวรายงานผลครบแล้ว — สรุปผล` });
+        logPrompt: `👻 All ${tasks.length} sub-agents have reported — summarizing` });
   }
 }
 
@@ -3488,7 +3489,7 @@ function voiceTranscribe(buf) {
     const tryGemini = (err) => {
       if (!gm) {
         return reject(err || new Error(
-          "ยังไม่มี API key สำหรับถอดเสียง — เพิ่ม OPENAI_API_KEY หรือ GEMINI_API_KEY ใน ⚙ CONNECT"));
+          "No API key for transcription yet — add OPENAI_API_KEY or GEMINI_API_KEY in ⚙ CONNECT"));
       }
       const body = JSON.stringify({
         contents: [{ parts: [
@@ -3631,9 +3632,9 @@ function pcmToWav(pcm, rate) {
 function ttsSpeak(presetId, text, _try = 0) {
   return new Promise((resolve, reject) => {
     const gm = (reg.apiKeys || {}).GEMINI_API_KEY;
-    if (!gm) return reject(new Error("ต้องมี GEMINI_API_KEY (⚙ CONNECT) สำหรับเสียงพูด"));
+    if (!gm) return reject(new Error("GEMINI_API_KEY (⚙ CONNECT) is required for speech"));
     const p = VOICE_PRESETS[presetId];
-    if (!p) return reject(new Error("ไม่รู้จักเสียง: " + presetId));
+    if (!p) return reject(new Error("Unknown voice: " + presetId));
     // The preview TTS model 500s / overloads now and then — retry a transient hiccup
     // up to twice before giving up (most recover). Config errors above are NOT retried.
     const retryable = (m) => /internal|overload|unavailable|temporar|try again|timeout|\b50\d\b|\b429\b|ECONN|socket|network/i.test(String(m || ""));
@@ -4292,7 +4293,7 @@ function socialTick(now) {
     const lines = BANTER[Math.floor(Math.random() * BANTER.length)];
     const nameOf = (id) => (reg.agents[id] || { name: id }).name;
     const task = "soc" + (now % 100000);
-    broadcast({ type: "collab.started", agents: pick, task, text: "พักเบรก ☕" });
+    broadcast({ type: "collab.started", agents: pick, task, text: "Break ☕" });
     lines.forEach((tpl, i) => {
       const who = tpl.startsWith("{a}") ? pick[0] : pick[1];
       const text = tpl.replace(/\{a\}:\s*/, "").replace(/\{b\}:\s*/, "")
@@ -4380,7 +4381,7 @@ function decideProposal(p, decision, message) {
         `Staff it now: DELEGATE: <agent> @ ${p.name} :: <a clear first task> — ` +
         `let the people who proposed the idea lead it, then summarize the plan briefly` +
         (note ? `, steering the work by the owner's note` : "") + `.`,
-        { logPrompt: `✅ อนุมัติข้อเสนอ: ${p.name}`,
+        { logPrompt: `✅ Approved proposal: ${p.name}`,
           filterText: makeDelegateFilter(0, () => pKey.key),
           onEntry: (k) => { pKey.key = k; },
           onDone: () => release() });
@@ -4388,7 +4389,7 @@ function decideProposal(p, decision, message) {
   } else if (decision === "reject" && note) {
     // The team hears WHY — the owner's note lands in the office feed.
     broadcast({ type: "chat.message", agent: "main",
-      text: `CEO ยังไม่อนุมัติ "${p.name}" — ${note}` });
+      text: `The CEO has not approved "${p.name}" — ${note}` });
   }
   broadcast({ type: "proposal." + p.status, agent: p.by, name: p.name, proposal: p.id });
   { const ap = approvals.byRef("proposal", p.id);
@@ -4596,7 +4597,7 @@ async function runDiscussion(ids, topic, rounds, social, preKey) {
             (social ? SOCIAL_PROPOSAL_INSTRUCTION : ""),
             { tools: social ? "" : "WebSearch,WebFetch,Read,Glob,Grep", provider: a && a.provider, model: a && a.model, env: { OFFICE_AGENT: id, OFFICE_TASK: task },
               // Show each participant's turn as a live task row (meeting/break-room).
-              track: { agent: id, title: (social ? "☕ พักเบรก: " : "🗣 ประชุม: ") + String(topic || "").slice(0, 60) } });
+              track: { agent: id, title: (social ? "☕ Break: " : "🗣 Meeting: ") + String(topic || "").slice(0, 60) } });
           let line = text.split("\n").filter(Boolean).join(" ").slice(0, 500);
           // If the owner pressed End while this claude call was in flight, drop the
           // lagging reply entirely — otherwise it would surface as a ghost message
@@ -4880,7 +4881,7 @@ const server = http.createServer((req, res) => {
           const safety = setTimeout(() => {
             if (waited) { waited = null;
               res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-              res.end(JSON.stringify({ ok: false, text: "(timeout 10 นาที — งานยังทำต่อเบื้องหลัง)" })); }
+              res.end(JSON.stringify({ ok: false, text: "(timeout 10 minutes — the task keeps going in the background)" })); }
           }, 10 * 60000);
           waited = (text, ok) => {
             clearTimeout(safety);
@@ -4907,7 +4908,7 @@ const server = http.createServer((req, res) => {
         const task = agent === "ceo"
           ? ceoFlow(prompt, session, project,
               { qvec,
-                logPrompt: voice ? "🎤👑 (สั่งด้วยเสียง) " + origPrompt : origPrompt,
+                logPrompt: voice ? "🎤👑 (voice command) " + origPrompt : origPrompt,
                 relay: true,  // mirror the CEO conversation to connected channels
                 onDone: reply })
           : agent === "main"
@@ -5196,8 +5197,8 @@ const server = http.createServer((req, res) => {
         if (!reg.agents[id]) {
           if (staffCount() >= MAX_STAFF) {
             res.writeHead(409, { "content-type": "text/plain; charset=utf-8" });
-            return res.end(`ออฟฟิศเต็มแล้ว — รับพนักงานได้สูงสุด ${MAX_STAFF} คน (ไม่นับ CEO). ` +
-              `งานขนานให้ใช้การแตกร่างผี (sub-agents) แทน`);
+            return res.end(`The office is full — at most ${MAX_STAFF} staff (not counting the CEO). ` +
+              `Use ghost spawns (sub-agents) for parallel work instead`);
           }
         }
         const cur = reg.agents[id] || { skills: [], tools: [] };
@@ -5490,8 +5491,8 @@ const server = http.createServer((req, res) => {
                   maxRetries: 6, retryDelay: 350 });
               } catch (e) {
                 res.writeHead(409, { "content-type": "text/plain; charset=utf-8" });
-                return res.end(`ลบไม่สำเร็จ — มีไฟล์ในโฟลเดอร์ถูกใช้งานอยู่ (${e.code || e.message}). ` +
-                  `ปิดโปรแกรม/เทอร์มินัลที่ค้างอยู่ในโฟลเดอร์นี้แล้วกด 🗑 อีกครั้ง`);
+                return res.end(`Could not delete — a file in the folder is in use (${e.code || e.message}). ` +
+                  `Close any program/terminal left open in this folder and press 🗑 again`);
               }
               projects = projects.filter((x) => x.id !== pid);
               saveProjects();
@@ -5590,13 +5591,13 @@ end tell`;
           // also holds: an agent won't be dispatched into a project you have open.
           if ((projRuns[id] || 0) > 0) {
             res.writeHead(409, { "content-type": "text/plain; charset=utf-8" });
-            return res.end("agent กำลังทำงานในโปรเจคนี้อยู่ — กด ⏹ หยุดก่อนเพื่อเข้าไปดู/ทำเอง หรือรอจนงานเสร็จ");
+            return res.end("An agent is working in this project — press ⏹ to stop it first so you can look or work yourself, or wait until the task is done");
           }
           // No trust-dialog ambush in the new window — and no repo-supplied hook
           // firing in it either, until the owner has approved it (#39).
           if (!ensureTrusted(dir, { project: id })) {
             res.writeHead(409, { "content-type": "text/plain; charset=utf-8" });
-            return res.end("โปรเจคนี้มี hook ของตัวเองที่จะรันอัตโนมัติ — อนุมัติในศูนย์ความปลอดภัยก่อนถึงจะเปิดได้");
+            return res.end("This project has its own hook that runs automatically — approve it in the Security Center before it can be opened");
           }
           // Smart entry: resume the NEWEST session explicitly — straight into
           // where the work happened. Fresh claude only when there's no session.
@@ -6096,7 +6097,7 @@ end tell`;
         const pc = reg.providerConfig[provider] || {};
         const spec = providers.PROVIDERS[provider];
         const kind = spec ? spec.format : pc.kind;   // "anthropic" | "openai"
-        if (!kind) return done(false, "ไม่รู้จัก provider นี้");
+        if (!kind) return done(false, "Unknown provider");
         const setConn = (ok, models) => {
           reg.providerConfig[provider] = reg.providerConfig[provider] || {};
           reg.providerConfig[provider].connected = ok;
@@ -6107,22 +6108,22 @@ end tell`;
         if (kind === "openai") {
           // OpenAI-compatible: GET /models validates the key + lists usable models.
           const { models: modelsUrl, key } = proxy.upstreamFor(provider, reg);
-          if (!modelsUrl) return done(false, "ไม่พบ endpoint");
-          if (!key) return done(false, "ยังไม่ได้วาง key");
+          if (!modelsUrl) return done(false, "No endpoint found");
+          if (!key) return done(false, "No key pasted yet");
           const r = await fetch(modelsUrl, { headers: { authorization: "Bearer " + key }, signal });
           if (r.ok) {
             let models = [];
             try { const j = await r.json(); captureModelCtx(provider, j.data); models = proxy.cleanModels((j.data || []).map((m) => m.id)).slice(0, 300); } catch {}
             setConn(true, models);
-            return done(true, "เชื่อมต่อแล้ว ✓", models);
+            return done(true, "Connected ✓", models);
           }
           setConn(false);
-          return done(false, "key ไม่ผ่าน (HTTP " + r.status + ")");
+          return done(false, "Key rejected (HTTP " + r.status + ")");
         }
         // anthropic-compatible: a 1-token /v1/messages probe (401/403 = bad key).
         const base = pc.baseUrl || (spec && spec.baseUrl);
-        if (!base) return done(false, "ไม่พบ endpoint");
-        if (!pc.token) return done(false, "ยังไม่ได้วาง key");
+        if (!base) return done(false, "No endpoint found");
+        if (!pc.token) return done(false, "No key pasted yet");
         const model = pc.model || (spec && spec.models && spec.models.find(Boolean)) || "";
         const r = await fetch(base.replace(/\/+$/, "") + "/v1/messages", {
           method: "POST", signal,
@@ -6146,8 +6147,8 @@ end tell`;
           } catch {}
         }
         setConn(!authBad && !pathBad, models && models.length ? models : null);
-        if (pathBad) return done(false, "endpoint ไม่ถูก (HTTP " + r.status + ") — ถ้า baseUrl ลงท้ายด้วย /v1 ให้ตัดออก");
-        return done(!authBad, authBad ? "key ไม่ผ่าน (HTTP " + r.status + ")" : "เชื่อมต่อแล้ว ✓", models);
+        if (pathBad) return done(false, "Wrong endpoint (HTTP " + r.status + ") — if baseUrl ends with /v1, remove it");
+        return done(!authBad, authBad ? "Key rejected (HTTP " + r.status + ")" : "Connected ✓", models);
       } catch (e) { return done(false, String((e && e.message) || e)); }
     });
 
@@ -6201,7 +6202,7 @@ end tell`;
     readBodyRaw(req, (buf) => {
       try {
         if (!buf.length) throw new Error("empty file");
-        if (buf.length > 80 * 1024 * 1024) throw new Error("ไฟล์ใหญ่เกิน 80MB");
+        if (buf.length > 80 * 1024 * 1024) throw new Error("File larger than 80MB");
         const raw = decodeURIComponent(String(req.headers["x-file-name"] || "file.bin"));
         const safe = raw.replace(/[^\w.ก-๙ -]/g, "_").slice(-80);
         const dir = path.join(WORKSPACE, "uploads");
@@ -6500,7 +6501,7 @@ end tell`;
         let url = String(reqBody.url || "").trim();
         const mode = String(reqBody.mode || "");   // "" → ask on conflict · "overwrite" · "new"
         if (!/^https:\/\/(github\.com|gitlab\.com|[\w.-]+)\/[\w.\-/]+$/.test(url))
-          throw new Error("ใส่ลิงก์ git repo ที่ขึ้นต้น https:// ของ plugin");
+          throw new Error("Enter the plugin's git repo link starting with https://");
         if (!url.endsWith(".git")) url += ".git";
         // Clone into a temp folder first, then move it to plugins/<id> using
         // the id from its OWN manifest — so the install folder always matches
@@ -6512,17 +6513,17 @@ end tell`;
           const fail = (msg) => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}
             res.writeHead(400, { "content-type": "text/plain; charset=utf-8" }); res.end(msg); };
           if (e || !fs.existsSync(path.join(tmp, "plugin.json")))
-            return fail(e ? "clone ไม่สำเร็จ: " + e.message : "repo นี้ไม่มี plugin.json — ไม่ใช่ plugin ที่ถูกต้อง");
+            return fail(e ? "clone failed: " + e.message : "This repo has no plugin.json — not a valid plugin");
           let man = {}; try { man = JSON.parse(fs.readFileSync(path.join(tmp, "plugin.json"), "utf8")); } catch {}
           const repoName = url.split("/").pop().replace(/\.git$/, "");
           const id = String(man.id || repoName).replace(/[^\w-]/g, "");
-          if (!id) return fail("plugin.json ไม่มี id ที่ถูกต้อง");
+          if (!id) return fail("plugin.json has no valid id");
           let finalId = id;
           let dest = path.join(pluginsRoot, id);
           if (fs.existsSync(dest)) {
             if (mode === "overwrite") {
               try { fs.rmSync(dest, { recursive: true, force: true }); }
-              catch (err) { return fail("ลบตัวเดิมไม่สำเร็จ: " + err.message); }
+              catch (err) { return fail("Could not remove the existing one: " + err.message); }
             } else if (mode === "new") {
               // Install a SECOND copy under a free id (foo-2, foo-3…) and rewrite the
               // manifest id/name to match, so it's a genuinely distinct plugin.
@@ -6534,7 +6535,7 @@ end tell`;
                 man.id = finalId;
                 if (man.name) man.name = man.name + " (" + n + ")";
                 fs.writeFileSync(path.join(tmp, "plugin.json"), JSON.stringify(man, null, 2));
-              } catch (err) { return fail("ตั้งชื่อตัวใหม่ไม่สำเร็จ: " + err.message); }
+              } catch (err) { return fail("Could not name the new copy: " + err.message); }
             } else {
               // No decision yet → let the UI ask the owner (overwrite vs new copy).
               try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}
@@ -6542,7 +6543,7 @@ end tell`;
               return res.end(JSON.stringify({ exists: true, id }));
             }
           }
-          try { fs.renameSync(tmp, dest); } catch (err) { return fail("ติดตั้งไม่สำเร็จ: " + err.message); }
+          try { fs.renameSync(tmp, dest); } catch (err) { return fail("Install failed: " + err.message); }
           plugins.load();
           broadcast({ type: "plugins.changed" }, false);
           res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
@@ -6574,11 +6575,11 @@ end tell`;
         const id = String(JSON.parse(body).id || "").replace(/[^\w-]/g, "");
         const dir = plugins.dirOf(id);   // by manifest id — folder name may differ
         const manFile = dir && path.join(dir, "plugin.json");
-        if (!dir || !fs.existsSync(manFile)) throw new Error("ไม่พบ plugin");
+        if (!dir || !fs.existsSync(manFile)) throw new Error("Plugin not found");
         // Core plugins ship with the office and can't be uninstalled; only
         // plugins the user added (e.g. via GitHub) are removable.
         let man = {}; try { man = JSON.parse(fs.readFileSync(manFile, "utf8")); } catch {}
-        if (man.core) throw new Error("plugin หลักลบไม่ได้");
+        if (man.core) throw new Error("A core plugin cannot be removed");
         fs.rmSync(dir, { recursive: true, force: true });
         plugins.load();
         broadcast({ type: "plugins.changed" }, false);
@@ -6626,24 +6627,24 @@ end tell`;
         const id = String(JSON.parse(body).id || "").replace(/[^\w-]/g, "");
         const dir = plugins.dirOf(id);   // by manifest id — folder name may differ
         const manFile = dir && path.join(dir, "plugin.json");
-        if (!dir || !fs.existsSync(manFile)) throw new Error("ไม่พบ plugin");
+        if (!dir || !fs.existsSync(manFile)) throw new Error("Plugin not found");
         let man = {}; try { man = JSON.parse(fs.readFileSync(manFile, "utf8")); } catch {}
-        if (man.core) throw new Error("plugin หลักอัปเดตผ่านตัวแอป ไม่ใช่ที่นี่");
-        if (!fs.existsSync(path.join(dir, ".git"))) throw new Error("plugin นี้ไม่ได้ติดตั้งจาก git — อัปเดตอัตโนมัติไม่ได้");
+        if (man.core) throw new Error("Core plugins are updated through the app, not here");
+        if (!fs.existsSync(path.join(dir, ".git"))) throw new Error("This plugin was not installed from git — cannot auto-update");
         const fail = (m) => { res.writeHead(400, { "content-type": "text/plain; charset=utf-8" }); res.end(m); };
         const opt = { cwd: dir, timeout: 60000 };
         execFile("git", ["rev-parse", "--is-shallow-repository"], opt, (e0, sh) => {
           if (e0) return fail("git error: " + e0.message);
           // Full clone = a dev's own working repo → auto-update is disabled so a
           // fetch+reset can never throw away unpushed commits. (Hub installs are shallow.)
-          if (String(sh).trim() !== "true") return fail("plugin นี้เป็น repo ที่พัฒนาเอง (full clone) — ปิดอัปเดตอัตโนมัติไว้กันงานหาย");
+          if (String(sh).trim() !== "true") return fail("This plugin is a repo under development (full clone) — auto-update is off to avoid losing work");
           execFile("git", ["status", "--porcelain"], opt, (e1, so) => {
             if (e1) return fail("git error: " + e1.message);
-            if (String(so).trim()) return fail("มีไฟล์ที่ยังไม่ commit ใน plugin นี้ — ไม่อัปเดตทับ (กันงานหาย)");
+            if (String(so).trim()) return fail("This plugin has uncommitted files — not overwriting them with an update (to avoid losing work)");
             execFile("git", ["fetch", "--depth", "1", "origin", "HEAD"], opt, (e2) => {
-              if (e2) return fail("fetch ไม่สำเร็จ: " + e2.message);
+              if (e2) return fail("fetch failed: " + e2.message);
               execFile("git", ["reset", "--hard", "FETCH_HEAD"], opt, (e3) => {
-                if (e3) return fail("update ไม่สำเร็จ: " + e3.message);
+                if (e3) return fail("update failed: " + e3.message);
                 plugins.load();
                 broadcast({ type: "plugins.changed" }, false);
                 let v = "?"; try { v = JSON.parse(fs.readFileSync(manFile, "utf8")).version || "?"; } catch {}
@@ -6667,7 +6668,7 @@ end tell`;
         const { name } = JSON.parse(body);
         const val = (reg.apiKeys || {})[name];
         if (!val) { res.writeHead(200, { "content-type": "application/json" });
-          return res.end(JSON.stringify({ ok: false, msg: "ยังไม่ได้ตั้ง key" })); }
+          return res.end(JSON.stringify({ ok: false, msg: "No key set yet" })); }
         const done = (ok, msg) => { res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
           res.end(JSON.stringify({ ok, msg })); };
         const https = require("https");
@@ -6675,7 +6676,7 @@ end tell`;
           const rq = https.request({ method: "GET", host: "api.openai.com", path: "/v1/models",
             headers: { authorization: "Bearer " + val } }, (rs) => {
             rs.resume();
-            done(rs.statusCode === 200, rs.statusCode === 200 ? "ใช้งานได้ ✓" : "key ไม่ผ่าน (HTTP " + rs.statusCode + ")");
+            done(rs.statusCode === 200, rs.statusCode === 200 ? "Works ✓" : "Key rejected (HTTP " + rs.statusCode + ")");
           });
           rq.setTimeout(12000, () => rq.destroy(new Error("timeout")));
           rq.on("error", (e) => done(false, e.message));
@@ -6684,12 +6685,12 @@ end tell`;
           const rq = https.request({ method: "GET", host: "generativelanguage.googleapis.com",
             path: "/v1beta/models?key=" + val }, (rs) => {
             rs.resume();
-            done(rs.statusCode === 200, rs.statusCode === 200 ? "ใช้งานได้ ✓" : "key ไม่ผ่าน (HTTP " + rs.statusCode + ")");
+            done(rs.statusCode === 200, rs.statusCode === 200 ? "Works ✓" : "Key rejected (HTTP " + rs.statusCode + ")");
           });
           rq.setTimeout(12000, () => rq.destroy(new Error("timeout")));
           rq.on("error", (e) => done(false, e.message));
           rq.end();
-        } else done(true, "ตั้งค่าแล้ว");
+        } else done(true, "Saved");
       } catch (e) { res.writeHead(400); res.end(String(e.message)); }
     });
 
@@ -7138,11 +7139,11 @@ end tell`;
       const w = JSON.parse(body || "{}");
       queueDirectorTurn((release) => {
         runClaude("main", WORKFLOW_ANALYZE_PROMPT + "\n\n" + workflowToText(w), {
-          logPrompt: "🔀 วิเคราะห์ workflow: " + (w.name || ""),
+          logPrompt: "🔀 Analyzing workflow: " + (w.name || ""),
           onDone: (out, ok) => {
             release();
             res.writeHead(200, { "content-type": "application/json" });
-            res.end(JSON.stringify({ ok: !!ok, analysis: ok && out ? out : "วิเคราะห์ไม่สำเร็จ ลองใหม่อีกครั้ง" }));
+            res.end(JSON.stringify({ ok: !!ok, analysis: ok && out ? out : "Analysis failed — please try again" }));
           },
         });
       });
@@ -7160,7 +7161,7 @@ end tell`;
           `Reply with ONLY a JSON object, no prose: ` +
           `{"name":"<short title>","steps":["<step 1>","<step 2>", ...]}. ` +
           `3–8 short imperative steps in order, in the language of the goal.`,
-          { noSub: true, logPrompt: "🪄 ร่าง workflow: " + goal.slice(0, 40),
+          { noSub: true, logPrompt: "🪄 Drafting workflow: " + goal.slice(0, 40),
             onDone: (out, ok) => {
               release();
               let wf = null;
@@ -7644,7 +7645,9 @@ end tell`;
     // now-strip chrome) can be translated inline too.
     const L = String((req.url.split("?")[1] || "").replace(/^lang=/, "")).toLowerCase();
     let map = {};
-    if (L && L !== "th" && /^[a-z]{2}$/.test(L)) {
+    // Any language, "th" and "en" included: which source language a surface is written in
+    // is the surface's business (it may bypass this call), not the server's.
+    if (/^[a-z]{2}$/.test(L)) {
       try { map = JSON.parse(fs.readFileSync(path.join(__dirname, "i18n", L + ".json"), "utf8")); } catch {}
     }
     res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
@@ -7659,7 +7662,7 @@ end tell`;
       try {
         const { lang, strings } = JSON.parse(body);
         const L = String(lang || "").toLowerCase();
-        if (!L || L === "th" || !Array.isArray(strings)) { res.writeHead(400); return res.end("bad"); }
+        if (!/^[a-z]{2}$/.test(L) || !Array.isArray(strings)) { res.writeHead(400); return res.end("bad"); }
         const dir = path.join(__dirname, "i18n");
         fs.mkdirSync(dir, { recursive: true });
         const file = path.join(dir, L + ".json");
@@ -7682,22 +7685,19 @@ end tell`;
         reply();
         const gm = (reg.apiKeys || {}).GEMINI_API_KEY;
         if (!missing.length || !gm) return;
-        const langName = { en: "English", zh: "Simplified Chinese", ja: "Japanese",
-          ko: "Korean", es: "Spanish", fr: "French", de: "German", hi: "Hindi",
-          ar: "Arabic", pt: "Portuguese", ru: "Russian", id: "Indonesian",
-          vi: "Vietnamese" }[L] || L;
-        // batch in chunks to keep prompts sane
+        const langName = i18nSeed.LANG_NAMES[L] || L;
+        // Only Thai or English prose is ever sent out, each with its own source language;
+        // a string already in the target language, or a URL/number, is not.
         const chunks = [];
-        for (let i = 0; i < missing.length; i += 60) chunks.push(missing.slice(i, i + 60));
+        for (const { from, strings: list } of i18nSeed.planGapFill(missing, L))
+          for (let i = 0; i < list.length; i += 60) chunks.push({ from, list: list.slice(i, i + 60) });
+        if (!chunks.length) return;
         let pending = chunks.length;
         const finish = () => { if (--pending <= 0) {
           try { const tmp = file + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(cache)); fs.renameSync(tmp, file); } catch {}
         } };
-        for (const chunk of chunks) {
-          const prompt = `Translate these UI strings from Thai to ${langName}. ` +
-            `Keep emoji, symbols, numbers, code and placeholders (like \${...}, <...>) EXACTLY. ` +
-            `Natural, concise product-UI wording. Return ONLY a JSON object mapping each ` +
-            `original string to its translation.\n\n` + JSON.stringify(chunk);
+        for (const { from, list: chunk } of chunks) {
+          const prompt = i18nSeed.gapPrompt(from, langName, chunk);
           const reqBody = JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
@@ -7793,7 +7793,7 @@ end tell`;
       try {
         const { text, preset, agent, intro } = JSON.parse(body);
         const pid = preset || (reg.agents[agent] && reg.agents[agent].voice);
-        if (!pid) throw new Error("agent นี้ยังไม่ได้ตั้งเสียง");
+        if (!pid) throw new Error("This agent has no voice set yet");
         const say = intro ? voiceIntro(pid, reg.lang || "en") : text;
         if (!say) throw new Error("no text");
         ttsSpeak(pid, say).then((wav) => {
@@ -7821,11 +7821,11 @@ end tell`;
     readBodyRaw(req, (buf) => {
       if (!buf || buf.length < 4000) {
         res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
-        return res.end("เสียงสั้นเกินไป — กดค้างแล้วพูดให้จบก่อนปล่อย");
+        return res.end("Recording too short — hold the button and finish speaking before releasing");
       }
       if (buf.length > 24 * 1024 * 1024) {
         res.writeHead(413, { "content-type": "text/plain; charset=utf-8" });
-        return res.end("คลิปยาวเกินไป (จำกัด ~60 วินาที)");
+        return res.end("Clip too long (limit ~60 seconds)");
       }
       voiceTranscribe(buf).then((text) => {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
@@ -7967,7 +7967,7 @@ function handleLive(req, sock) {
     "Connection: Upgrade\r\nSec-WebSocket-Accept: " + wsAccept(key) + "\r\n\r\n");
   const toClient = (obj) => { try { sock.write(wsFrame(JSON.stringify(obj))); } catch {} };
   const gm = (reg.apiKeys || {}).GEMINI_API_KEY;
-  if (!gm) { toClient({ type: "error", text: "ต้องมี GEMINI_API_KEY (⚙ CONNECT) สำหรับ realtime" }); return; }
+  if (!gm) { toClient({ type: "error", text: "GEMINI_API_KEY (⚙ CONNECT) is required for realtime" }); return; }
 
   // Calling is for the MAIN agent only — it speaks for the whole office. Use the
   // voice the owner assigned to main; if none, fall back to a default preset.
@@ -7991,8 +7991,8 @@ function handleLive(req, sock) {
     if (callEnded || !callStart) return;
     callEnded = true;
     const s = Math.round((Date.now() - callStart) / 1000);
-    const dur = s >= 60 ? `${Math.floor(s / 60)} นาที ${s % 60} วิ` : `${s} วิ`;
-    logCall(`📞 คุยสายเสียงกับ ${a.name || "ผู้ช่วย"} · ${callStartStr} · นาน ${dur}`);
+    const dur = s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
+    logCall(`📞 Voice call with ${a.name || "assistant"} · ${callStartStr} · lasted ${dur}`);
   };
 
   const gemini = require("./channels").wsConnect(
