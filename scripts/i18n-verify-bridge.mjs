@@ -27,9 +27,9 @@ export function verify() {
 
   // 1. Every seed key is bridged, dropped, or explicitly waiting for English.
   const seen = new Set();
-  // th.json is English-keyed (checked in 5 below); every other table is still Thai-keyed.
+  // th.json is English-keyed (checked in 5 below); every other table is Thai-keyed until its PR 17-20 rekey.
   for (const f of fs.readdirSync(SEED).filter((n) => /^[a-z]{2}\.json$/.test(n) && n !== "th.json"))
-    for (const k of Object.keys(read(path.join(SEED, f)))) seen.add(k);
+    for (const k of Object.keys(read(path.join(SEED, f)))) if (hasThai(k)) seen.add(k); // rekeyed tables (PR 17+) have English keys
   for (const k of seen)
     if (!(k in bridge) && !(k in dropped) && !missing.has(k)) errs.push(`seed key not classified: ${JSON.stringify(k).slice(0, 60)}`);
 

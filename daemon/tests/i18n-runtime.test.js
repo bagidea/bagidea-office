@@ -22,14 +22,14 @@ test("buildSeeds: en serves Thai -> English from the bridge, including the PR 3 
   assert.equal(en["ยกเลิก"], "Cancel");
 });
 
-test("buildSeeds: every other language answers the English key as well as the Thai key", () => {
+test("buildSeeds: a Thai-keyed table answers the English key as well as the Thai key", () => {
   const seeds = S.buildSeeds(SEED);
-  const de = read("de.json");
-  assert.ok(de["ยกเลิก"], "fixture: de has the Thai key");
-  assert.equal(seeds.de["ยกเลิก"], de["ยกเลิก"]);
-  assert.equal(seeds.de["Cancel"], de["ยกเลิก"]);
+  const fr = read("fr.json"); // not rekeyed yet (PR 18)
+  assert.ok(fr["ยกเลิก"], "fixture: fr has the Thai key");
+  assert.equal(seeds.fr["ยกเลิก"], fr["ยกเลิก"]);
+  assert.equal(seeds.fr["Cancel"], fr["ยกเลิก"]);
   // an alias never shadows a key the table already has
-  for (const [k, v] of Object.entries(de)) assert.equal(seeds.de[k], v);
+  for (const [k, v] of Object.entries(fr)) assert.equal(seeds.fr[k], v);
 });
 
 test("buildSeeds: a th table (added later) is served as-is, not aliased", () => {

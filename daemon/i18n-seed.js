@@ -27,11 +27,11 @@ function aliasByEnglish(table, bridge, extra) {
   const out = {};
   for (const th of Object.keys(table).sort()) {
     const en = bridge[th];
-    if (en && !(en in out) && table[th] !== undefined) out[en] = table[th];
+    if (en && !(en in out) && typeof table[th] === "string" && table[th] !== "") out[en] = table[th];
   }
   // alternates: another English string for a Thai string the bridge already maps once
   for (const [en, th] of Object.entries(extra || {}))
-    if (!(en in out) && table[th] !== undefined) out[en] = table[th];
+    if (!(en in out) && typeof table[th] === "string" && table[th] !== "") out[en] = table[th];
   return out;
 }
 
