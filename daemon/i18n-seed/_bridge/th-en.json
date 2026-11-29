@@ -1086,5 +1086,21 @@
   "⏸ ติดลิมิต (rate/usage) ชั่วคราว — พักงานไว้ก่อน เดี๋ยวจะทำต่อให้อัตโนมัติเมื่อโควต้าคืน": "⏸ Temporarily rate/usage limited — pausing the task; it will resume automatically when the quota returns",
   "⏹ พยายามทำงานต่อหลายครั้งแล้วยังติดลิมิตอยู่ — ขอพักงานนี้ไว้ก่อนนะครับ (สั่งใหม่ได้ทุกเมื่อ)": "⏹ Tried to resume several times but the limit is still hit — pausing this task for now (you can give it again any time)",
   "▶ ทำงานต่อ (resume)": "▶ Resuming the task",
-  "▶ โควต้าน่าจะคืนแล้ว — ขอทำงานที่ค้างไว้ต่อจากเดิมนะครับ": "▶ The quota has probably come back — resuming the pending task"
+  "▶ โควต้าน่าจะคืนแล้ว — ขอทำงานที่ค้างไว้ต่อจากเดิมนะครับ": "▶ The quota has probably come back — resuming the pending task",
+  "กำลังกู้เซิร์ฟเวอร์ 🧯": "Recovering the server 🧯",
+  "กู้เซิร์ฟเวอร์สำเร็จ ✓": "Server recovered ✓",
+  "ขอบิดขี้เกียจแป๊บ 🥱": "Just a quick stretch 🥱",
+  "ง่วงจัง 😴": "So sleepy 😴",
+  "จะหนีแล้ว! 😆": "Making a run for it! 😆",
+  "นึกออกแล้ว! 💡": "I've got it! 💡",
+  "ยิ้ม! 📸": "Smile! 📸",
+  "หาว... 🥱": "Yawn... 🥱",
+  "เจอทางแล้ว ✨": "Found a way ✨",
+  "เซิร์ฟเวอร์ระเบิด! 🔥": "Server on fire! 🔥",
+  "เห็นแล้วนะ 👀": "I see you 👀",
+  "ไล่จับเพื่อน 🏃💨": "Chasing a friend 🏃💨",
+  "ไอเดียเด็ด! 💡": "Great idea! 💡",
+  "ไฮไฟว์! ✋": "High five! ✋",
+  "มอบหมายแล้ว ✓": "Assigned ✓",
+  "ประชุม": "Meeting"
 }

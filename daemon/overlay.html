@@ -1646,8 +1646,7 @@
       (!ev.session || !CUR[target] || ev.session === CUR[target]);
   }
   // Tool name → short, human "what am I doing" phrase. Reuses the tool descriptions
-  // shipped from constants.js (BUILTIN_DESC — still Thai until that file moves to English,
-  // REKEY-PLAN PR 14) and tr()'s BOTH the verb and the description into the active UI
+  // shipped from constants.js (BUILTIN_DESC, English source) and tr()'s BOTH the verb and the description into the active UI
   // language — the same pattern as the rest of the UI. Falls back to the raw name for
   // unknown / MCP tools so the user always sees *something*.
   function toolLabel(tool) {
