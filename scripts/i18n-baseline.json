@@ -6,7 +6,7 @@
   "daemon/overlay.html": 1,
   "daemon/semantic.js": 1,
   "daemon/server.js": 28,
-  "godot/scripts/map_editor.gd": 41,
+  "godot/scripts/map_editor.gd": 43,
   "godot/scripts/world_builder.gd": 1,
   "installer/build-release.ps1": 9,
   "shell/src/main.rs": 1
