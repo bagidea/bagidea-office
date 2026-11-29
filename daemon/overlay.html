@@ -1317,7 +1317,7 @@
   let TR = {};   // thai -> translation for the CURRENT language
   function loadTR() {
     TR = {};
-    try { Object.assign(TR, JSON.parse(localStorage.getItem("i18n_" + LANG) || "{}")); } catch {}
+    try { Object.assign(TR, JSON.parse(localStorage.getItem("i18n2_" + LANG) || "{}")); } catch {}
     for (const [k, v] of Object.entries(DICT)) if (v[LANG]) TR[k] = v[LANG];
   }
   if (LANG !== "th") loadTR();
@@ -1370,7 +1370,7 @@
       let got = false;
       for (const [k, v] of Object.entries(r.map || {})) { TR[k] = v; got = true; }
       if (got) {
-        try { localStorage.setItem("i18n_" + LANG, JSON.stringify(
+        try { localStorage.setItem("i18n2_" + LANG, JSON.stringify(
           Object.fromEntries(Object.entries(TR).filter(([k]) => !(DICT[k] && DICT[k][LANG]))))); } catch {}
         applyI18n(document.body);  // re-apply now that more strings are known
       }
@@ -1398,7 +1398,7 @@
         const r = await fetch("/i18n/all?lang=" + encodeURIComponent(LANG)).then((x) => x.json());
         if (r && r.map) {
           Object.assign(TR, r.map);
-          localStorage.setItem("i18n_" + LANG, JSON.stringify(
+          localStorage.setItem("i18n2_" + LANG, JSON.stringify(
             Object.fromEntries(Object.entries(TR).filter(([k]) => !(DICT[k] && DICT[k][LANG])))));
         }
       } catch {}
