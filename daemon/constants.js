@@ -4,21 +4,21 @@ const REPLAY_COUNT = 80;
 const MAX_STAFF = 18;
 
 const BUILTIN_TOOLS = {
-  Read: "อ่านไฟล์ / รูปภาพ / PDF",
-  Glob: "ค้นหาไฟล์จากชื่อหรือแพทเทิร์น",
-  Grep: "ค้นหาข้อความ/โค้ดในไฟล์",
-  Edit: "แก้ไขไฟล์ที่มีอยู่",
-  Write: "สร้างไฟล์ใหม่ / เขียนทับ",
-  Bash: "รันคำสั่งเชลล์และโปรแกรม",
-  WebSearch: "ค้นหาข้อมูลบนเว็บ",
-  WebFetch: "เปิดอ่านหน้าเว็บ",
-  Task: "ปล่อย sub-agent ช่วยทำงานย่อย",
-  TodoWrite: "จดและติดตามรายการงาน",
-  NotebookEdit: "แก้ไข Jupyter notebook",
-  Skill: "เรียกใช้สกิลที่ได้รับมอบหมาย",
-  BashOutput: "อ่านผลลัพธ์ของงานเบื้องหลังที่สั่งรันไว้",
-  KillShell: "หยุดงานเบื้องหลังที่สั่งรันไว้",
-  SlashCommand: "เรียกใช้คำสั่ง slash ที่ติดตั้งไว้",
+  Read: "Read files / images / PDFs",
+  Glob: "Search files by name or pattern",
+  Grep: "Search text/code in files",
+  Edit: "Edit existing files",
+  Write: "Create new file / overwrite",
+  Bash: "Run shell commands and programs",
+  WebSearch: "Search the web",
+  WebFetch: "Open and read web pages",
+  Task: "Deploy sub-agents for subtasks",
+  TodoWrite: "Record and track tasks",
+  NotebookEdit: "Edit Jupyter notebooks",
+  Skill: "Trigger assigned skill",
+  BashOutput: "Read results of executed background tasks",
+  KillShell: "Stop executed background tasks",
+  SlashCommand: "Run installed slash commands",
 };
 
 const SKILL_LIBRARY = {

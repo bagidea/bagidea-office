@@ -5,7 +5,11 @@
   "description": "BagIdea Office — a living office of AI agents. Daemon + overlay + Godot shell.",
   "scripts": {
     "test": "node --test 'daemon/tests/**/*.test.js'",
-    "test:meetings": "node --test daemon/tests/meetings.test.js"
+    "test:meetings": "node --test daemon/tests/meetings.test.js",
+    "i18n:inventory": "node scripts/i18n-inventory.mjs",
+    "i18n:check": "node scripts/i18n-inventory.mjs --check",
+    "i18n:verify": "node scripts/i18n-verify-tables.mjs",
+    "i18n:unsure": "node scripts/i18n-unsure.mjs"
   },
   "license": "SEE LICENSE IN LICENSE"
 }

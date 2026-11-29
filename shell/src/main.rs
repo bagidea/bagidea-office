@@ -128,7 +128,7 @@ enum UserEvent {
     Badge(u32),                        // things waiting for the owner → tray icon dot + tooltip
     PopupDrag(tao::window::WindowId),  // a pop-out's title bar is being dragged
     PopupClose(tao::window::WindowId), // a pop-out asked to close itself
-    PopupMin(tao::window::WindowId),   // minimize (พัก)
+    PopupMin(tao::window::WindowId),   // minimize
     PopupMax(tao::window::WindowId),   // toggle maximize / restore
 }
 

@@ -65,43 +65,40 @@
       headers: { "content-type": "application/json", "x-bagidea-ui": "1" },
       body: JSON.stringify({ path: href }) }).catch(() => {});
   }, true);
-  let L = "th";  // office language: th / en hardcoded, others auto-translated
-  let WL = null; // WinLang instance for non-English languages (Thai → lang via /i18n)
-  // Static UI strings, both languages.
+  // English is the source language; every other language (Thai included) is translated from it
+  // through the daemon (/i18n, daemon/i18n-seed/<lang>.json).
+  let L = "en";
+  let WL = null; // WinLang instance for any language but English
+  // Static UI strings.
   const UI = {
-    th: {
-      whatTitle:"MCP คืออะไร?",
-      what:"คือวิธีเสริม “ความสามารถใหม่” ให้ทีม AI ที่ Claude ไม่มีมาในตัว — เช่น เปิดเว็บทำงานแทน, อ่าน Gmail, ดูปฏิทิน, คุยกับฐานข้อมูล ฯลฯ แต่ละตัวคือโปรแกรมเล็กๆ ที่รันในเครื่องคุณ แล้ว agent เรียกใช้ได้",
-      s1:"กด <b>＋ เพิ่ม</b> ตัวที่อยากได้ (ตัวที่ต้องใส่ token/path ให้แก้คำสั่งในช่องก่อน)",
-      s2:"ไปหน้า <b>ตั้งค่า → agent</b> แล้วติ๊ก tool ที่ขึ้นต้นว่า <code>mcp:&lt;ชื่อ&gt;</code> ให้ agent ที่ต้องการ",
-      s3:"เสร็จ! agent ตัวนั้นจะใช้ความสามารถใหม่ได้เลย",
-      warn:"⚠️ การเพิ่ม MCP = อนุญาตให้รันโปรแกรมนั้นในเครื่องคุณจริง เพิ่มเฉพาะตัวที่ไว้ใจ (ส่วนใหญ่เป็นของทางการ <code>@modelcontextprotocol/*</code> หรือ <code>@playwright/*</code>)",
-      installed:"✓ ติดตั้งแล้ว", available:"เพิ่มได้", add:"＋ เพิ่ม", remove:"เอาออก",
-      feat:"กดเพิ่มได้เลย",
-      custom:"คุณเพิ่มเอง",
-      gBrowser:"เบราว์เซอร์ & เว็บ", gThink:"ความจำ & การคิด", gCreate:"งานสร้างสรรค์ & เกม",
-      gKnow:"ค้นหา & ความรู้", gWork:"งานและข้อมูล", needs:"ต้องเตรียม",
-      customT:"เพิ่ม MCP เอง", customD:"มีคำสั่ง npx ของ MCP ตัวอื่นที่อยากใช้? ใส่ชื่อสั้นๆ + วางคำสั่ง แล้วกดเพิ่มได้เลย", custName:"ชื่อ เช่น myapi", custErr:"ใส่ชื่อ + คำสั่งให้ครบ",
-      footer:"มีอีกเยอะที่ <a href='https://github.com/modelcontextprotocol/servers' target='_blank'>modelcontextprotocol/servers</a> — ก๊อปคำสั่ง <code>npx …</code> ของตัวไหนมาวางในช่องด้านบนแล้วกดเพิ่มได้เลย · ถ้าตัวไหนเพิ่มแล้ว error ส่วนใหญ่คือชื่อ package เปลี่ยน — เช็คชื่อล่าสุดในลิงก์",
-      tFix:"แก้คำสั่งให้ครบก่อน (ยังมี <…> อยู่)", tAdded:n=>"✓ เพิ่มแล้ว — ไปติ๊ก tool 'mcp:"+n+"' ให้ agent ในหน้าตั้งค่า",
-      tAddErr:"เพิ่มไม่สำเร็จ", tRemoved:"เอาออกแล้ว",
-    },
     en: {
-      whatTitle:"What is MCP?",
-      what:"It's how you give the AI team new abilities Claude doesn't have built in — open & drive a real browser, read Gmail, check a calendar, query a database, and more. Each one is a small program that runs on your machine and your agents can call.",
-      s1:"Press <b>＋ Add</b> on the one you want (for ones needing a token/path, edit the command first).",
-      s2:"Go to <b>Settings → agent</b> and tick the tool starting with <code>mcp:&lt;name&gt;</code> for that agent.",
-      s3:"Done! that agent can now use the new ability.",
-      warn:"⚠️ Adding an MCP lets that program run on your machine — only add ones you trust (most are official <code>@modelcontextprotocol/*</code> or <code>@playwright/*</code>).",
-      installed:"✓ Installed", available:"Available", add:"＋ Add", remove:"Remove",
-      feat:"one-click",
-      custom:"added by you",
-      gBrowser:"Browser & web", gThink:"Memory & thinking", gCreate:"Creative & game dev",
-      gKnow:"Search & knowledge", gWork:"Work & data", needs:"You need",
-      customT:"Add your own MCP", customD:"Got an npx command for another MCP? Give it a short name, paste the command, and add it.", custName:"name e.g. myapi", custErr:"Enter both a name and a command",
-      footer:"Many more at <a href='https://github.com/modelcontextprotocol/servers' target='_blank'>modelcontextprotocol/servers</a> — paste any <code>npx …</code> command into a box above and press Add · if one errors after adding, the package name has usually changed — check the latest in that link.",
-      tFix:"Finish the command first (still has <…>)", tAdded:n=>"✓ Added — tick the tool 'mcp:"+n+"' for an agent in Settings",
-      tAddErr:"Couldn't add", tRemoved:"Removed",
+      whatTitle: "What is MCP?",
+      what: "is a way to give your AI team “new abilities” that Claude doesn't have built in — such as browsing the web on your behalf, reading Gmail, checking the calendar, or talking to databases. Each one is a small program that runs on your machine, and agents can call it",
+      s1: "Click <b>＋ Add</b> on the one you want (for those that need a token/path, edit the command in the field first)",
+      s2: "Go to <b>Settings → agent</b> and tick the tool that starts with <code>mcp:&lt;name&gt;</code> for the agent you want",
+      s3: "Done! That agent can use the new ability right away",
+      warn: "⚠️ Adding an MCP = allowing that program to run on your machine for real. Add only the ones you trust (most are official <code>@modelcontextprotocol/*</code> or <code>@playwright/*</code>)",
+      installed: "✓ Installed",
+      available: "Addable",
+      add: "＋ Add",
+      remove: "Remove",
+      feat: "Just click Add",
+      custom: "added by you",
+      gBrowser: "Browser & web",
+      gThink: "Memory & thinking",
+      gCreate: "Creative & game dev",
+      gKnow: "Search & knowledge",
+      gWork: "Work & data",
+      needs: "You need",
+      customT: "Add your own MCP",
+      customD: "Have the npx command for another MCP you want to use? Enter a short name + paste the command, then click Add",
+      custName: "Name, e.g. myapi",
+      custErr: "Enter both a name and the full command",
+      footer: "There are many more at <a href='https://github.com/modelcontextprotocol/servers' target='_blank'>modelcontextprotocol/servers</a> — copy the <code>npx …</code> command of any of them, paste it in the field above, and click Add · if one errors after adding, it's usually because the package was renamed — check the latest name at the link",
+      tFix: "Complete the command first (it still contains <…>)",
+      tAdded: "✓ Added — tick the tool 'mcp:{n}' for an agent in Settings",
+      tAddErr: "Couldn't add",
+      tRemoved: "Removed",
     },
   };
   // The catalog is DATA, not markup: web/tools.json, served by the daemon from
@@ -131,26 +128,27 @@
     if (!name || !command) return toast(UI[L].custErr);
     const slug = name.toLowerCase().replace(/[^a-z0-9_-]/g,"-").slice(0,40);
     fetch("/registry/mcp", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ name, command }) })
-      .then(r=>r.ok?toast(UI[L].tAdded(slug)):toast(UI[L].tAddErr))
+      .then(r=>r.ok?toast(UI[L].tAdded.replace("{n}", slug)):toast(UI[L].tAddErr))
       .then(()=>{ refresh(); }).catch(()=>toast(UI[L].tAddErr));
   }
-  // For languages beyond th/en, build UI[lang] + per-item catalog[lang] by
-  // translating the Thai source via the daemon (function/template fields keep
-  // English). Gaps fill in the background and re-render.
+  // For any language but English, build UI[lang] + per-item catalog[lang] by translating the
+  // English source via the daemon. Gaps fill in the background and re-render. A catalog entry
+  // that ships its own Thai (web/tools.json "th") keeps it for Thai.
   async function buildLang(lang) {
     WL = await WinLang.build(lang);
-    const thai = [];
-    for (const k in UI.th) if (typeof UI.th[k] === "string") thai.push(UI.th[k]);
-    for (const c of CATALOG) for (const k in (c.th||{})) thai.push(c.th[k]);
+    const source = [];
+    for (const k in UI.en) source.push(UI.en[k]);
+    if (lang !== "th") for (const c of CATALOG) for (const k in (c.en||{})) source.push(c.en[k]);
     const apply = () => {
       UI[lang] = {};
-      for (const k in UI.th) UI[lang][k] = (typeof UI.th[k] === "function")
-        ? UI.en[k] : (WL.map[UI.th[k]] || UI.en[k] || UI.th[k]);
-      for (const c of CATALOG) { c[lang] = {}; for (const k in (c.th||{}))
-        c[lang][k] = WL.map[c.th[k]] || (c.en && c.en[k]) || c.th[k]; }
+      for (const k in UI.en) UI[lang][k] = WL.map[UI.en[k]] || UI.en[k];
+      for (const c of CATALOG) { const o = {}; for (const k in (c.en||{}))
+        o[k] = (lang === "th" && c.th && c.th[k]) || WL.map[c.en[k]] || c.en[k];
+        c[lang] = o; }
     };
     apply();
-    WL.ensure(thai, () => { apply(); paintStatic(); render(); });
+    L = lang;
+    WL.ensure(source, () => { apply(); paintStatic(); render(); });
   }
   function refresh() {
     const cat = fetch("/tools/catalog").then(r=>r.json())
@@ -158,9 +156,8 @@
     fetch("/registry").then(r=>r.json()).then(async reg=>{
       CATALOG = await cat;
       installed = reg.mcp || reg.mcpServers || {};
-      const lang = reg.lang || "th";
-      if (lang !== "th") L = lang;
-      if (lang !== "th" && lang !== "en" && window.WinLang) await buildLang(lang);
+      const lang = reg.lang || "en";
+      if (lang !== "en" && window.WinLang) await buildLang(lang);
       paintStatic(); render();
     }).catch(async ()=>{ CATALOG = await cat; paintStatic(); render(); });
   }
@@ -215,7 +212,7 @@
     const command = el ? el.value.trim() : "";
     if (!command || command.includes("<")) return toast(UI[L].tFix);
     fetch("/registry/mcp", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ name, command }) })
-      .then(r=>r.ok?toast(UI[L].tAdded(name)):toast(UI[L].tAddErr)).then(refresh).catch(()=>toast(UI[L].tAddErr));
+      .then(r=>r.ok?toast(UI[L].tAdded.replace("{n}", name)):toast(UI[L].tAddErr)).then(refresh).catch(()=>toast(UI[L].tAddErr));
   }
   function rm(name) {
     fetch("/registry/mcp", { method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({ name, remove:true }) })

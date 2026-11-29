@@ -1,17 +1,17 @@
 // Shared auto-translate for BagIdea Office pop-out windows (Tools Hub, Plugins
-// Hub, Workflow Builder). Thai is the source language; for any OTHER office
-// language we pull cached translations from the daemon (/i18n) and ask it to
-// fill in anything missing (Gemini, cached to disk → later harvested into the
-// shipped seed). English keeps its hand-written copy in each window.
+// Hub, Workflow Builder). A window is written in English; for any OTHER office language
+// (Thai included) we pull the cached translations from the daemon (/i18n/all) and ask it to
+// fill in anything missing (Gemini, cached to disk).
 //
-//   const WL = await WinLang.build(reg.lang);   // {lang, map, tr(s), ensure()}
-//   el.textContent = WL.tr(thaiString);          // map[thai] || thai
-//   WL.ensure(allThaiStrings, () => rerender()); // fill gaps, re-render live
+//   const WL = await WinLang.build(reg.lang);
+//   el.textContent = WL.tr(englishString);         // map[english] || english
+//   WL.ensure(allSourceStrings, () => rerender()); // fill gaps, re-render live
 window.WinLang = (function () {
   async function build(lang) {
-    const self = { lang: lang || "th", map: {} };
+    const source = "en";
+    const self = { lang: lang || source, source: source, map: {} };
     self.tr = (s) => (self.map[s] != null ? self.map[s] : s);
-    if (self.lang === "th") { self.ensure = async () => {}; return self; }
+    if (self.lang === source) { self.ensure = async () => {}; return self; }
     try {
       const r = await fetch("/i18n/all?lang=" + self.lang);
       self.map = (await r.json()).map || {};
