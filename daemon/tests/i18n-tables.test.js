@@ -26,3 +26,13 @@ test("no key of any table has Thai in it; th values are Thai, no other value is"
 test("merged strings are never served empty", () => {
   for (const l of LANGS) assert.ok(read(l + ".json")["In progress"], l);
 });
+
+// REKEY-PLAN.md PR 22-24: every English string Thai has is translated in these languages too.
+const FILLED = ["ar", "de", "es", "fr"];
+test("filled languages have a translation for every English string that th.json has", () => {
+  const th = Object.keys(read("th.json"));
+  for (const l of FILLED) {
+    const t = read(l + ".json");
+    assert.deepEqual(th.filter((k) => !(k in t)), [], l);
+  }
+});

@@ -29,3 +29,16 @@ See REKEY-PLAN.md §7. `en` rows are English I wrote when the source was Thai; o
 | `Reject` | en | Reject | Kept distinct from ‘Don't allow’ (the approval pair); wording depends on the button's context |  |
 | `Stand-in meeting 🗣` | en | Stand-in meeting 🗣 | ประชุมแทนตัวจริง describes a stand-in (แยกร่าง) attending for the owner | Meeting as your stand-in 🗣 |
 | `Store data locally` | en | Store data locally | Short tag; เก็บข้อมูลในเครื่อง could be ‘on this device’ |  |
+
+## Newly authored translations (PR 22–24)
+
+The 454 English strings that the tables lacked (everything added to the UI while it was being rekeyed, plus a few older gaps) were translated into every language by me, not by a native speaker. None of them is listed one by one; the whole set is unverified, and the levels below say how much to trust each language.
+
+| Lang | Level | Why |
+|---|---|---|
+| ar | unsure | Authored by me, not a native speaker: RTL, gender and register are unchecked; glued fragments are likely to read badly. |
+| de | unsure | Authored by me; du-form and compound words unchecked by a native speaker. |
+| es | unsure | Authored by me; tuteo (informal tú) used throughout, regional wording unchecked. |
+| fr | unsure | Authored by me; vouvoiement used throughout, wording unchecked by a native speaker. |
+
+Fragments (a string that is only the start or the end of a sentence, such as `tasks (✓`, `d ago`, `and do it`) are the most likely to read badly: the surface glues them to other text, and word order differs by language.
