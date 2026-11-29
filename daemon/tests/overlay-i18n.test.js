@@ -38,11 +38,10 @@ test("the overlay no longer bypasses any language: th goes through TR like the r
   assert.match(HTML, /THAI\.test\(key\) && LANG !== "th"/);
 });
 
-test("the only Thai left in overlay.html is the detector and the matcher of the daemon's Thai errors", () => {
+test("the only Thai left in overlay.html is the detector", () => {
   const left = HTML.split("\n").filter((l) => hasThai(l)).map((l) => l.trim());
-  assert.equal(left.length, 2, left.join("\n"));
+  assert.equal(left.length, 1, left.join("\n"));
   assert.ok(left.some((l) => l.startsWith("const THAI = ")), "the Thai detector");
-  assert.ok(left.some((l) => /GEMINI_API_KEY\|/.test(l)), "the voice-error matcher (server.js moves to English in PR 12/13)");
 });
 
 test("English is sent for translation only by tr(), never sniffed from the page", () => {

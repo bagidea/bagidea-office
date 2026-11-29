@@ -2218,9 +2218,8 @@
       // are retried server-side and otherwise skipped QUIETLY — a line that just
       // didn't get spoken shouldn't spam an alarming chip. Keep draining the queue.
       const msg = String((e && e.message) || e);
-      // The Thai words match the daemon's current error text (server.js moves to English in
-      // REKEY-PLAN PR 12/13); the English words match provider errors.
-      if (/GEMINI_API_KEY|ต้องมี|ไม่รู้จักเสียง|api[_ ]?key|unauthor|forbidden|quota|invalid|permission/i.test(msg))
+      // Matches the daemon's own voice errors ("GEMINI_API_KEY … is required", "Unknown voice") and provider errors.
+      if (/GEMINI_API_KEY|unknown voice|api[_ ]?key|unauthor|forbidden|quota|invalid|permission/i.test(msg))
         addChip("🗣✗ " + msg.slice(0, 80));
       speakNext();
     }
