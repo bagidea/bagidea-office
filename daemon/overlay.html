@@ -2907,8 +2907,8 @@
     const maskKey = (v) => { v = String(v || ""); if (!v) return ""; return v.length <= 10 ? "•".repeat(v.length) : v.slice(0, 8) + "••••••" + v.slice(-4); };
     // ── MAIN keys: dedicated, labeled, feature-aware.
     const MAINS = [
-      ["OPENAI_API_KEY", "OpenAI", "🎤 ถอดเสียง (Whisper) · 🖼 สร้างภาพ", "platform.openai.com/api-keys"],
-      ["GEMINI_API_KEY", "Gemini", "🎤 ถอดเสียง · 🗣 เสียงพูด agents · 📞 realtime · 🖼 สร้างภาพ", "aistudio.google.com/apikey"],
+      ["OPENAI_API_KEY", "OpenAI", "🎤 Transcription (Whisper) · 🖼 Image Generation", "platform.openai.com/api-keys"],
+      ["GEMINI_API_KEY", "Gemini", "🎤 Transcription · 🗣 Agent Voices · 📞 Realtime · 🖼 Image Generation", "aistudio.google.com/apikey"],
     ];
     const mainBox = modalCard.querySelector("#mainkeys");
     mainBox.innerHTML = "";
@@ -2921,19 +2921,19 @@
       // set (✅ test / replace) and unset (paste + save). No ✕.
       card.innerHTML =
         `<div class="meta"><b>${has ? "✅" : "⚠️"} ${label} <span style="font-weight:400;color:var(--dim);font-size:10px">(${name})</span></b>
-          <span class="kstat">${has ? "<code>" + maskKey((regAll.apiKeys || {})[name]) + "</code> · " + feats : "ยังไม่ได้ตั้ง → " + feats + " จะใช้ไม่ได้ · ขอ key: " + where}</span></div>` +
+          <span class="kstat">${has ? "<code>" + maskKey((regAll.apiKeys || {})[name]) + "</code> · " + feats : "Not configured → " + feats + " Will not work · Key required: " + where}</span></div>` +
         (has
-          ? `<div class="winbtn" data-a="test" title="ทดสอบว่า key ใช้งานได้จริง">🧪</div>
-             <div class="winbtn" data-a="change" title="เปลี่ยน key ใหม่">🔄</div>`
-          : `<input type="password" placeholder="วาง key…" autocomplete="new-password"
-               style="flex:0 0 140px;margin:0"><div class="winbtn" data-a="save" title="บันทึก">💾</div>`);
+          ? `<div class="winbtn" data-a="test" title="Test if key actually works">🧪</div>
+             <div class="winbtn" data-a="change" title="Change key">🔄</div>`
+          : `<input type="password" placeholder="Paste key…" autocomplete="new-password"
+               style="flex:0 0 140px;margin:0"><div class="winbtn" data-a="save" title="Save">💾</div>`);
       const stat = card.querySelector(".kstat");
       const saveKey = (v) => { if (v) api("/registry/key", { name, value: v }).then(() => renderConnectTab()); };
       card.querySelectorAll(".winbtn").forEach((btn) => {
         const act = btn.dataset.a;
         if (act === "save") btn.onclick = () => saveKey(card.querySelector("input").value.trim());
         else if (act === "test") btn.onclick = async () => {
-          stat.textContent = "🧪 กำลังทดสอบ…";
+          stat.textContent = "🧪 Testing…";
           const r = await api("/registry/key/test", { name });
           stat.innerHTML = `<span style="color:${r.ok ? "#4ade80" : "#ff6258"}">${r.ok ? "✅ " : "❌ "}${r.msg}</span>`;
         };
@@ -2943,10 +2943,10 @@
           card.innerHTML = "";
           card.appendChild(meta);
           const inp = document.createElement("input");
-          inp.type = "password"; inp.placeholder = "วาง key ใหม่…"; inp.autocomplete = "new-password";
+          inp.type = "password"; inp.placeholder = "Paste new key…"; inp.autocomplete = "new-password";
           inp.style.cssText = "flex:0 0 140px;margin:0";
           const ok = document.createElement("div");
-          ok.className = "winbtn"; ok.textContent = "💾"; ok.title = "บันทึก";
+          ok.className = "winbtn"; ok.textContent = "💾"; ok.title = "Save";
           ok.onclick = () => saveKey(inp.value.trim());
           card.append(inp, ok);
           inp.focus();
@@ -2958,14 +2958,14 @@
     const extras = Object.entries(regAll.apiKeys || {})
       .filter(([n]) => n !== "OPENAI_API_KEY" && n !== "GEMINI_API_KEY");
     klist.innerHTML = extras.length ? "" :
-      `<div style="font-size:11px;color:var(--dim)">ยังไม่มี key เพิ่มเติม</div>`;
+      `<div style="font-size:11px;color:var(--dim)">No additional keys yet</div>`;
     for (const [n, v] of extras) {
       const row = document.createElement("div");
       row.className = "arow";
       row.style.cursor = "default";
       row.innerHTML = `<div class="meta"><b>🔑 ${n}</b>` +
         `<span><code>${maskKey(v)}</code></span></div>` +
-        `<div class="winbtn hide" title="ลบ key">✕</div>`;
+        `<div class="winbtn hide" title="Delete key">✕</div>`;
       row.querySelector(".winbtn").onclick = () =>
         api("/registry/key", { name: n, remove: true }).then(() => renderConnectTab());
       klist.appendChild(row);
@@ -3023,29 +3023,29 @@
         const dispKey = pc.token || (id === "openai" ? mainKeys.OPENAI_API_KEY : id === "gemini" ? mainKeys.GEMINI_API_KEY : "");
         const card = document.createElement("div");
         card.className = "arow"; card.style.cursor = "default";
-        const tag = viaProxy ? ' <span style="color:var(--dim);font-size:10px">(proxy ในตัว)</span>' : "";
-        const statusText = connected ? "เชื่อมต่อแล้ว" : (pc.token ? "ยังไม่ได้เชื่อมต่อ — กด Connect" : "ยังไม่ได้เชื่อมต่อ");
+        const tag = viaProxy ? ' <span style="color:var(--dim);font-size:10px">(built-in proxy)</span>' : "";
+        const statusText = connected ? "Connected" : (pc.token ? "Not connected — press Connect" : "Not connected");
         const detail = connected && dispKey ? ` <code style="color:var(--dim);font-size:10px">${maskKey(dispKey)}</code>`
           : (!pc.token && where ? ` <span style="color:var(--dim);font-size:10px">· ${where}</span>` : "");
         card.innerHTML =
           `<div class="meta"><b>${connected ? "✅" : "⚪"} ${label}${tag}</b>
             <span class="pstat" style="color:${connected ? "#4ade80" : "var(--dim)"}">${statusText}</span>${detail}</div>` +
           (connected
-            ? `<div class="winbtn" data-a="retest" title="ทดสอบใหม่">🧪</div>
-               <div class="winbtn" data-a="change" title="เปลี่ยน key">🔄</div>
-               <div class="winbtn hide" data-a="disc" title="${removable ? "ลบ provider" : "ตัดการเชื่อมต่อ"}">✕</div>`
+            ? `<div class="winbtn" data-a="retest" title="Re-test">🧪</div>
+               <div class="winbtn" data-a="change" title="Change key">🔄</div>
+               <div class="winbtn hide" data-a="disc" title="${removable ? "Remove provider" : "Disconnect"}">✕</div>`
             : (local
                 ? `<div class="winbtn" data-a="connect" title="Connect">🔌</div>`
-                : `<input type="password" placeholder="วาง key…" autocomplete="new-password" style="flex:0 0 120px;margin:0">
+                : `<input type="password" placeholder="Paste key…" autocomplete="new-password" style="flex:0 0 120px;margin:0">
                    <div class="winbtn" data-a="connect" title="Connect">🔌</div>`) +
-               (removable ? `<div class="winbtn hide" data-a="disc" title="ลบ provider">✕</div>` : ""));
+               (removable ? `<div class="winbtn hide" data-a="disc" title="Remove provider">✕</div>` : ""));
         const stat = card.querySelector(".pstat");
         const connect = async (key) => {
           if (key) await api("/registry/provider", { provider: id, token: key });
-          stat.textContent = "🧪 กำลังเชื่อมต่อ…";
+          stat.textContent = "🧪 Connecting…";
           const r = await api("/registry/provider/test", { provider: id });
           if (r.ok) renderConnectTab();
-          else stat.innerHTML = `<span style="color:#ff6258">❌ ${r.msg || "เชื่อมต่อไม่สำเร็จ"}</span>`;
+          else stat.innerHTML = `<span style="color:#ff6258">❌ ${r.msg || "Connection failed"}</span>`;
         };
         card.querySelectorAll(".winbtn").forEach((btn) => {
           const act = btn.dataset.a;
@@ -3056,7 +3056,7 @@
           else if (act === "change") btn.onclick = () => {
             const meta = card.querySelector(".meta"); card.innerHTML = ""; card.appendChild(meta);
             const inp = document.createElement("input");
-            inp.type = "password"; inp.placeholder = "วาง key ใหม่…"; inp.autocomplete = "new-password"; inp.style.cssText = "flex:0 0 120px;margin:0";
+            inp.type = "password"; inp.placeholder = "Paste new key…"; inp.autocomplete = "new-password"; inp.style.cssText = "flex:0 0 120px;margin:0";
             const ok = document.createElement("div"); ok.className = "winbtn"; ok.textContent = "🔌"; ok.title = "Connect"; ok.onclick = () => connect(inp.value.trim());
             card.append(inp, ok); inp.focus();
           };
@@ -3073,18 +3073,18 @@
         cc.className = "arow"; cc.style.cursor = "default";
         let statusText, controls;
         if (cauth.viaKey) {
-          statusText = "เชื่อมต่อแล้ว · ใช้ API key";
+          statusText = "Connected · using API key";
           controls = `<span style="font-size:11px;color:var(--dim);margin-right:2px"><code>${maskKey(ckey)}</code></span>
-            <div class="winbtn" data-a="changekey" title="เปลี่ยน key">🔄</div>
-            <div class="winbtn hide" data-a="rmkey" title="ลบ key (กลับไปใช้ subscription)">✕</div>`;
+            <div class="winbtn" data-a="changekey" title="Change key">🔄</div>
+            <div class="winbtn hide" data-a="rmkey" title="Remove key (back to subscription)">✕</div>`;
         } else if (cauth.loggedIn) {
-          statusText = "เชื่อมต่อแล้ว · ใช้ subscription login";
-          controls = `<div class="winbtn" data-a="usekey" title="เปลี่ยนไปใช้ API key">🔑</div>`;
+          statusText = "Connected · using subscription login";
+          controls = `<div class="winbtn" data-a="usekey" title="Switch to API key">🔑</div>`;
         } else {
-          statusText = "ยังไม่ได้เชื่อมต่อ — Login หรือใส่ API key";
+          statusText = "Not connected — Login or enter an API key";
           controls = `<div class="winbtn" data-a="login" title="Login (subscription)">🔓</div>
-            <input type="password" placeholder="หรือวาง API key…" autocomplete="new-password" style="flex:0 0 120px;margin:0">
-            <div class="winbtn" data-a="savekey" title="ใช้ API key">💾</div>`;
+            <input type="password" placeholder="or paste an API key…" autocomplete="new-password" style="flex:0 0 120px;margin:0">
+            <div class="winbtn" data-a="savekey" title="Use API key">💾</div>`;
         }
         cc.innerHTML = `<div class="meta"><b>${cauth.connected ? "✅" : "⚪"} Claude · Anthropic</b>
             <span class="pstat" style="color:${cauth.connected ? "#4ade80" : "var(--dim)"}">${statusText}</span></div>` + controls;
@@ -3092,8 +3092,8 @@
         const revealKeyInput = () => {
           const meta = cc.querySelector(".meta"); cc.innerHTML = ""; cc.appendChild(meta);
           const inp = document.createElement("input");
-          inp.type = "password"; inp.placeholder = "วาง API key…"; inp.autocomplete = "new-password"; inp.style.cssText = "flex:0 0 120px;margin:0";
-          const ok = document.createElement("div"); ok.className = "winbtn"; ok.textContent = "💾"; ok.title = "ใช้ API key";
+          inp.type = "password"; inp.placeholder = "Paste API key…"; inp.autocomplete = "new-password"; inp.style.cssText = "flex:0 0 120px;margin:0";
+          const ok = document.createElement("div"); ok.className = "winbtn"; ok.textContent = "💾"; ok.title = "Use API key";
           ok.onclick = () => saveKey(inp.value.trim());
           cc.append(inp, ok); inp.focus();
         };
@@ -3101,7 +3101,7 @@
           const act = btn.dataset.a;
           if (act === "login") btn.onclick = async () => {
             await api("/claude/login", {});
-            cc.querySelector(".pstat").textContent = "เปิดเทอร์มินัลให้ login แล้ว — ทำตามขั้นตอนในหน้าต่างนั้น แล้วกลับมากด 🔄";
+            cc.querySelector(".pstat").textContent = "Opened a terminal for login — follow the steps in that window, then come back and press 🔄";
           };
           else if (act === "savekey") btn.onclick = () => saveKey(cc.querySelector("input").value.trim());
           else if (act === "usekey" || act === "changekey") btn.onclick = revealKeyInput;
@@ -3112,7 +3112,7 @@
       }
 
       // ── Anthropic-compatible (claude talks straight to them)
-      subhead("ต่อตรง (Anthropic-compatible)");
+      subhead("Direct (Anthropic-compatible)");
       [["glm", "GLM · Z.AI", "z.ai"], ["deepseek", "DeepSeek", "platform.deepseek.com"],
        ["qwen", "Qwen · Alibaba", "Alibaba Model Studio"], ["minimax", "MiniMax", "platform.minimax.io"],
        ["moonshot", "Kimi · Moonshot", "platform.moonshot.ai"],
@@ -3120,7 +3120,7 @@
         .forEach(([id, l, w]) => providerCard(id, l, w, false, false));
 
       // ── OpenAI-compatible (via the built-in proxy)
-      subhead("ผ่าน proxy (OpenAI-compatible)");
+      subhead("Via proxy (OpenAI-compatible)");
       [["openai", "OpenAI", "platform.openai.com/api-keys"], ["gemini", "Gemini", "aistudio.google.com/apikey"],
        ["atlascloud", "Atlas Cloud", "www.atlascloud.ai/console/api-keys"],
        ["openrouter", "OpenRouter", "openrouter.ai/keys"], ["nvidia", "NVIDIA build", "build.nvidia.com"],
@@ -3130,13 +3130,13 @@
         .forEach(([id, l, w]) => providerCard(id, l, w, true, false));
 
       // ── Local (in-machine, free, no key)
-      subhead("Local (ในเครื่อง · ฟรี · ไม่ต้องใช้ key)");
-      [["ollama", "Ollama · local", "localhost:11434 · เปิด Ollama แล้วกด Connect"],
-       ["lmstudio", "LM Studio · local", "localhost:1234 · เปิด server แล้วกด Connect"]]
+      subhead("Local (on this machine · free · no key needed)");
+      [["ollama", "Ollama · local", "localhost:11434 · start Ollama, then press Connect"],
+       ["lmstudio", "LM Studio · local", "localhost:1234 · start the server, then press Connect"]]
         .forEach(([id, l, w]) => providerCard(id, l, w, true, false, true));
 
       // ── Custom — add your own (anthropic- or openai-compatible)
-      subhead("Custom — เพิ่ม provider เอง");
+      subhead("Custom — add your own provider");
       const BUILTIN = new Set(["claude", "glm", "deepseek", "qwen", "minimax", "moonshot",
         "kimicode", "openai", "atlascloud", "gemini", "openrouter", "nvidia", "groq", "cerebras", "xai",
         "mistral", "together", "fireworks", "ollama", "lmstudio", "litellm"]);
@@ -3146,11 +3146,11 @@
       const addRow = document.createElement("div");
       addRow.className = "arow"; addRow.style.cssText = "cursor:default;flex-wrap:wrap;gap:6px";
       addRow.innerHTML =
-        `<input id="cpName" placeholder="ชื่อ provider" style="flex:1 1 100%;margin:0">
+        `<input id="cpName" placeholder="Provider name" style="flex:1 1 100%;margin:0">
          <select id="cpKind" style="flex:1 1 100%;width:100%;margin:0"><option value="anthropic">Anthropic-compatible</option><option value="openai">OpenAI-compatible</option></select>
-         <input id="cpBase" placeholder="Base URL (เช่น https://api.x.ai/v1)" style="flex:1 1 100%;margin:0">
+         <input id="cpBase" placeholder="Base URL (e.g. https://api.x.ai/v1)" style="flex:1 1 100%;margin:0">
          <input id="cpKey" type="password" placeholder="API key" autocomplete="new-password" style="flex:1 1 130px;margin:0">
-         <button class="sparkle" id="cpAdd" style="flex:0 0 auto">＋ เพิ่ม + Connect</button>`;
+         <button class="sparkle" id="cpAdd" style="flex:0 0 auto">＋ Add + Connect</button>`;
       provbox.appendChild(addRow);
       addRow.querySelector("#cpAdd").onclick = async () => {
         const name = addRow.querySelector("#cpName").value.trim();
@@ -3200,18 +3200,18 @@
     const chStatus = await fetch("/channels/status").then((x) => x.json()).catch(() => ({}));
     // Channel cards: enable switch + the fields each platform needs.
     const CH = [
-      ["telegram", "✈️ Telegram", "สร้าง bot กับ @BotFather แล้ววาง token — ใช้ได้ทันที ไม่ต้องมี public URL",
-        [["token", "Bot token จาก @BotFather"], ["chat", "(ไม่บังคับ) chat id ของคุณ — จำกัดให้คุยได้คนเดียว"]]],
-      ["discord", "🎮 Discord", "สร้าง bot ที่ discord.com/developers (เปิด MESSAGE CONTENT INTENT) แล้วเชิญเข้า server",
-        [["token", "Bot token"], ["channel", "(ไม่บังคับ) channel id — จำกัดห้อง"]]],
-      ["line", "💬 LINE", "Messaging API: ตั้ง webhook ชี้มาที่ /channels/line/webhook ผ่าน public HTTPS (เช่น cloudflared)",
-        [["token", "Channel access token"], ["secret", "Channel secret (ตรวจลายเซ็น webhook)"]]],
-      ["slack", "🔷 Slack", "Slack app: เปิด Event Subscriptions แล้วชี้ Request URL มาที่ /channels/slack/webhook ผ่าน public HTTPS (cloudflared)",
-        [["token", "Bot User OAuth Token (xoxb-…)"], ["secret", "Signing Secret (ตรวจลายเซ็น)"]]],
-      ["whatsapp", "🟢 WhatsApp", "WhatsApp Cloud API (Meta): ตั้ง Callback URL /channels/whatsapp/webhook + verify token ด้านล่าง ผ่าน public HTTPS",
-        [["token", "Access token (Meta)"], ["phone", "Phone number ID"], ["verify", "Verify token (ตั้งเองให้ตรงกับ Meta)"]]],
-      ["messenger", "💠 Messenger", "Facebook Page (Meta): ตั้ง Callback URL /channels/messenger/webhook + verify token ด้านล่าง ผ่าน public HTTPS",
-        [["token", "Page access token"], ["verify", "Verify token (ตั้งเองให้ตรงกับ Meta)"]]],
+      ["telegram", "✈️ Telegram", "Create a bot with @BotFather and paste the token — ready to use instantly, no public URL required",
+        [["token", "Bot token from @BotFather"], ["chat", "(Optional) your chat id — restrict to single-user chat"]]],
+      ["discord", "🎮 Discord", "Create a bot at discord.com/developers (enable MESSAGE CONTENT INTENT) and invite it to your server",
+        [["token", "Bot token"], ["channel", "(Optional) channel id — restrict to channel"]]],
+      ["line", "💬 LINE", "Messaging API: Set webhook pointing to /channels/line/webhook via public HTTPS (e.g., cloudflared)",
+        [["token", "Channel access token"], ["secret", "Channel secret (for webhook signature verification)"]]],
+      ["slack", "🔷 Slack", "Slack app: enable Event Subscriptions and point the Request URL at /channels/slack/webhook over public HTTPS (cloudflared)",
+        [["token", "Bot User OAuth Token (xoxb-…)"], ["secret", "Signing Secret (verifies signatures)"]]],
+      ["whatsapp", "🟢 WhatsApp", "WhatsApp Cloud API (Meta): set the Callback URL /channels/whatsapp/webhook + the verify token below, over public HTTPS",
+        [["token", "Access token (Meta)"], ["phone", "Phone number ID"], ["verify", "Verify token (choose your own and match it in Meta)"]]],
+      ["messenger", "💠 Messenger", "Facebook Page (Meta): set the Callback URL /channels/messenger/webhook + the verify token below, over public HTTPS",
+        [["token", "Page access token"], ["verify", "Verify token (choose your own and match it in Meta)"]]],
     ];
     const box = modalCard.querySelector("#chbox");
     if (!box) return;
@@ -3234,7 +3234,7 @@
         fields.map(([f, ph]) =>
           `<input data-f="${f}" placeholder="${ph}" value="${esc(cfg[f] || "")}"
             style="margin-bottom:5px" ${f === "token" || f === "secret" ? 'type="password"' : ""}>`).join("") +
-        `<button class="bigbtn" style="margin-top:2px">💾 บันทึก + เชื่อมต่อ</button>`;
+        `<button class="bigbtn" style="margin-top:2px">💾 Save + Connect</button>`;
       const sw = card.querySelector(".switch");
       sw.onclick = () => sw.classList.toggle("on");
       card.querySelector(".bigbtn").onclick = async () => {
@@ -3254,75 +3254,75 @@
     let bodyHtml = "";
     if (tab === "agents") {
       bodyHtml = `<div class="switch ${SOUND ? "on" : ""}" id="sndSw">
-          <div class="knob"><\/div> 🔊 Sound effects — เสียงประกอบในโลก office</div>
+          <div class="knob"><\/div> 🔊 Sound effects — Office ambient sounds</div>
         <div class="switch ${TTSON ? "on" : ""}" id="ttsSw" style="margin-top:6px">
-          <div class="knob"></div> 🗣 Agent voices — เสียงพูดของ agents (ต้องมี Gemini key)</div>
+          <div class="knob"></div> 🗣 Agent voices — Agent voices (Gemini key required)</div>
         <div class="switch" id="startupSw" style="margin-top:6px">
-          <div class="knob"></div> 🚀 Start at login — เปิดออฟฟิศอัตโนมัติเมื่อเข้าสู่ระบบ</div>
-        <div class="field" style="margin-top:8px"><label>💓 DIRECTOR HEARTBEAT — รอบตรวจภาพรวม/ตารางงาน (แจ้งเฉพาะที่ควรรู้)</label>
+          <div class="knob"></div> 🚀 Start at login — Automatically open office on login</div>
+        <div class="field" style="margin-top:8px"><label>💓 DIRECTOR HEARTBEAT — Overview/schedule check interval (notifies only when necessary)</label>
           <select id="hbSel">
-            <option value="0">ปิด</option>
-            <option value="15">ทุก 15 นาที</option>
-            <option value="30">ทุก 30 นาที</option>
-            <option value="60">ทุก 1 ชั่วโมง</option>
+            <option value="0">Close</option>
+            <option value="15">Every 15 minutes</option>
+            <option value="30">Every 30 minutes</option>
+            <option value="60">Every hour</option>
           </select></div>
-        <div class="field" style="margin-top:8px"><label>☕ SOCIAL — agents ว่างๆ จับกลุ่มคุย/หยอกล้อกันเอง (อาจเสนอโปรเจคให้คุณอนุมัติ)</label>
+        <div class="field" style="margin-top:8px"><label>☕ SOCIAL — Idle agents gather to chat/banter (may propose projects for your approval)</label>
           <select id="socSel">
-            <option value="0">ปิด</option>
-            <option value="30">~ทุก 30 นาที</option>
-            <option value="60">~ทุก 1 ชั่วโมง</option>
-            <option value="120">~ทุก 2 ชั่วโมง</option>
+            <option value="0">Close</option>
+            <option value="30">~Every 30 minutes</option>
+            <option value="60">~Every hour</option>
+            <option value="120">~Every 2 hours</option>
           </select></div>
-        <div class="field" style="margin-top:8px"><label>💡 PROPOSALS — เว้นระยะอย่างน้อยเท่าไรต่อข้อเสนอโปรเจคที่ส่งถึงคุณ (กันเสนอถี่เกินไป)</label>
+        <div class="field" style="margin-top:8px"><label>💡 PROPOSALS — Minimum interval between project proposals sent to you (prevents spamming)</label>
           <select id="propSel">
-            <option value="0">ไม่จำกัด</option>
-            <option value="60">อย่างน้อยทุก 1 ชั่วโมง</option>
-            <option value="120">อย่างน้อยทุก 2 ชั่วโมง</option>
-            <option value="240">อย่างน้อยทุก 4 ชั่วโมง</option>
+            <option value="0">No limit</option>
+            <option value="60">At least every hour</option>
+            <option value="120">At least every 2 hours</option>
+            <option value="240">At least every 4 hours</option>
           </select></div>
-        <div class="field" style="margin-top:8px"><label>🎤 HOTKEY สั่งงานด้วยเสียง — กดค้าง = พูด · ปล่อย = ถอดเสียง + ส่งหา Director (ถอดด้วย Whisper/Gemini จาก key ใน CONNECT)</label>
+        <div class="field" style="margin-top:8px"><label>🎤 Voice Command Hotkey — Hold = Speak · Release = Transcribe + Send to Director (Transcribed with Whisper/Gemini using the key in CONNECT)</label>
           <select id="pttSel">
-            <option value="rctrl">Right Ctrl (แนะนำ)</option>
+            <option value="rctrl">Right Ctrl (Recommended)</option>
             <option value="ralt">Right Alt</option>
             <option value="rshift">Right Shift</option>
             <option value="f6">F6</option>
             <option value="f7">F7</option>
             <option value="f8">F8</option>
             <option value="f9">F9</option>
-            <option value="none">ปิดคีย์ลัด</option>
+            <option value="none">Disable hotkey</option>
           </select></div>
-        <div class="field" style="margin-top:8px"><label>🎙 ไมโครโฟน (input) — อุปกรณ์ที่ใช้รับเสียงพูดของคุณ</label>
-          <select id="audioInSel"><option value="">ค่าเริ่มต้นของระบบ</option></select></div>
-        <div class="field" style="margin-top:8px"><label>🔊 ลำโพง (output) — เสียงพูดของ agents และเสียงประกอบออกทางนี้</label>
-          <select id="audioOutSel"><option value="">ค่าเริ่มต้นของระบบ</option></select>
+        <div class="field" style="margin-top:8px"><label>🎙 Microphone (input) — Device used to capture your voice</label>
+          <select id="audioInSel"><option value="">System Default</option></select></div>
+        <div class="field" style="margin-top:8px"><label>🔊 Speaker (output) — Agent voices and sound effects play through here</label>
+          <select id="audioOutSel"><option value="">System Default</option></select>
           <div id="audioNote" class="hint" style="opacity:.65;font-size:11px;margin-top:4px"></div></div>
-        <input id="aFilter" class="filterbox" placeholder="🔍 ค้นหา agent…">
+        <input id="aFilter" class="filterbox" placeholder="🔍 Search agents…">
         <div id="alist" class="biglist"></div>
         <div id="staffCount" class="hint" style="text-align:center;margin:4px 0 6px;opacity:.75"></div>
         <button class="bigbtn" id="newAgent">＋ Hire a new agent</button>
-        <button class="bigbtn" id="hireTeam" style="margin-top:6px">👥 HIRE A TEAM — ทีมสำเร็จรูป (dev shop · research lab · content studio · support · solo)</button>
+        <button class="bigbtn" id="hireTeam" style="margin-top:6px">👥 HIRE A TEAM — ready-made teams (dev shop · research lab · content studio · support · solo)</button>
         <div id="teamPick"></div>`;
     } else if (tab === "skills") {
       bodyHtml = `<div class="switch ${AUTOSKILLS ? "on" : ""}" id="autoSw">
           <div class="knob"></div> Auto-learn: agents distill finished work into new skills</div>
         <div class="switch ${VERIFY ? "on" : ""}" id="verifySw">
           <div class="knob"></div> ${tr("Verify before reporting to the CEO: a reviewer checks delegated work and sends it back once if it finds problems (slower, uses more tokens)")}</div>
-        <div class="field"><label>🔎 SEMANTIC RECALL — ค้นความจำด้วยความหมาย ไม่ใช่แค่คำ</label>
+        <div class="field"><label>🔎 SEMANTIC RECALL — search memory by meaning, not just words</label>
           <div style="font-size:11px;color:var(--dim);margin-bottom:8px">
-            ปกติออฟฟิศค้นความจำด้วย<b>คำ</b> — ถามว่า “ทำไมวอลเปเปอร์หาย” แล้วโน้ตที่เขียนว่า
-            “WorkerW teardown kills the embedded world” จะไม่ขึ้น เพราะไม่มีคำไหนตรงกันเลย<br>
-            เปิดอันนี้แล้วจะค้นด้วย<b>ความหมาย</b>เพิ่มอีกทาง แล้วรวมสองอันดับเข้าด้วยกัน<br>
-            ใส่ endpoint แบบ OpenAI — <code>http://localhost:11434/v1</code> (Ollama ในเครื่อง ฟรีและไม่ส่งข้อมูลออก)
-            หรือของเจ้าอื่นก็ได้ · โมเดลแนะนำ <code>nomic-embed-text</code></div>
+            Normally the office searches memory by <b>words</b> — ask “why did the wallpaper disappear” and a note that says
+            “WorkerW teardown kills the embedded world” won't show up, because not a single word matches<br>
+            Turn this on and it also searches by <b>meaning</b> as a second route, then merges the two rankings<br>
+            Enter an OpenAI-style endpoint — <code>http://localhost:11434/v1</code> (Ollama on this machine is free and sends no data out)
+            or another provider's · suggested model <code>nomic-embed-text</code></div>
           <div class="assistrow" style="flex-wrap:wrap">
             <input id="semUrl" placeholder="http://localhost:11434/v1" style="flex:1 1 100%">
             <input id="semModel" placeholder="nomic-embed-text" style="flex:1 1 140px">
-            <input id="semKey" placeholder="ชื่อ key (ถ้าต้องใช้)" style="flex:1 1 120px">
-            <button class="sparkle" id="semSave">บันทึก</button>
+            <input id="semKey" placeholder="Key name (if needed)" style="flex:1 1 120px">
+            <button class="sparkle" id="semSave">Save</button>
           </div>
           <div id="semHint" style="font-size:10.5px;color:var(--dim);margin-top:6px"></div>
         </div>
-        <input id="sFilter" class="filterbox" placeholder="🔍 ค้นหา skill…">
+        <input id="sFilter" class="filterbox" placeholder="🔍 Search skills…">
         <div id="slist" class="biglist"></div><button class="bigbtn" id="newSkill">＋ New skill</button>`;
     } else if (tab === "tools") {
       bodyHtml = `<div class="switch ${AUTOPILOT ? "on" : ""}" id="autoPilotSw">
@@ -3332,131 +3332,131 @@
           <div class="knob"></div> ${tr("🔓 Auto-approve: let every tool request through without pressing Allow — handy when you leave work running unattended (you still see in the feed what was approved · off = safer)")}</div>
         <div class="switch ${GHOSTWT ? "on" : ""}" id="ghostWtSw">
           <div class="knob"></div> ${tr("👻 GHOST ISOLATION — separate workspaces for clones: when work fans out in parallel, each clone gets its own git checkout so they never overwrite each other's files — finished work comes back as a branch to merge instead of being edited into the folder directly (git projects only)")}</div>
-        <input id="tFilter" class="filterbox" placeholder="🔍 ค้นหาเครื่องมือ / MCP server…">
-        <div class="field"><label>⚡ SYSTEM TOOLS — ความสามารถกลางของออฟฟิศ (agents เรียกใช้เองได้)</label>
+        <input id="tFilter" class="filterbox" placeholder="🔍 Search tools / MCP servers…">
+        <div class="field"><label>⚡ SYSTEM TOOLS — Core workspace capabilities (agents can invoke automatically)</label>
           <div id="systools"></div></div>
-        <div class="field"><label>🔧 BUILT-IN — เครื่องมือมาตรฐานของ Claude (ลบไม่ได้ · เปิด/ปิดรายตัวในหน้าแก้ไข agent)</label>
+        <div class="field"><label>🔧 BUILT-IN — Claude's standard tools (cannot be deleted · toggle individually in agent edit page)</label>
           <div id="tlist" class="biglist"></div></div>
-        <div class="field"><label>🔌 MCP SERVERS — เพิ่มความสามารถใหม่ตามมาตรฐาน MCP</label>
+        <div class="field"><label>🔌 MCP SERVERS — Add new capabilities based on the MCP standard</label>
           <div style="font-size:11px;color:var(--dim);margin-bottom:8px">
-            ใส่ชื่อ + คำสั่งรัน server (หรือ URL ของตัวที่เขาโฮสต์ให้) แล้ว assign ให้ agent ในหน้าแก้ไข เช่น<br>
-            <b style="color:var(--text)">playwright</b> → <code>npx -y @playwright/mcp</code> (คุมเบราว์เซอร์)<br>
-            <b style="color:var(--text)">blender</b> → <code>uvx blender-mcp</code> (ปั้นโมเดล/เรนเดอร์)<br>
+            Enter a name + the command that runs the server (or the URL of a hosted one), then assign it to an agent in the edit page, e.g.<br>
+            <b style="color:var(--text)">playwright</b> → <code>npx -y @playwright/mcp</code> (Browser control)<br>
+            <b style="color:var(--text)">blender</b> → <code>uvx blender-mcp</code> (builds models / renders)<br>
             <b style="color:var(--text)">linear</b> → <code>https://mcp.linear.app/mcp</code><br>
-            เลือกจากรายการพร้อมใช้ที่ 🧰 Tools Hub</div>
+            Pick from the ready-made list in the 🧰 Tools Hub</div>
           <div id="mlist"></div>
           <div class="assistrow" style="margin-top:8px">
-            <input id="mName" placeholder="ชื่อ เช่น github" style="flex:0 0 110px">
-            <input id="mCmd" placeholder="คำสั่งรัน เช่น npx -y @modelcontextprotocol/server-github">
+            <input id="mName" placeholder="Name, e.g., github" style="flex:0 0 110px">
+            <input id="mCmd" placeholder="Run command, e.g., npx -y @modelcontextprotocol/server-github">
             <button class="sparkle" id="addMcp">＋</button>
           </div></div>
-        <div class="field"><label>📦 RUN LOCATION — ที่ทำงานของน้องๆ: งานของ agent รันที่ไหน</label>
+        <div class="field"><label>📦 RUN LOCATION — where the crew works: where an agent's tasks run</label>
           <div style="font-size:11px;color:var(--dim);margin-bottom:8px">
-            ปกติน้องรันบนเครื่องนี้ · ตั้งกล่องปิด (Docker) หรือเครื่องอื่น (SSH) ได้
-            แล้วเลือกให้ทั้งออฟฟิศ หรือตั้งรายคนในหน้าแก้ไข agent<br>
-            <b style="color:var(--text)">docker</b> → ใส่ชื่อ image เช่น <code>node:22-bookworm</code> · ตัวออฟฟิศ mount แบบอ่านอย่างเดียว<br>
-            <b style="color:var(--text)">ssh</b> → ใส่ host + path ของออฟฟิศบนเครื่องนั้น</div>
+            By default they run on this machine · you can set up a sealed box (Docker) or another machine (SSH)
+            then choose it for the whole office, or set it per agent in the agent edit page<br>
+            <b style="color:var(--text)">docker</b> → enter an image name, e.g. <code>node:22-bookworm</code> · the office is mounted read-only<br>
+            <b style="color:var(--text)">ssh</b> → enter the host + the office's path on that machine</div>
           <div id="blist"></div>
           <div class="assistrow" style="margin-top:8px;flex-wrap:wrap">
             <select id="bKind" style="flex:0 0 92px"><option value="docker">docker</option><option value="ssh">ssh</option></select>
-            <input id="bName" placeholder="ชื่อ เช่น box" style="flex:1 1 96px">
-            <input id="bTarget" placeholder="image เช่น node:22-bookworm" style="flex:2 1 150px">
-            <input id="bDir" placeholder="path ออฟฟิศบนเครื่องนั้น" style="display:none;flex:2 1 150px">
+            <input id="bName" placeholder="Name, e.g. box" style="flex:1 1 96px">
+            <input id="bTarget" placeholder="image, e.g. node:22-bookworm" style="flex:2 1 150px">
+            <input id="bDir" placeholder="the office's path on that machine" style="display:none;flex:2 1 150px">
             <button class="sparkle" id="addBackend">＋</button>
           </div>
           <div id="bHint" style="font-size:10.5px;color:var(--dim);margin-top:6px"></div>
         </div>`;
     } else if (tab === "connect") {
       bodyHtml = `
-        <div class="field"><label>⭐ MAIN API KEYS — กุญแจหลักของโปรแกรม (ปลดล็อกฟีเจอร์เสียง · TTS · รูปภาพ · realtime)</label>
+        <div class="field"><label>⭐ MAIN API KEYS — Main program keys (unlocks voice features · TTS · images · realtime)</label>
           <div id="mainkeys"></div></div>
-        <div class="field"><label>🔑 API KEYS เพิ่มเติม — ฉีดเข้า env ของ agent ทุกตัว (เช่น GEMINI2 ให้ agents ใช้แยกจาก key หลัก)</label>
+        <div class="field"><label>🔑 Additional API KEYS — inject into the env of all agents (e.g., GEMINI2 for agents to use separately from the main key)</label>
           <div id="klist"></div>
           <div class="assistrow" style="margin-top:8px">
-            <input id="kName" placeholder="ชื่อ เช่น GEMINI2" style="flex:0 0 150px" autocomplete="off">
-            <input id="kVal" placeholder="ค่า key (เก็บในเครื่องเท่านั้น)" type="password" autocomplete="new-password">
+            <input id="kName" placeholder="Name, e.g., GEMINI2" style="flex:0 0 150px" autocomplete="off">
+            <input id="kVal" placeholder="Key value (stored locally only)" type="password" autocomplete="new-password">
             <button class="sparkle" id="addKey">＋</button>
           </div></div>
-        <div class="field"><label>🧠 MODELS / PROVIDERS — สมองของ agent (วาง key แล้วกด Connect · ตั้ง provider ต่อ agent ในหน้า AGENTS)</label>
+        <div class="field"><label>🧠 MODELS / PROVIDERS — the agent's brain (paste a key and press Connect · set the provider per agent on the AGENTS page)</label>
           <div class="assistrow" style="gap:8px;margin:0 0 7px">
-            <button class="send" id="refreshAllModels" type="button" style="flex:0 0 auto">↻ อัปเดตรายชื่อโมเดล</button>
+            <button class="send" id="refreshAllModels" type="button" style="flex:0 0 auto">↻ Refresh model list</button>
             <span id="modelsAllHint" style="color:var(--dim);font-size:10.5px;flex:1 1 auto"></span>
           </div>
           <div id="provbox"></div></div>
-        <div class="field"><label>🛟 สมองสำรอง (ทั้งออฟฟิศ) — ถ้าสมองของ agent ไหน overload ต่อเนื่อง จะสลับงานมารันบนตัวนี้ชั่วคราวอัตโนมัติ</label>
+        <div class="field"><label>🛟 Fallback brain (office-wide) — if an agent's brain keeps failing, its work switches to this one temporarily, automatically</label>
           <div class="assistrow" style="gap:6px;flex-wrap:wrap">
             <select id="fbProv" style="flex:1 1 150px;margin:0"></select>
-            <input id="fbModel" autocomplete="off" maxlength="60" placeholder="โมเดล (เว้นว่าง = ดีฟอลต์)" style="flex:1 1 150px;margin:0">
+            <input id="fbModel" autocomplete="off" maxlength="60" placeholder="Model (blank = default)" style="flex:1 1 150px;margin:0">
           </div>
-          <div style="font-size:10.5px;color:var(--dim);margin-top:4px">ดีฟอลต์ = ปิด (ไม่มี) · เลือกได้เฉพาะ provider ที่เชื่อมต่อแล้ว · ใช้เฉพาะตอนสมองหลักล่มจริง (5xx) หลาย ๆ ครั้งติดกัน</div></div>`;
+          <div style="font-size:10.5px;color:var(--dim);margin-top:4px">Default = off (none) · only connected providers can be picked · used only when the main brain is truly down (repeated 5xx)</div></div>`;
     } else if (tab === "channels") {
       bodyHtml = `<div style="font-size:11px;color:var(--dim);margin-bottom:10px">
-          📡 คุยกับออฟฟิศจากภายนอกผ่าน Director (main) — เปิดช่องทางที่ต้องการ แล้วสั่งงานจากมือถือได้เลย<br>
-          (Telegram ใช้ได้ทันที · ที่เหลือ ตั้ง webhook ผ่าน public HTTPS เช่น cloudflared)</div>
+          📡 Talk to the office from outside via the Director (main) — enable a channel and give orders from your phone<br>
+          (Telegram works instantly · the rest need a webhook on public HTTPS, e.g. cloudflared)</div>
         <div id="chbox"></div>`;
     } else if (tab === "notify") {
-      bodyHtml = `<div class="field"><label>🔔 NOTIFICATION RULES — แจ้งเตือนเรื่องไหน ทางไหน เมื่อไหร่</label>
+      bodyHtml = `<div class="field"><label>🔔 NOTIFICATION RULES — what to notify, how, and when</label>
           <div style="font-size:11px;color:var(--dim);margin-bottom:8px">
-            ทุกเรื่องลงกล่อง 🔔 ในแถบข้างเสมอ · เลือกเพิ่มได้ว่าให้<b>เด้ง</b>ขึ้นมา ส่งไป<b>มือถือ</b> (Telegram/Discord/LINE…) หรือมี<b>เสียง</b>
-            และให้ทำ<b>เสมอ</b> / <b>เว้นช่วงเงียบ</b> / <b>เฉพาะตอนคุณไม่อยู่หน้าจอ</b> (ไม่มีการพิมพ์หรือขยับเมาส์ 5 นาที)</div>
-          <table id="ntfRules"><thead><tr><th>เรื่อง</th><th>🔔</th><th>เด้ง</th><th>มือถือ</th><th>เสียง</th><th>เมื่อ</th></tr></thead><tbody></tbody></table>
+            Everything always lands in the 🔔 box in the side panel · you can also choose to have it <b>pop up</b>, be sent to <b>your phone</b> (Telegram/Discord/LINE…) or play a <b>sound</b>
+            and do it <b>always</b> / <b>outside quiet hours</b> / <b>only when you're away from the screen</b> (no typing or mouse movement for 5 minutes)</div>
+          <table id="ntfRules"><thead><tr><th>Topic</th><th>🔔</th><th>Pop-up</th><th>Phone</th><th>Sound</th><th>When</th></tr></thead><tbody></tbody></table>
         </div>
-        <div class="field"><label>🌙 QUIET HOURS — ช่วงเงียบ: เด้ง/เสียง/มือถือหยุด กล่อง 🔔 ยังรับตามปกติ</label>
+        <div class="field"><label>🌙 QUIET HOURS — pop-ups / sounds / phone pushes pause; the 🔔 box still receives as normal</label>
           <div class="assistrow" style="flex-wrap:wrap;align-items:center">
-            <div class="switch" id="qhSw" style="flex:1 1 160px"><div class="knob"></div> เปิดช่วงเงียบ</div>
+            <div class="switch" id="qhSw" style="flex:1 1 160px"><div class="knob"></div> Enable quiet hours</div>
             <input id="qhStart" type="time" style="flex:0 0 110px"><span style="color:var(--dim)">→</span>
             <input id="qhEnd" type="time" style="flex:0 0 110px">
           </div>
           <div id="ntfHint" style="font-size:10.5px;color:var(--dim);margin-top:6px"></div>
         </div>
-        <div class="assistrow" style="margin-top:4px"><button class="sparkle" id="ntfTest">🔔 ทดสอบแจ้งเตือน</button></div>`;
+        <div class="assistrow" style="margin-top:4px"><button class="sparkle" id="ntfTest">🔔 Test notification</button></div>`;
     } else if (tab === "budget") {
-      bodyHtml = `<div class="field"><label>💸 DAILY BUDGET — งบต่อวันของทั้งออฟฟิศ (USD)</label>
+      bodyHtml = `<div class="field"><label>💸 DAILY BUDGET — daily budget for the whole office (USD)</label>
           <div style="font-size:11px;color:var(--dim);margin-bottom:8px">
-            ถึง <b>80%</b> จะเตือนหนึ่งครั้ง · ถึง <b>100%</b> จะ<b>หยุดรับงานใหม่</b>จนถึงวันถัดไป (งานที่กำลังทำอยู่ทำต่อจนจบ) ·
-            ค่าใช้จ่ายของ Claude เป็นบิลจริง ส่วนสมองอื่นและเครื่องมือเสียง/รูป/วิดีโอเป็น<b>ค่าประมาณ</b>และจะติดป้ายไว้ · 0 = ไม่จำกัด</div>
-          <div class="assistrow"><input id="bgOffice" type="number" min="0" step="0.5" placeholder="0 = ไม่จำกัด" style="flex:0 0 140px">
+            At <b>80%</b> you get one warning · at <b>100%</b> the office will <b>stop accepting new work</b> until the next day (work already in progress finishes) ·
+            Claude's costs are a real bill; other brains and audio/image/video tools are <b>estimates</b> and are labelled as such · 0 = unlimited</div>
+          <div class="assistrow"><input id="bgOffice" type="number" min="0" step="0.5" placeholder="0 = unlimited" style="flex:0 0 140px">
             <span id="bgToday" style="flex:1;color:var(--dim);font-size:11.5px;align-self:center"></span></div>
         </div>
-        <div class="field"><label>👤 PER-AGENT CAPS — งบต่อวันรายคน (USD)</label>
+        <div class="field"><label>👤 PER-AGENT CAPS — daily budget per agent (USD)</label>
           <div id="bgAgents"></div></div>
-        <div class="field"><label>📁 PER-PROJECT CAPS — งบรวมทั้งโปรเจกต์ (USD)</label>
+        <div class="field"><label>📁 PER-PROJECT CAPS — total budget per project (USD)</label>
           <div id="bgProjects"></div></div>
-        <div class="field"><label>🌅 MORNING DIGEST — สรุปตอนเช้า: เมื่อวานใช้ไปเท่าไร ทำอะไร มีอะไรรอคุณ</label>
+        <div class="field"><label>🌅 MORNING DIGEST — a morning summary: what was spent yesterday, what got done, what is waiting for you</label>
           <div class="assistrow" style="flex-wrap:wrap;align-items:center">
-            <div class="switch" id="bgDgSw" style="flex:1 1 160px"><div class="knob"></div> ส่งสรุปทุกเช้า</div>
+            <div class="switch" id="bgDgSw" style="flex:1 1 160px"><div class="knob"></div> Send a summary every morning</div>
             <input id="bgDgTime" type="time" style="flex:0 0 110px">
-            <button class="sparkle" id="bgDgTest">ส่งตอนนี้</button>
+            <button class="sparkle" id="bgDgTest">Send now</button>
           </div>
           <div id="bgHint" style="font-size:10.5px;color:var(--dim);margin-top:6px"></div>
         </div>`;
     } else if (tab === "codex") {
-      bodyHtml = `<div class="field"><label>🧑‍💻 CODEX — เพื่อนร่วมงานสายโค้ดที่เรียกมาช่วยได้ (ไม่ใช่สมองของออฟฟิศ)</label>
+      bodyHtml = `<div class="field"><label>🧑‍💻 CODEX — a coding colleague you can call in to help (not the office's brain)</label>
           <div style="font-size:11px;color:var(--dim);margin-bottom:8px">
-            agents เรียก Codex ให้ทำงานย่อยที่ชัดเจนในโปรเจคได้เอง · Director ใช้บรรทัด <b>DELEGATE: codex @ โปรเจค :: งาน</b> · Workflow Builder มี node 🧑‍💻 Codex ·
-            ผลลัพธ์ diff และค่าใช้จ่ายถูกบันทึกไว้ (คิดตามแผน OpenAI ของคุณ ติดป้ายว่าเป็น<b>ค่าประมาณ</b>) · ต้องติดตั้ง <code>codex</code> และ login ก่อน</div>
+            Agents can call Codex on their own for well-defined sub-tasks in a project · the Director uses the line <b>DELEGATE: codex @ project :: task</b> · the Workflow Builder has a 🧑‍💻 Codex node ·
+            The diff result and costs are recorded (billed to your OpenAI plan, labelled as <b>estimates</b>) · you need to install <code>codex</code> and log in first</div>
           <div id="cxStatus" style="font-size:12px;margin-bottom:8px"></div>
-          <div class="switch" id="cxSw"><div class="knob"></div> เปิดให้ agents เรียกใช้ Codex</div>
+          <div class="switch" id="cxSw"><div class="knob"></div> Let agents call Codex</div>
           <div class="assistrow" style="margin-top:8px;flex-wrap:wrap">
             <select id="cxSandbox" style="flex:1 1 220px" title="SANDBOX">
-              <option value="read-only">read-only — อ่านอย่างเดียว</option>
-              <option value="workspace-write">workspace-write — แก้ไฟล์ในโปรเจคได้ (แนะนำ)</option>
-              <option value="danger-full-access">danger-full-access — เข้าถึงทุกอย่าง (อันตราย)</option>
+              <option value="read-only">read-only — read access only</option>
+              <option value="workspace-write">workspace-write — can edit files in the project (recommended)</option>
+              <option value="danger-full-access">danger-full-access — access to everything (dangerous)</option>
             </select>
-            <input id="cxModel" placeholder="MODEL (ว่าง = ค่าเริ่มต้นของ Codex)" style="flex:1 1 160px">
+            <input id="cxModel" placeholder="MODEL (blank = Codex default)" style="flex:1 1 160px">
           </div>
           <div class="assistrow" style="margin-top:6px;flex-wrap:wrap;align-items:center">
-            <div class="switch" id="cxOss" style="flex:1 1 200px"><div class="knob"></div> ใช้โมเดลในเครื่อง (--oss)</div>
+            <div class="switch" id="cxOss" style="flex:1 1 200px"><div class="knob"></div> Use a local model (--oss)</div>
             <select id="cxLocal" style="flex:0 0 120px"><option value="ollama">ollama</option><option value="lmstudio">LM Studio</option></select>
             <input id="cxMax" type="number" min="1" max="120" style="flex:0 0 80px" title="MAX MINUTES">
           </div>
           <div id="cxHint" style="font-size:10.5px;color:var(--dim);margin-top:6px"></div>
         </div>
-        <div class="field"><label>🧾 RECENT RUNS — งานที่ Codex ทำล่าสุด</label><div id="cxRuns" style="font-size:11.5px"></div></div>`;
+        <div class="field"><label>🧾 RECENT RUNS — Codex's latest work</label><div id="cxRuns" style="font-size:11.5px"></div></div>`;
     } else if (tab === "threads") {
       bodyHtml = `<div style="font-size:11px;color:var(--dim);margin-bottom:8px">
-          ความจำสนทนาแยกตามตัว agent — คำสั่งผ่าน CEO จะอยู่กับ Claude (Director)
-          ส่วนวงประชุม 🗣 ไม่สร้าง thread · ลบ thread = agent ลืมเรื่องนั้น</div>
+          Chat memory is separated by agent — commands via CEO will stay with Claude (Director)
+          Meeting room 🗣 does not create threads · deleting a thread = agent forgets that topic</div>
         <div id="thlist">loading…</div>`;
     } else {
       bodyHtml = `<div id="rlist"></div>
@@ -3512,7 +3512,7 @@
           const row = document.createElement("div"); row.className = "arow"; row.style.cursor = "default";
           const missing = t.agents.filter((a) => !a.present).length;
           row.innerHTML = `<div class="meta"><b>${esc(t.name)}</b><span>${esc(t.tagline)} · ${t.agents.map((a) => (a.present ? "✓ " : "") + a.name + " (" + a.role + ")").join(", ")}</span></div>` +
-            `<div class="winbtn" title="จ้างทีมนี้">${missing ? "👥" : "✓"}</div>`;
+            `<div class="winbtn" title="Hire this team">${missing ? "👥" : "✓"}</div>`;
           row.querySelector(".winbtn").onclick = async () => {
             if (!missing) return addChip(tr("This team is already in the office"));
             if (!(await askConfirm(tr("Hire this whole team?") + " " + t.name + " — " + missing + " " + tr("people")))) return;
@@ -3526,10 +3526,10 @@
       };
       const hireBtn = modalCard.querySelector("#newAgent");
       hireBtn.onclick = () => {
-        if (nStaff >= MAXSTAFF) return addChip(`ออฟฟิศเต็มแล้ว — สูงสุด ${MAXSTAFF} คน (ใช้การแตกร่างผีสำหรับงานขนาน)`);
+        if (nStaff >= MAXSTAFF) return addChip(`Office is full — maximum ${MAXSTAFF} people (use ghost clones for parallel tasks)`);
         openEditor(null);
       };
-      if (nStaff >= MAXSTAFF) { hireBtn.classList.add("nokey"); hireBtn.textContent = `ออฟฟิศเต็ม (${nStaff}/${MAXSTAFF})`; }
+      if (nStaff >= MAXSTAFF) { hireBtn.classList.add("nokey"); hireBtn.textContent = `Office full (${nStaff}/${MAXSTAFF})`; }
       // 🪟 Start with Windows — reflects the live HKCU Run key (tray-synced).
       const startupSw = modalCard.querySelector("#startupSw");
       if (startupSw) {
@@ -3539,8 +3539,8 @@
           try {
             const r = await api("/startup", { on });
             e.currentTarget.classList.toggle("on", !!r.on);
-            addChip(on ? "🚀 จะเปิดออฟฟิศอัตโนมัติเมื่อเข้าสู่ระบบ" : "ปิดการเปิดอัตโนมัติแล้ว");
-          } catch { addChip("✗ ตั้งค่าไม่สำเร็จ"); }
+            addChip(on ? "🚀 Will open office automatically upon login" : "Auto-open disabled");
+          } catch { addChip("✗ Setup failed"); }
         };
       }
       modalCard.querySelector("#sndSw").onclick = async (e) => {
@@ -3645,10 +3645,10 @@
       };
       // ⚡ system tools — capability + which MAIN key unlocks it.
       const SYS = [
-        ["🎤 ถอดเสียงพูด (voice → text)", "ปุ่มไมค์ / Right Ctrl", FEATURES.stt, "OPENAI หรือ GEMINI"],
-        ["🗣 เสียงพูดของ agents (TTS)", "SPEAK: protocol + พรีวิวใน editor", FEATURES.tts, "GEMINI"],
-        ["🖼 สร้างภาพ AI", "agents เรียก /gen/image เองได้ · ภาพโชว์ในแชท", FEATURES.image, "OPENAI หรือ GEMINI"],
-        ["📞 Realtime voice chat", "คุยเสียงสดกับออฟฟิศ", FEATURES.live, "GEMINI"],
+        ["🎤 Transcribe speech (voice → text)", "Mic button / Right Ctrl", FEATURES.stt, "OPENAI or GEMINI"],
+        ["🗣 Agent voice (TTS)", "SPEAK: protocol + preview in editor", FEATURES.tts, "GEMINI"],
+        ["🖼 AI Image Generation", "agents can call /gen/image themselves · images show in chat", FEATURES.image, "OPENAI or GEMINI"],
+        ["📞 Realtime voice chat", "Live voice chat with office", FEATURES.live, "GEMINI"],
       ];
       const sysBox = modalCard.querySelector("#systools");
       for (const [name, desc, on, need] of SYS) {
@@ -3656,7 +3656,7 @@
         row.className = "arow";
         row.style.cursor = on ? "default" : "pointer";
         row.innerHTML = `<div class="meta"><b>${on ? "✅" : "🔒"} ${name}</b>
-          <span>${on ? desc : "ต้องมี main key: " + need + " — คลิกเพื่อไปตั้งค่า"}</span></div>`;
+          <span>${on ? desc : "Requires main key: " + need + " — Click to go to settings"}</span></div>`;
         if (!on) row.onclick = () => openSettings("connect");
         sysBox.appendChild(row);
       }
@@ -3820,9 +3820,9 @@
       modalCard.querySelector("#bgDgTest").onclick = () => uiPost("/budget/digest", {}).then((r) => r.json()).then((r) => { if (hint) hint.textContent = r.text; });
       fetch("/budget").then((r) => r.json()).then(fill).catch(() => { if (hint) hint.textContent = tr("Failed to load"); });
     } else if (tab === "notify") {
-      const KIND_LBL = { approval: "📥 รออนุมัติ", blocked: "⛔ agent ติด", reminder: "⏰ เตือนนัด", budget: "💸 งบประมาณ",
-        done: "✅ งานเสร็จ", workflow: "🔀 workflow", proposal: "💡 ข้อเสนอ", mention: "💬 ถูกเอ่ยถึง", system: "ℹ️ ระบบ" };
-      const WHEN_LBL = { always: "เสมอ", quiet: "เว้นช่วงเงียบ", away: "เฉพาะตอนไม่อยู่" };
+      const KIND_LBL = { approval: "📥 Awaiting approval", blocked: "⛔ Agent stuck", reminder: "⏰ Appointment reminder", budget: "💸 Budget",
+        done: "✅ Work done", workflow: "🔀 workflow", proposal: "💡 Proposal", mention: "💬 Mentioned", system: "ℹ️ System" };
+      const WHEN_LBL = { always: "Always", quiet: "Outside quiet hours", away: "Only when away" };
       const tb = modalCard.querySelector("#ntfRules tbody");
       const hint = modalCard.querySelector("#ntfHint");
       const saveRules = (patch) => uiPost("/notify/rules", patch).catch(() => { if (hint) hint.textContent = tr("Save failed"); });
@@ -3847,7 +3847,7 @@
         st.onchange = en.onchange = saveQuiet;
       }).catch(() => { if (hint) hint.textContent = tr("Failed to load rules"); });
       const tbtn = modalCard.querySelector("#ntfTest");
-      if (tbtn) tbtn.onclick = () => uiPost("/notify/send", { kind: "system", title: "🔔 ทดสอบการแจ้งเตือน", body: "ถ้าเห็นอันนี้ แปลว่ากล่องแจ้งเตือนทำงาน — ลองปิดหน้าต่างนี้แล้วดูที่แถบข้าง 🔔 ด้วย" })
+      if (tbtn) tbtn.onclick = () => uiPost("/notify/send", { kind: "system", title: "🔔 Notification test", body: "If you can see this, notifications are working — try closing this window and look at the 🔔 side panel too" })
         .then(() => { if (hint) hint.textContent = tr("Sent — check the 🔔 side panel (and your phone, if enabled)"); });
     } else if (tab === "threads") {
       fetch("/sessions/all").then((x) => x.json()).then((r) => {
@@ -3856,7 +3856,7 @@
         box.innerHTML = "";
         const entries = Object.entries(r.all || {});
         if (!entries.length) box.innerHTML =
-          `<div style="font-size:12px;color:var(--dim)">ยังไม่มี thread เลย</div>`;
+          `<div style="font-size:12px;color:var(--dim)">No threads yet</div>`;
         for (const [aid, list] of entries) {
           const isGroup = aid === "@group";
           const isSub = aid === "@sub";
@@ -3869,19 +3869,19 @@
             head.appendChild(f);
           }
           head.insertAdjacentHTML("beforeend",
-            `<div class="meta"><b>${isGroup ? "🗣 การประชุม (group sessions)"
-              : isSub ? "👻 Sub-agents (ร่างแยก)" : nameOf(aid)}</b>` +
-            `<span>${list.length} ${(isGroup || isSub) ? "ครั้ง" : "thread"}</span></div>`);
+            `<div class="meta"><b>${isGroup ? "🗣 Meetings (group sessions)"
+              : isSub ? "👻 Sub-agents (clones)" : nameOf(aid)}</b>` +
+            `<span>${list.length} ${(isGroup || isSub) ? "times" : "thread"}</span></div>`);
           box.appendChild(head);
           for (const s of list.slice().sort((a, b) => b.ts - a.ts)) {
             const row = document.createElement("div");
             row.className = "arow";
             row.style.marginLeft = "18px";
             row.innerHTML = `<div class="meta"><b>${isGroup ? "🗣" : isSub ? "👻" : "🧵"} ${s.title || s.key}</b>` +
-              `<span>${isSub ? `ร่างแยกของ ${nameOf(s.parent)} · ` +
-                (s.ok === false ? "✗ ล้มเหลว · " : s.ok ? "✓ สำเร็จ · " : "⏳ · ") : ""}` +
+              `<span>${isSub ? `Clone of ${nameOf(s.parent)} · ` +
+                (s.ok === false ? "✗ Failed · " : s.ok ? "✓ Success · " : "⏳ · ") : ""}` +
               `${new Date(s.ts).toLocaleString()}</span></div>` +
-              `<div class="winbtn hide" title="ลบ">✕</div>`;
+              `<div class="winbtn hide" title="Delete">✕</div>`;
             if (isGroup || isSub) {
               const strip = facesStrip(isSub ? [s.parent] : s.agents, 22);
               strip.style.flex = "none";
@@ -3929,8 +3929,8 @@
     modalCard.innerHTML = hdr(locked ? "🔒 BUILT-IN SKILL" : id ? "🎯 EDIT SKILL" : "🎯 NEW SKILL") +
       (locked ? `<div class="hint" style="margin-bottom:8px;opacity:.8">${tr("🔒 Built-in system skill — can't edit or delete (set up correctly for you)")}</div>` : "") +
       `<div class="field"><label>NAME</label><input id="sName" maxlength="60"${dis}></div>
-       <div class="field"><label>DESCRIPTION (ให้ agent รู้ว่าควรหยิบใช้เมื่อไหร่)</label><input id="sDesc" maxlength="200"${dis}></div>
-       <div class="field"><label>SKILL CONTENT — ขั้นตอน / วิธีทำ</label><textarea id="sBody" style="min-height:160px"${dis}></textarea></div>
+       <div class="field"><label>DESCRIPTION (let the agent know when to use it)</label><input id="sDesc" maxlength="200"${dis}></div>
+       <div class="field"><label>SKILL CONTENT — Steps / Instructions</label><textarea id="sBody" style="min-height:160px"${dis}></textarea></div>
        <div class="btnrow">
          ${id && !locked ? `<button class="danger" id="sDel">🗑 Delete</button>` : ""}
          <button id="sCancel">${locked ? tr("Close") : "Cancel"}</button>
@@ -3972,23 +3972,23 @@
       ["ice", "❄ ice", "#6fd3ff"], ["nature", "🍃 nature", "#7be36b"],
       ["arcane", "🔮 arcane", "#cf7dff"], ["shadow", "🌑 shadow", "#6e7488"],
       ["gold", "👑 gold", "#ffd24d"]];
-    const auraField = `<div class="field"><label>✨ AURA — วงแสงเวทย์ใต้เท้า (ของตกแต่ง)</label>
+    const auraField = `<div class="field"><label>✨ AURA — Magic circle under feet (cosmetic)</label>
       <div class="checks" id="eAura"></div></div>`;
     const px = a.persona || {};
     const aiFields = `
        <div class="field"><label>JOB TITLE</label><select id="eRole"></select></div>
-       <div class="field"><label>🏢 ระดับในองค์กร</label><select id="eTier">
-         <option value="2">หัวหน้าทีม (Lead)</option>
-         <option value="3">ทีมงาน (Staff)</option>
+       <div class="field"><label>🏢 Organizational Level</label><select id="eTier">
+         <option value="2">Team Lead (Lead)</option>
+         <option value="3">Team Member (Staff)</option>
        </select></div>
-       <div class="field"><label>📦 RUN LOCATION — คนนี้รันที่ไหน</label>
+       <div class="field"><label>📦 RUN LOCATION — where this one runs</label>
          <select id="eBackend"></select>
-         <div style="font-size:10.5px;color:var(--dim);margin-top:4px">เว้นไว้ = ใช้ค่าของทั้งออฟฟิศ (ตั้งใน ⚙ → TOOLS)</div>
+         <div style="font-size:10.5px;color:var(--dim);margin-top:4px">Leave blank = use the office-wide setting (set in ⚙ → TOOLS)</div>
        </div>
-       <div class="field"><label>🧠 สมอง (โมเดล/ผู้ให้บริการ) — ดีฟอลต์คือ Claude</label>
+       <div class="field"><label>🧠 Brain (model/provider) — default is Claude</label>
          <select id="eProvider"></select>
          <div id="eModelWrap" style="position:relative;margin-top:6px">
-           <input id="eModel" autocomplete="off" maxlength="60" style="margin:0;width:100%" placeholder="โมเดล (เว้นว่าง = ดีฟอลต์ของผู้ให้บริการ)">
+           <input id="eModel" autocomplete="off" maxlength="60" style="margin:0;width:100%" placeholder="Model (blank = provider default)">
            <div id="eModelMenu" class="cbmenu"></div>
          </div>
          <div id="eModelRefreshRow" style="margin-top:5px;display:flex;align-items:center;gap:8px">
@@ -3996,38 +3996,38 @@
            <span id="eModelHint" style="color:var(--dim);font-size:10.5px"></span>
          </div>
          <div id="eProvWarn" style="display:none;margin-top:6px;font-size:11px">
-           <span style="color:#ffb054">⚠ ยังไม่ได้เชื่อมต่อ provider นี้</span>
-           <button class="send" id="eGoConnect" style="margin-left:6px">🔗 ไปหน้า CONNECT</button>
+           <span style="color:#ffb054">⚠ This provider isn't connected yet</span>
+           <button class="send" id="eGoConnect" style="margin-left:6px">🔗 Go to CONNECT</button>
          </div>
-         <div style="font-size:10.5px;color:var(--dim);margin-top:4px">Claude ใช้ login/แผนเดิม · เจ้าอื่นใช้ key แยก (ประหยัดกว่า)</div>
+         <div style="font-size:10.5px;color:var(--dim);margin-top:4px">Claude uses your login/plan · others use a separate key (cheaper)</div>
        </div>
-       <div class="field"><label>✨ PERSONA COPILOT — บอกสั้นๆ ว่าอยากได้ agent แบบไหน (เติมให้ทุกช่อง)</label>
+       <div class="field"><label>✨ PERSONA COPILOT — Briefly describe what kind of agent you want (fills all fields)</label>
          <div class="assistrow">
-           <input id="eBrief" placeholder='เช่น "นักออกแบบ UI เน้น minimal พูดติดตลก" แล้วกด ✨'>
+           <input id="eBrief" placeholder='e.g., "UI designer, minimalist, humorous" then press ✨'>
            <button class="sparkle" id="eAssist">✨ Draft</button>
          </div></div>
-       <div class="field"><label>SYSTEM PROMPT — ตัวตนและภารกิจหลัก</label>
+       <div class="field"><label>SYSTEM PROMPT — Identity and core mission</label>
          <textarea id="ePrompt"></textarea></div>
-       <div class="field"><label>🛠 ความเชี่ยวชาญ / ขอบเขตงาน</label>
-         <textarea id="eExpertise" style="min-height:54px" placeholder="เช่น ออกแบบ UI/UX, Figma, design system, สี-ฟอนต์-spacing"></textarea></div>
-       <div class="field"><label>🎭 บุคลิก / น้ำเสียง</label>
-         <textarea id="ePersonality" style="min-height:54px" placeholder="เช่น เป็นกันเอง ขี้เล่นนิดๆ ตอบกระชับ ใช้อีโมจิบ้าง"></textarea></div>
-       <div class="field"><label>🗣 ภาษาหลักที่ใช้ตอบ</label>
-         <input id="eLanguage" maxlength="80" placeholder='เช่น "ไทย" / "English" / "ตามภาษาของผู้ใช้"'></div>
-       <div class="field"><label>📏 กฎการทำงาน (do / don't — บรรทัดละข้อ)</label>
-         <textarea id="eRules" style="min-height:54px" placeholder="เช่น ตรวจข้อมูลจากแหล่งจริงก่อนตอบเสมอ&#10;ห้ามเดาตัวเลข"></textarea></div>
-       <div class="field"><label>🗣 เสียงพูด (TTS) — กิมมิคประกาศงานสำคัญ · ▶ ฟังตัวอย่างก่อนเลือกได้</label>
+       <div class="field"><label>🛠 Expertise / Scope of work</label>
+         <textarea id="eExpertise" style="min-height:54px" placeholder="e.g., UI/UX design, Figma, design system, colors-fonts-spacing"></textarea></div>
+       <div class="field"><label>🎭 Personality / Tone of voice</label>
+         <textarea id="ePersonality" style="min-height:54px" placeholder="e.g., friendly, slightly playful, concise responses, use some emojis"></textarea></div>
+       <div class="field"><label>🗣 Primary response language</label>
+         <input id="eLanguage" maxlength="80" placeholder='e.g., "Thai" / "English" / "User's language"'></div>
+       <div class="field"><label>📏 Working rules (do's / don'ts — one per line)</label>
+         <textarea id="eRules" style="min-height:54px" placeholder="e.g. always check data against the real source before answering&#10;never guess numbers"></textarea></div>
+       <div class="field"><label>🗣 Voice (TTS) — Gimmick for announcing important tasks · ▶ Listen to preview before choosing</label>
          <div class="assistrow">
            <select id="eVoice" style="flex:1"></select>
-           <button class="send" id="eVoicePlay" title="ฟังตัวอย่างเสียงนี้">▶</button>
+           <button class="send" id="eVoicePlay" title="Listen to voice sample">▶</button>
          </div></div>
        <div class="field"><label>🎯 SKILLS</label><div class="checks" id="eSkills"></div></div>
-       <div class="field"><label>🔧 TOOLS (ว่าง = ชุดอ่านอย่างเดียว Read/Glob/Grep)</label><div class="checks" id="eTools"></div></div>
-       <div class="field" id="eMemField" style="display:none"><label>🧠 MEMORY PLUGINS — ปลั๊กอินที่เติมบริบทให้คนนี้ตอนเริ่มทุกงาน (เลือกเปิดรายคน)</label><div class="checks" id="eMemory"></div></div>`;
+       <div class="field"><label>🔧 TOOLS (Empty = Read-only set Read/Glob/Grep)</label><div class="checks" id="eTools"></div></div>
+       <div class="field" id="eMemField" style="display:none"><label>🧠 MEMORY PLUGINS — plugins that add context for this agent at the start of every task (enable per agent)</label><div class="checks" id="eMemory"></div></div>`;
     modalCard.innerHTML = hdr(isUser ? "👑 YOUR AVATAR" : (id ? "✏ EDIT AGENT" : "＋ HIRE AGENT")) +
       (isUser ? `<div style="font-size:11.5px;color:var(--dim);margin-bottom:10px">
-         นี่คือตัวคุณเองในออฟฟิศ — ไม่มี prompt/skills เพราะคุณคือคนสั่ง ไม่ใช่ AI 😄
-         เลือกหน้าตากับชื่อได้ตามใจ</div>` : "") +
+         This is you in the office — no prompt/skills because you are the commander, not an AI 😄
+         Choose avatar and name as you like</div>` : "") +
       `<div class="field"><label>AVATAR</label><div id="avGrid"></div></div>
        <div class="field"><label>NAME</label><input id="eName" maxlength="40"></div>` +
       auraField +
@@ -4080,8 +4080,8 @@
       });
       modalCard.querySelector("#eVoicePlay").onclick = async (e) => {
         const pid = vSel.value;
-        if (!pid) return addChip("เลือกเสียงก่อนนะ");
-        if (!FEATURES.tts) return addChip("🗣 เสียงพูดต้องมี GEMINI_API_KEY — ตั้งใน ⚙ CONNECT");
+        if (!pid) return addChip("Please select a voice first");
+        if (!FEATURES.tts) return addChip("🗣 Voice requires GEMINI_API_KEY — set in ⚙ CONNECT");
         const btn = e.currentTarget;
         btn.textContent = "⏳";
         try {
@@ -4439,7 +4439,7 @@
         <div class="uid">ID · ${id}${a.protected ? " · 🔒 core staff" : ""}</div>
         <div class="state" style="color:${DOTS[state] || "#4ade80"}">● ${state.toUpperCase()}</div>
         <div class="promptbox">${a.isUser
-          ? "👑 นี่คือคุณเอง — เจ้าของออฟฟิศ\nสั่งงานผ่านช่องแชทนี้ แล้ว Director จะเดินมารับคำสั่งและกระจายงานให้ทีม"
+          ? "👑 This is you — the office owner\nAssign tasks via this chat, and the Director will come receive them and distribute the work to the team."
           : (a.prompt || "(no system prompt yet)")
             .replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]))}</div>
         <div class="btnrow">

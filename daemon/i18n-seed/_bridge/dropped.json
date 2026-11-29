@@ -47,6 +47,5 @@
   "<span style=\"color:var(--dim)\">⚪ ปิด — ไม่มีใครทำงาน</span>": "markup",
   "<span style=\"font-size:11px;color:var(--dim)\">เริ่มทำทันทีที่กดสั่ง</span>": "markup",
   "const THAI = /[฀-๿]/;": "source-code",
-  "เช่น ตรวจข้อมูลจากแหล่งจริงก่อนตอบเสมอ&#10;ห้ามเดาตัวเลข": "html-entity (the DOM never yields this text)",
   "สร้างโปรเจค X ที่ &lt;ชื่อย่อ&gt;": "html-entity (the DOM never yields this text)"
 }

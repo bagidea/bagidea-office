@@ -1,3 +1,8 @@
 {
-  "Daily": "ทุกวัน"
+  "always": "เสมอ",
+  "Daily": "ทุกวัน",
+  "outside quiet hours": "เว้นช่วงเงียบ",
+  "pop up": "เด้ง",
+  "sound": "เสียง",
+  "your phone": "มือถือ"
 }
