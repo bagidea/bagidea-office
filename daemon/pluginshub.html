@@ -56,40 +56,41 @@
 <div id="toast"></div>
 <script src="/winlang.js"></script>
 <script>
-  let L = "th";
-  let WL = null;  // WinLang instance for non-English languages (Thai → lang via /i18n)
+  // English is the source language; every other language (Thai included) is translated from it
+  // through the daemon (/i18n, daemon/i18n-seed/<lang>.json).
+  let L = "en";
+  let WL = null;  // WinLang instance for any language but English
   const UI = {
-    th: {
-      whatTitle:"Plugin คืออะไร?",
-      what:"คือส่วนขยายของออฟฟิศที่ใครก็เขียนได้ — เพิ่มแผงเครื่องมือ, คำสั่งให้ agents สั่งงาน, หรือความสามารถใหม่ๆ แต่ละตัวคือ GitHub repo ที่กดติดตั้งทีเดียวก็ใช้ได้เลย",
-      s1:"กด <b>⬇ ติดตั้ง</b> ตัวที่อยากได้ — ระบบจะ clone จาก GitHub ลงเครื่องแล้วโหลดให้อัตโนมัติ",
-      s2:"เปิดแผงของ plugin ได้จากเมนู <b>🧩 Plugins</b> · agents สั่งงาน plugin ที่มีคำสั่งได้",
-      s3:"อยากแชร์ plugin ของคุณให้คนอื่นติดตั้งได้? ทำ 3 ขั้น — (1) เผยแพร่เป็น GitHub repo สาธารณะ (2) เพิ่ม 1 รายการใน <code>web/plugins.json</code> แล้วเปิด PR (3) ทีมรีวิวแล้ว merge ก็ขึ้น hub เลย · <a id='lnkSubmit' href='#'>📖 อ่านวิธีส่งแบบละเอียด</a>",
-      warn:"⚠️ การติดตั้ง plugin = รันโค้ดของคนอื่นบนเครื่องคุณจริง ติดตั้งเฉพาะตัวที่ไว้ใจ · ตัวที่มีป้าย ‘ทางการ’ ดูแลโดยทีม BagIdea",
-      installed:"✓ ติดตั้งแล้ว", available:"ติดตั้งได้", add:"⬇ ติดตั้ง", remove:"ถอนการติดตั้ง",
-      dupAsk:"มี plugin นี้อยู่แล้ว — ติดตั้งทับตัวเดิม หรือ ติดตั้งเป็นตัวใหม่?", dupOver:"ทับตัวเดิม", dupNew:"เป็นตัวใหม่", cancel:"ยกเลิก",
-      official:"ทางการ", copy:"📋 คัดลอกลิงก์", repo:"ดูซอร์ส ↗", core:"🔒 plugin หลัก",
-      footer:"แคตตาล็อกนี้คัดมาเป็นรายตัว (PR ผ่านการตรวจก่อน) · อยากติดตั้งตัวที่ไม่ได้อยู่ในนี้? วางลิงก์ GitHub ในหน้า 🧩 Plugins ของออฟฟิศได้เลย",
-      none:"ยังไม่มี plugin ในแคตตาล็อก",
-      tInstalling:"📦 กำลังติดตั้ง…", tInstalled:"✅ ติดตั้งแล้ว", tInstallErr:"ติดตั้งไม่สำเร็จ",
-      tRemoved:"ถอนการติดตั้งแล้ว", tCopied:"📋 คัดลอกลิงก์แล้ว — วางในหน้า Plugins ของออฟฟิศได้เลย",
-      intentTitle:"ติดตั้ง plugin นี้?", intentBody:"คุณกดติดตั้งจากหน้าเว็บ — plugin รันโค้ดจริงบนเครื่องคุณ ติดตั้งเฉพาะตัวที่ไว้ใจ", intentYes:"⬇ ติดตั้ง", intentNo:"ยกเลิก",
-    },
     en: {
-      whatTitle:"What is a plugin?",
-      what:"An office extension anyone can write — it can add a tool panel, commands your agents can run, or whole new abilities. Each one is a GitHub repo you install with a single click.",
-      s1:"Press <b>⬇ Install</b> on the one you want — it clones from GitHub and loads automatically.",
-      s2:"Open a plugin's panel from the <b>🧩 Plugins</b> menu · agents can drive any plugin that exposes commands.",
-      s3:"Want to share your plugin so others can install it? 3 steps — (1) publish it as a public GitHub repo (2) add one entry to <code>web/plugins.json</code> and open a PR (3) the team reviews & merges, and it's in the hub · <a id='lnkSubmit' href='#'>📖 read the full submit guide</a>.",
-      warn:"⚠️ Installing a plugin runs someone else's code on your machine — only install ones you trust. Entries marked ‘Official’ are maintained by the BagIdea team.",
-      installed:"✓ Installed", available:"Available", add:"⬇ Install", remove:"Uninstall",
-      dupAsk:"This plugin already exists — overwrite it, or install a new copy?", dupOver:"Overwrite", dupNew:"New copy", cancel:"Cancel",
-      official:"Official", copy:"📋 Copy link", repo:"View source ↗", core:"🔒 Core plugin",
-      footer:"This catalog is hand-curated (every PR is reviewed) · Want one that isn't listed? Paste its GitHub link in the office's 🧩 Plugins panel.",
-      none:"No plugins in the catalog yet",
-      tInstalling:"📦 Installing…", tInstalled:"✅ Installed", tInstallErr:"Install failed",
-      tRemoved:"Uninstalled", tCopied:"📋 Link copied — paste it in the office Plugins panel.",
-      intentTitle:"Install this plugin?", intentBody:"You requested this from the web — a plugin runs real code on your machine. Only install ones you trust.", intentYes:"⬇ Install", intentNo:"Cancel",
+      whatTitle: "What is a plugin?",
+      what: "is an extension of the office that anyone can write — it adds tool panels, commands your agents can run, or new abilities. Each one is a GitHub repo you can install with a single click",
+      s1: "Click <b>⬇ Install</b> on the one you want — the system clones it from GitHub onto your machine and loads it automatically",
+      s2: "Open a plugin's panel from the <b>🧩 Plugins</b> menu · agents can drive plugins that expose commands",
+      s3: "Want to share your plugin so others can install it? 3 steps — (1) publish it as a public GitHub repo (2) add one entry to <code>web/plugins.json</code> and open a PR (3) the team reviews & merges, and it's in the hub · <a id='lnkSubmit' href='#'>📖 read the full submit guide</a>.",
+      warn: "⚠️ Installing a plugin = running someone else's code on your machine for real. Install only the ones you trust · those with the ‘Official’ badge are maintained by the BagIdea team",
+      installed: "✓ Installed",
+      available: "Installable",
+      add: "⬇ Install",
+      remove: "Uninstall",
+      dupAsk: "This plugin already exists — overwrite it, or install a new copy?",
+      dupOver: "Overwrite",
+      dupNew: "New copy",
+      cancel: "Cancel",
+      official: "Official",
+      copy: "📋 Copy link",
+      repo: "View source ↗",
+      core: "🔒 Core plugin",
+      footer: "This catalog is curated one by one (PRs are reviewed first) · Want to install one that isn't listed? Paste a GitHub link in the office's 🧩 Plugins page",
+      none: "No plugins in the catalog yet",
+      tInstalling: "📦 Installing…",
+      tInstalled: "✅ Installed",
+      tInstallErr: "Install failed",
+      tRemoved: "Uninstalled",
+      tCopied: "📋 Link copied — paste it in the office's Plugins page",
+      intentTitle: "Install this plugin?",
+      intentBody: "You install from the web page — a plugin runs real code on your machine, so install only the ones you trust",
+      intentYes: "⬇ Install",
+      intentNo: "Cancel",
     },
   };
   const SUBMIT_URL = "https://github.com/bagidea/bagidea-office/blob/main/docs/guide/plugin-hub.md";
@@ -116,7 +117,7 @@
 
   function cardHTML(p) {
     const u = UI[L], on = !!installed[p.id], core = on && installed[p.id].core;
-    const desc = (p[L] && p[L].desc) || (p.th && p.th.desc) || (p.en && p.en.desc) || "";
+    const desc = (p[L] && p[L].desc) || (p.en && p.en.desc) || (p.th && p.th.desc) || "";
     const tags = (p.tags || []).filter((t) => t !== "official")
       .map((t) => `<span class="pill tag">${esc(t)}</span>`).join("");
     return `<div class="card${on?" on":""}">
@@ -152,21 +153,23 @@
     document.getElementById("available").innerHTML =
       `<div class="sec">${u.available} (${off.length})</div>` + (off.length ? off.map(cardHTML).join("") : `<p style="color:var(--dim)">—</p>`);
   }
-  // Languages beyond th/en: translate the UI.th strings + each plugin's Thai
-  // description via the daemon; gaps fill in the background and re-render.
+  // Any language but English: translate the UI strings + each plugin's English description
+  // from the English source via the daemon; gaps fill in the background and re-render. A catalog
+  // entry that ships its own Thai (web/plugins.json "th") keeps it for Thai.
   async function buildLang(lang) {
-    WL = await WinLang.build(lang);
+    WL = await WinLang.build(lang, { source: "en" });
     const apply = () => {
       UI[lang] = {};
-      for (const k in UI.th) UI[lang][k] = WL.map[UI.th[k]] || UI.en[k] || UI.th[k];
-      for (const p of catalog) if (p.th && p.th.desc)
-        p[lang] = { desc: WL.map[p.th.desc] || (p.en && p.en.desc) || p.th.desc };
+      for (const k in UI.en) UI[lang][k] = WL.map[UI.en[k]] || UI.en[k];
+      for (const p of catalog) if (p.en && p.en.desc)
+        p[lang] = { desc: (lang === "th" && p.th && p.th.desc) || WL.map[p.en.desc] || p.en.desc };
     };
     apply();
-    const thai = [];
-    for (const k in UI.th) thai.push(UI.th[k]);
-    for (const p of catalog) if (p.th && p.th.desc) thai.push(p.th.desc);
-    WL.ensure(thai, () => { apply(); intro(); render(); intentBanner(); });
+    L = lang;
+    const source = [];
+    for (const k in UI.en) source.push(UI.en[k]);
+    if (lang !== "th") for (const p of catalog) if (p.en && p.en.desc) source.push(p.en.desc);
+    WL.ensure(source, () => { apply(); intro(); render(); intentBanner(); });
   }
   function refresh() {
     Promise.all([
@@ -174,12 +177,11 @@
       fetch("/plugins").then((r) => r.json()).catch(() => ({ plugins: [] })),
       fetch("/plugins/catalog").then((r) => r.json()).catch(() => ({ plugins: [] })),
     ]).then(async ([reg, plg, cat]) => {
-      const lang = reg.lang || "th";
-      if (lang !== "th") L = lang;
+      const lang = reg.lang || "en";
       installed = {};
       for (const p of (plg.plugins || [])) installed[p.id] = { core: !!p.core };
       catalog = (cat.plugins || []).filter((p) => p && p.id && p.repo);
-      if (lang !== "th" && lang !== "en" && window.WinLang) await buildLang(lang);
+      if (lang !== "en" && window.WinLang) await buildLang(lang);
       intro(); render(); intentBanner();
     });
   }

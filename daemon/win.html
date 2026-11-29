@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,12 +28,26 @@
   <div id="bar">
     <span class="dot"></span>
     <span class="ti" id="ti">BagIdea Office</span>
-    <button class="wbtn" id="min" title="พัก (ย่อลงทาสก์บาร์)">—</button>
-    <button class="wbtn" id="max" title="ขยาย / คืนขนาด">▢</button>
-    <button class="wbtn close" id="x" title="ปิด">✕</button>
+    <button class="wbtn" id="min" title="Minimize (to the taskbar)">—</button>
+    <button class="wbtn" id="max" title="Maximize / restore">▢</button>
+    <button class="wbtn close" id="x" title="Close">✕</button>
   </div>
   <iframe id="f" allow="autoplay; microphone; clipboard-read; clipboard-write"></iframe>
+<script src="/winlang.js"></script>
 <script>
+  // The three buttons' tooltips are English source; other languages come from the daemon (/i18n).
+  (async () => {
+    try {
+      const reg = await (await fetch("/registry")).json();
+      const lang = reg.lang || "en";
+      if (lang === "en" || !window.WinLang) return;
+      const WL = await WinLang.build(lang, { source: "en" });
+      const btns = { min: "Minimize (to the taskbar)", max: "Maximize / restore", x: "Close" };
+      const paint = () => { for (const id in btns) document.getElementById(id).title = WL.tr(btns[id]); };
+      paint();
+      WL.ensure(Object.values(btns), paint);
+    } catch {}
+  })();
   const q = new URLSearchParams(location.search);
   const src = q.get("src") || "/";
   const title = q.get("title") || "BagIdea Office";

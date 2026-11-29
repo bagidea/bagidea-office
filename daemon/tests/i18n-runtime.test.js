@@ -70,12 +70,21 @@ function loadWinLang(maps) {
   return { WinLang: win.WinLang, calls };
 }
 
-test("WinLang: default source is Thai (unchanged) — th bypasses, en still fetches", async () => {
-  const { WinLang, calls } = loadWinLang({ en: { "ยกเลิก": "Cancel" } });
+test("WinLang: the default source is English — en bypasses, th fetches", async () => {
+  const { WinLang, calls } = loadWinLang({ th: { Cancel: "ยกเลิก" } });
+  const en = await WinLang.build("en");
+  assert.equal(en.tr("Cancel"), "Cancel");
+  assert.equal(calls.length, 0);
   const th = await WinLang.build("th");
+  assert.equal(th.tr("Cancel"), "ยกเลิก");
+});
+
+test("WinLang: a window can still declare a Thai source (th bypasses, en fetches)", async () => {
+  const { WinLang, calls } = loadWinLang({ en: { "ยกเลิก": "Cancel" } });
+  const th = await WinLang.build("th", { source: "th" });
   assert.equal(th.tr("ยกเลิก"), "ยกเลิก");
   assert.equal(calls.length, 0);
-  const en = await WinLang.build("en");
+  const en = await WinLang.build("en", { source: "th" });
   assert.equal(en.tr("ยกเลิก"), "Cancel");
 });
 
