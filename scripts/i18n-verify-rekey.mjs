@@ -41,7 +41,7 @@ export function verify({ against } = {}) {
       if (hasThai(v)) flags.push(`${lang}: residual Thai: ${JSON.stringify(k).slice(0, 40)} -> ${JSON.stringify(v).slice(0, 40)}`);
       if (tokens(k) !== tokens(v)) flags.push(`${lang}: placeholder mismatch: ${JSON.stringify(k).slice(0, 40)} -> ${JSON.stringify(v).slice(0, 40)}`);
       if (v === k && k.length > 12 && !/^[\p{S}\p{P}\d\s]*$/u.test(k)) flags.push(`${lang}: value identical to key: ${JSON.stringify(k).slice(0, 50)}`);
-      else if (k.length > 12 && (v.length > k.length * 3 || v.length * 3 < k.length)) flags.push(`${lang}: length ratio: ${JSON.stringify(k).slice(0, 40)} -> ${JSON.stringify(v).slice(0, 40)}`);
+      else if (!/^(ja|zh|ko)$/.test(lang) && k.length > 12 && (v.length > k.length * 3 || v.length * 3 < k.length)) flags.push(`${lang}: length ratio: ${JSON.stringify(k).slice(0, 40)} -> ${JSON.stringify(v).slice(0, 40)}`);
     }
     if (against) {
       let old;

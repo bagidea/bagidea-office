@@ -26,10 +26,19 @@ const extra = read(path.join(SEED, "_bridge", "th-extra.json"));
 const dropped = read(path.join(SEED, "_bridge", "dropped.json"));
 
 // Inherited translations with stray Thai in them (found by i18n-verify-rekey --flags), corrected as
-// they are carried over. Everything else is carried over untouched.
+// they are carried over (a string = the whole value, a function = an edit of it).
+// Everything else is carried over untouched.
 const FIXES = {
   ar: { "📋 Assign task": "📋 إسناد مهمة" },
   es: { "create project X at &lt;alias&gt;": "Crear proyecto X en &lt;alias&gt;" },
+  ja: {
+    "create project X at &lt;alias&gt;": "&lt;別名&gt; にプロジェクトXを作成",
+    "“<b>Run now</b>” = the team does this workflow now and reports back · “<b>Save as Skill</b>” = save it as a skill you assign to an agent in Settings and reuse anytime (or just tell an agent to “run &lt;workflow name&gt;”).": (v) => v.replace("「รัน &lt;ชื่อ workflow&gt;」", "「&lt;ワークフロー名&gt; を実行」"),
+  },
+  ko: {
+    "“<b>Run now</b>” = have the team follow this workflow right now and report the result · “<b>Create as Skill</b>” = save it as a skill you can tick for an agent in Settings, so you can reuse it any time (or tell an agent to “run <workflow name>”)": (v) => v.replace("워크าก플로", "워크플로"),
+  },
+  pt: { "create project X at &lt;alias&gt;": "Criar projeto X em &lt;apelido&gt;" },
   hi: {
     "create project X at &lt;alias&gt;": "प्रोजेक्ट X को &lt;उपनाम&gt; पर बनाएं",
     "e.g., \"Thai\" / \"English\" / \"User's language\"": "जैसे \"थाई\" / \"English\" / \"उपयोगकर्ता की भाषा के अनुसार\"",
@@ -42,7 +51,7 @@ export function rekey(table, lang) {
   const out = aliasByEnglish(Object.fromEntries(thaiKeys.map((k) => [k, table[k]])), bridge, extra);
   const native = Object.keys(table).filter((k) => !hasThai(k));
   for (const k of native) if (!(k in out)) out[k] = table[k];
-  for (const [k, v] of Object.entries((lang && FIXES[lang]) || {})) if (k in out) out[k] = v;
+  for (const [k, v] of Object.entries((lang && FIXES[lang]) || {})) if (k in out) out[k] = typeof v === "function" ? v(out[k]) : v;
   const sorted = {};
   for (const k of Object.keys(out).sort()) sorted[k] = out[k];
   const lost = thaiKeys.filter((k) => !(k in bridge));

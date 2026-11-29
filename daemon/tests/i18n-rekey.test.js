@@ -8,7 +8,7 @@ const S = require("../i18n-seed");
 
 const SEED = path.join(__dirname, "..", "i18n-seed");
 const read = (f) => JSON.parse(fs.readFileSync(path.join(SEED, f), "utf8"));
-const REKEYED = ["ar", "de", "es", "fr", "hi", "id"];
+const REKEYED = ["ar", "de", "es", "fr", "hi", "id", "ja", "ko", "pt"];
 
 test("rekeyed tables: English keys only, sorted, every key a bridged English string", async () => {
   const { verify } = await import("../../scripts/i18n-verify-rekey.mjs");
