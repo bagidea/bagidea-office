@@ -36,6 +36,10 @@ var meeting_cycle: Array[String] = ["m_s1", "m_s2", "m_s3", "m_s4"]
 var bed_pool: Array[String] = ["bed1", "bed2", "b3", "b4", "b5", "b6", "b7", "b8"]
 var ceo: Sprite3D
 
+# Language the ui("…") strings in this file are written in: no lookup is needed for it.
+# Flips to "en" in the PR that rewrites them (REKEY-PLAN.md PR 14); the daemon's
+# /i18n/all already answers both Thai and English keys.
+const SOURCE_LANG := "th"
 var _i18n := {}            # thai status plate -> translation for the chosen language
 var _lang := "en"
 var _i18n_req: HTTPRequest
@@ -122,7 +126,7 @@ func _read_lang() -> String:
 	return "en"
 
 func _fetch_i18n() -> void:
-	if _lang == "" or _lang == "th":
+	if _lang == "" or _lang == SOURCE_LANG:
 		_i18n = {}
 		return
 	# A Godot HTTPRequest rejects a second request while one is in-flight
@@ -149,7 +153,7 @@ func set_connected(connected: bool) -> void:
 	world.set_totem(connected)
 	# The daemon is definitely up once the socket connects — (re)pull the status
 	# map now in case the _ready fetch raced an still-booting daemon.
-	if connected and _i18n.is_empty() and _lang != "" and _lang != "th":
+	if connected and _i18n.is_empty() and _lang != "" and _lang != SOURCE_LANG:
 		_fetch_i18n()
 
 ## Single place where an agent's state changes — body, plate, everything.
