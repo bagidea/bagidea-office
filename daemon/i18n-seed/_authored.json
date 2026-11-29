@@ -33,9 +33,11 @@
     "Analysis failed — please try again",
     "Assigned ✓",
     "At",
+    "Board is empty — write something for the team or yourself",
     "Break ☕",
     "Browser & web",
     "By default they run on this machine · you can set up a sealed box (Docker) or another machine (SSH)",
+    "CEO — This is you. Give orders here and the Director will receive them.",
     "Can't read the audio device list — try allowing the microphone first",
     "Change it",
     "Chasing a friend 🏃💨",
@@ -409,6 +411,7 @@
     "👥 HIRE A TEAM — ready-made teams (dev shop · research lab · content studio · support · solo)",
     "👻 GHOST ISOLATION — separate workspaces for clones: when work fans out in parallel, each clone gets its own git checkout so they never overwrite each other's files — finished work comes back as a branch to merge instead of being edited into the folder directly (git projects only)",
     "💓 Inspection Round",
+    "💡 Command in chat by mentioning the project name — agents know all projects in this list and will work on them automatically.",
     "💡 Proposal",
     "💬 A keyword in chat",
     "💬 Mentioned",
@@ -499,6 +502,22 @@
     "ko": {
       "level": "unsure",
       "why": "Authored by me; 합쇼체/해요체 mix and honorific level unchecked by a native speaker."
+    },
+    "pt": {
+      "level": "unsure",
+      "why": "Authored by me; Brazilian Portuguese (você) assumed, European variants unchecked by a native speaker."
+    },
+    "ru": {
+      "level": "unsure",
+      "why": "Authored by me; formal вы register, case endings after glued fragments and technical loanwords unchecked by a native speaker."
+    },
+    "vi": {
+      "level": "unsure",
+      "why": "Authored by me; pronoun choice (bạn) and tone marks unchecked by a native speaker; glued fragments likely awkward."
+    },
+    "zh": {
+      "level": "unsure",
+      "why": "Authored by me for Simplified Chinese; term choices (代理 for agent, 大脑 for brain) should match the existing zh table, unchecked by a native speaker."
     }
   }
 }

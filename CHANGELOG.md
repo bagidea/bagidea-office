@@ -19,6 +19,12 @@ in-app 🔄 update banner. Versions follow [semver](https://semver.org).
 - LLM-facing prompts, channel commands (`/status` …) and ambient banter are English; Thai keeps its own
   banter and mood lines.
 
+**Added**
+- **All 13 language tables are complete.** The 469 English strings that some tables lacked (new UI written
+  while the source was being rekeyed, plus older gaps) are translated into the 12 non-English languages,
+  so every table has every key `th.json` has. They were written by an AI, not a native speaker; the
+  per-language confidence is in `daemon/i18n-seed/_authored.json` and `REKEY-UNSURE.md` — corrections welcome.
+
 **Removed**
 - The Thai→English bridge, `en.json`, the Thai detector in the overlay and the `source` option of
   `WinLang` — scaffolding of the migration.

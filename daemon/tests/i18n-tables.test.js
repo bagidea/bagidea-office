@@ -28,7 +28,7 @@ test("merged strings are never served empty", () => {
 });
 
 // REKEY-PLAN.md PR 22-24: every English string Thai has is translated in these languages too.
-const FILLED = ["ar", "de", "es", "fr", "hi", "id", "ja", "ko"];
+const FILLED = ["ar", "de", "es", "fr", "hi", "id", "ja", "ko", "pt", "ru", "vi", "zh"];
 test("filled languages have a translation for every English string that th.json has", () => {
   const th = Object.keys(read("th.json"));
   for (const l of FILLED) {

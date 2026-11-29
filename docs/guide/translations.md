@@ -35,7 +35,8 @@ after the lookup (`tr("Generating… {n}s so far").replace("{n}", n)`).
 1. Write it in English where it is used. Wrap it in the surface's helper if it is built in code.
 2. Add it to `daemon/i18n-seed/th.json` (alphabetical position — `npm run i18n:verify` checks the order).
 3. Add it to the other tables if you can; if you cannot, leave it: the translator fills the gap at
-   runtime, and a later pass can ship it in the tables.
+   runtime, and a later pass can ship it in the tables. (Right now every table has every key
+   `th.json` has — keep it that way, or list the language you skipped in your PR.)
 4. `npm run i18n:verify` (table structure), `npm run i18n:check` (no Thai source crept back in) and
    `node --test daemon/tests/i18n-*.test.js daemon/tests/*-i18n.test.js`.
 

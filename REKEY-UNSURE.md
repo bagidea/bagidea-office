@@ -32,7 +32,7 @@ See REKEY-PLAN.md §7. `en` rows are English I wrote when the source was Thai; o
 
 ## Newly authored translations (PR 22–24)
 
-The 466 English strings that the tables lacked (everything added to the UI while it was being rekeyed, plus a few older gaps) were translated into every language by me, not by a native speaker. None of them is listed one by one; the whole set is unverified, and the levels below say how much to trust each language.
+The 469 English strings that the tables lacked (everything added to the UI while it was being rekeyed, plus a few older gaps) were translated into every language by me, not by a native speaker. None of them is listed one by one; the whole set is unverified, and the levels below say how much to trust each language.
 
 | Lang | Level | Why |
 |---|---|---|
@@ -44,5 +44,9 @@ The 466 English strings that the tables lacked (everything added to the UI while
 | id | unsure | Authored by me; formal Anda register used, loanword choices unchecked by a native speaker. |
 | ja | unsure | Authored by me; polite です/ます register and katakana loanword choices unchecked by a native speaker. |
 | ko | unsure | Authored by me; 합쇼체/해요체 mix and honorific level unchecked by a native speaker. |
+| pt | unsure | Authored by me; Brazilian Portuguese (você) assumed, European variants unchecked by a native speaker. |
+| ru | unsure | Authored by me; formal вы register, case endings after glued fragments and technical loanwords unchecked by a native speaker. |
+| vi | unsure | Authored by me; pronoun choice (bạn) and tone marks unchecked by a native speaker; glued fragments likely awkward. |
+| zh | unsure | Authored by me for Simplified Chinese; term choices (代理 for agent, 大脑 for brain) should match the existing zh table, unchecked by a native speaker. |
 
 Fragments (a string that is only the start or the end of a sentence, such as `tasks (✓`, `d ago`, `and do it`) are the most likely to read badly: the surface glues them to other text, and word order differs by language.
