@@ -32,7 +32,7 @@ See REKEY-PLAN.md §7. `en` rows are English I wrote when the source was Thai; o
 
 ## Newly authored translations (PR 22–24)
 
-The 454 English strings that the tables lacked (everything added to the UI while it was being rekeyed, plus a few older gaps) were translated into every language by me, not by a native speaker. None of them is listed one by one; the whole set is unverified, and the levels below say how much to trust each language.
+The 466 English strings that the tables lacked (everything added to the UI while it was being rekeyed, plus a few older gaps) were translated into every language by me, not by a native speaker. None of them is listed one by one; the whole set is unverified, and the levels below say how much to trust each language.
 
 | Lang | Level | Why |
 |---|---|---|
@@ -40,5 +40,9 @@ The 454 English strings that the tables lacked (everything added to the UI while
 | de | unsure | Authored by me; du-form and compound words unchecked by a native speaker. |
 | es | unsure | Authored by me; tuteo (informal tú) used throughout, regional wording unchecked. |
 | fr | unsure | Authored by me; vouvoiement used throughout, wording unchecked by a native speaker. |
+| hi | unsure | Authored by me, not a native speaker: register (आप), Devanagari technical terms vs English loanwords, and glued fragments are unchecked. |
+| id | unsure | Authored by me; formal Anda register used, loanword choices unchecked by a native speaker. |
+| ja | unsure | Authored by me; polite です/ます register and katakana loanword choices unchecked by a native speaker. |
+| ko | unsure | Authored by me; 합쇼체/해요체 mix and honorific level unchecked by a native speaker. |
 
 Fragments (a string that is only the start or the end of a sentence, such as `tasks (✓`, `d ago`, `and do it`) are the most likely to read badly: the surface glues them to other text, and word order differs by language.

@@ -20,6 +20,7 @@
     "A note on the canvas (not run)",
     "A project with this name already exists — do not register it twice",
     "A referenced script resolves outside the project",
+    "A tool that helps agents think step by step through hard problems",
     "Actual from Claude API",
     "Agent stuck, awaiting a reply",
     "Agents can call Codex on their own for well-defined sub-tasks in a project · the Director uses the line",
@@ -60,9 +61,11 @@
     "Delete this trigger?",
     "Describe what you want (English tends to work better)",
     "Details…",
+    "Display",
     "Draft failed — try again",
     "Drag cards between columns · click a card to edit · assigned tasks, scheduled jobs, meeting action items and running workflows show up as cards by themselves · agents move their own cards while they work",
     "Due date",
+    "Edit Monanisa",
     "Enable quiet hours",
     "End the meeting",
     "End the meeting?",
@@ -79,6 +82,7 @@
     "Failed to load",
     "Failed to load rules",
     "File larger than 80MB",
+    "Force close (terminate this window)",
     "Found a way ✨",
     "From text, or pick a picture below to use as the first frame · takes several minutes",
     "GEMINI_API_KEY (⚙ CONNECT) is required for realtime",
@@ -169,6 +173,7 @@
     "Plugin updated",
     "Pop-up",
     "Press again / release to send",
+    "Press “Analyze” and the Director reads the workflow (branches & merges) and tells you which skills/tools/permissions it needs and who to assign.",
     "Project hook",
     "Project proposal",
     "Proposed by",
@@ -180,6 +185,7 @@
     "Remind 1 day before",
     "Resume meeting",
     "Right Ctrl (Recommended)",
+    "Run failed — try again",
     "Save the workflow first",
     "Saved",
     "Say what you want first",
@@ -209,6 +215,7 @@
     "The office's media room — make a picture, change one, then make it move. Everything lands in the workspace uploads folder, ready to use in chat or in a project.",
     "The result · file:C:/path/out.md writes a file · channel: sends to your phone",
     "This agent has no voice set yet",
+    "This catalog is curated one by one (PRs are reviewed first) · Want to install one that isn't listed? Paste a GitHub link in the office's 🧩 Plugins page",
     "This is YOU in the office — no prompt/skills because you give the orders, you're not an AI 😄\n         Pick any look and name you like",
     "This machine",
     "This machine — as it has always been",
@@ -241,6 +248,7 @@
     "Update plugin",
     "Use a local model (--oss)",
     "Verify token (choose your own and match it in Meta)",
+    "Visiting CEO 👑",
     "Wait for these first",
     "Want to share your plugin so others can install it? 3 steps — (1) publish it as a public GitHub repo (2) add one entry to <code>web/plugins.json</code> and open a PR (3) the team reviews & merges, and it's in the hub · <a id='lnkSubmit' href='#'>📖 read the full submit guide</a>.",
     "Watch the team work (separate window · no interruptions)",
@@ -274,6 +282,7 @@
     "done",
     "done today",
     "e.g. \"Library\" → /Users/me/Library — then just say \"create a new project at Library\"",
+    "e.g. always check data against the real source before answering&#10;never guess numbers",
     "e.g. summarize AI news every morning and send to Telegram",
     "enable / pause",
     "estimated TTS/image/translation",
@@ -292,6 +301,7 @@
     "for this agent permanently — won't ask again",
     "forever",
     "full path e.g., D:\\Works\\my-app",
+    "full path e.g., D:\\\\Works\\\\my-app",
     "full path, e.g. /Users/me/my-app",
     "h ago",
     "has its own hook — awaiting approval",
@@ -349,6 +359,7 @@
     "— never run yet —",
     "— no triggers yet —",
     "— save the workflow; its run history appears here —",
+    "“<b>Run now</b>” = the team does this workflow now and reports back · “<b>Save as Skill</b>” = save it as a skill you assign to an agent in Settings and reuse anytime (or just tell an agent to “run &lt;workflow name&gt;”).",
     "“WorkerW teardown kills the embedded world” won't show up, because not a single word matches",
     "ℹ️ System",
     "ℹ️ The bar shows context vs the model's full window. As a thread grows, the office summarizes older history at ~200k tokens and keeps going — agents stay fast, cheap and focused (a packed window = pricier every turn + lower accuracy). It doesn't limit ability: code files stay on disk, the agent can always re-read them, and the cap is adjustable.",
@@ -368,6 +379,7 @@
     "⏹ Tried to resume several times but the limit is still hit — pausing this task for now (you can give it again any time)",
     "▶ Resuming the task",
     "▶ The quota has probably come back — resuming the pending task",
+    "⚙ Action",
     "⚠ Can't connect — check the URL, the model name, and whether it's running",
     "⚠ Configured but can't connect yet",
     "⚠ Couldn't send:",
@@ -471,6 +483,22 @@
     "fr": {
       "level": "unsure",
       "why": "Authored by me; vouvoiement used throughout, wording unchecked by a native speaker."
+    },
+    "hi": {
+      "level": "unsure",
+      "why": "Authored by me, not a native speaker: register (आप), Devanagari technical terms vs English loanwords, and glued fragments are unchecked."
+    },
+    "id": {
+      "level": "unsure",
+      "why": "Authored by me; formal Anda register used, loanword choices unchecked by a native speaker."
+    },
+    "ja": {
+      "level": "unsure",
+      "why": "Authored by me; polite です/ます register and katakana loanword choices unchecked by a native speaker."
+    },
+    "ko": {
+      "level": "unsure",
+      "why": "Authored by me; 합쇼체/해요체 mix and honorific level unchecked by a native speaker."
     }
   }
 }
