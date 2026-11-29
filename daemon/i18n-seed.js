@@ -23,12 +23,15 @@ const isTable = (name) => /^[a-z]{2}\.json$/.test(name);
 
 // English-keyed copy of a Thai-keyed table, via the Thai -> English bridge.
 // If two Thai keys share one English string (merges.json) the first in sort order wins.
-function aliasByEnglish(table, bridge) {
+function aliasByEnglish(table, bridge, extra) {
   const out = {};
   for (const th of Object.keys(table).sort()) {
     const en = bridge[th];
     if (en && !(en in out) && table[th] !== undefined) out[en] = table[th];
   }
+  // alternates: another English string for a Thai string the bridge already maps once
+  for (const [en, th] of Object.entries(extra || {}))
+    if (!(en in out) && table[th] !== undefined) out[en] = table[th];
   return out;
 }
 
@@ -38,13 +41,14 @@ function aliasByEnglish(table, bridge) {
 //   any other language -> its Thai-keyed table plus English-keyed aliases
 function buildSeeds(seedDir) {
   const bridge = readJson(path.join(seedDir, "_bridge", "th-en.json")) || {};
+  const extra = readJson(path.join(seedDir, "_bridge", "th-extra.json")) || {};
   const seeds = {};
   for (const f of fs.readdirSync(seedDir).filter(isTable)) {
     const lang = f.slice(0, -5);
     const table = readJson(path.join(seedDir, f)) || {};
     if (lang === "en") seeds.en = { ...table, ...bridge };
     else if (lang === "th") seeds.th = table;
-    else seeds[lang] = { ...aliasByEnglish(table, bridge), ...table };
+    else seeds[lang] = { ...aliasByEnglish(table, bridge, extra), ...table };
   }
   if (!seeds.en && Object.keys(bridge).length) seeds.en = { ...bridge };
   return seeds;

@@ -35,6 +35,14 @@ export function generate() {
       ? PREFER[en]
       : cands.sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
   }
+  // Alternates: one Thai string that reads as two different English strings in two places
+  // (e.g. "ทุกวัน" is "daily at" in the workflow builder and "Daily" in a dropdown).
+  const extraFile = path.join(SEED, "_bridge", "th-extra.json");
+  const extra = fs.existsSync(extraFile) ? JSON.parse(fs.readFileSync(extraFile, "utf8")) : {};
+  for (const [en, th] of Object.entries(extra)) {
+    if (en in out && out[en] !== th) throw new Error("th-extra clashes with the bridge: " + en);
+    out[en] = th;
+  }
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
 }
 

@@ -1135,175 +1135,134 @@
   ];
   // DICT["thai"] = { en, zh, ja }
   const DICT = {
-    "ยกเลิก": { en: "Cancel", zh: "取消", ja: "キャンセル" },
-    // ↻ live model lists (CONNECT tab) — the rest of the languages are filled at runtime
-    "↻ อัปเดตรายชื่อโมเดล": { en: "↻ Refresh model list", zh: "↻ 刷新模型列表", ja: "↻ モデル一覧を更新" },
-    "อัปเดตล่าสุด": { en: "updated", zh: "更新于", ja: "更新" },
-    "เมื่อครู่": { en: "just now", zh: "刚刚", ja: "たった今" },
-    "นาทีที่แล้ว": { en: "min ago", zh: "分钟前", ja: "分前" },
-    "ชม.ที่แล้ว": { en: "h ago", zh: "小时前", ja: "時間前" },
-    "วันที่แล้ว": { en: "d ago", zh: "天前", ja: "日前" },
-    "ยังไม่เคยดึง — กดเพื่อดึงรายชื่อโมเดลล่าสุดจากผู้ให้บริการ": { en: "Never pulled — click to fetch each provider's latest model list.", zh: "尚未获取 — 点击以拉取各服务商的最新模型列表。", ja: "未取得 — クリックして各プロバイダーの最新モデル一覧を取得します。" },
-    // destructive-delete confirmations + proposal bulk-clear
-    "ลบ": { en: "Delete", zh: "删除", ja: "削除" },
-    "ลบ role": { en: "Delete role", zh: "删除角色", ja: "ロールを削除" },
-    "ลบ skill": { en: "Delete skill", zh: "删除技能", ja: "スキルを削除" },
-    "ลบ agent": { en: "Delete agent", zh: "删除代理", ja: "エージェントを削除" },
-    "role นี้จะถูกลบออกจากรายการ — agents ที่ตั้ง role นี้ไว้จะยังอยู่ แต่ role จะหายไป": { en: "This role is removed from the list — agents already set to it stay, but the role itself is gone.", zh: "该角色将从列表中移除 — 已设为此角色的代理保留，但角色本身消失。", ja: "このロールはリストから削除されます — 設定済みのエージェントは残りますが、ロール自体は消えます。" },
-    "ลบ skill นี้ถาวร — agents ที่ใช้อยู่จะไม่มีทักษะนี้อีก": { en: "Permanently delete this skill — agents using it lose the ability.", zh: "永久删除此技能 — 使用它的代理将失去该能力。", ja: "このスキルを完全に削除します — 使用中のエージェントはこの能力を失います。" },
-    "ลบพนักงานคนนี้ถาวร พร้อมความทรงจำและงานที่ผูกไว้ — กู้คืนไม่ได้": { en: "Permanently delete this staff member, along with their memory and assigned work — this cannot be undone.", zh: "永久删除此员工，连同其记忆和分配的工作 — 此操作无法撤销。", ja: "このスタッフを記憶と割り当てられた作業ごと完全に削除します — 取り消せません。" },
-    "🧹 ล้างที่เลือก": { en: "🧹 Clear selected", zh: "🧹 清除所选", ja: "🧹 選択を消去" },
-    "🧹 ล้างทั้งหมด": { en: "🧹 Clear all", zh: "🧹 全部清除", ja: "🧹 すべて消去" },
-    "🧹 ล้างข้อเสนอที่เลือกแล้ว": { en: "🧹 Cleared the selected proposals", zh: "🧹 已清除所选提案", ja: "🧹 選択した提案を消去しました" },
-    "🧹 ล้างข้อเสนอทั้งหมดแล้ว": { en: "🧹 Cleared all proposals", zh: "🧹 已清除全部提案", ja: "🧹 すべての提案を消去しました" },
-    "ล้างข้อเสนอที่เลือกทิ้ง? ข้อเสนอจะหายไปจากรายการ (ไม่ส่งข้อความถึงทีม)": { en: "Clear the selected proposals? They’ll vanish from the list (no message is sent to the team).", zh: "清除所选提案？它们将从列表中消失（不会通知团队）。", ja: "選択した提案を消去しますか？リストから消えます（チームには通知されません）。" },
-    "ล้างข้อเสนอทั้งหมดทิ้ง? ทุกข้อเสนอจะหายไปจากรายการ (ไม่ส่งข้อความถึงทีม)": { en: "Clear ALL proposals? Every proposal vanishes from the list (no message is sent to the team).", zh: "清除全部提案？所有提案将从列表中消失（不会通知团队）。", ja: "すべての提案を消去しますか？全提案がリストから消えます（チームには通知されません）。" },
-    "เลือกแล้ว": { en: "selected", zh: "已选", ja: "選択済み" },
-    "จอแสดงผล": { en: "Display", zh: "显示器", ja: "ディスプレイ" },
-    "จอหลัก (Primary)": { en: "Main display (Primary)", zh: "主显示器", ja: "メインディスプレイ" },
-    "จอที่ ": { en: "Display ", zh: "显示器 ", ja: "ディスプレイ " },
-    "🖥 เปลี่ยนจอแล้ว — กำลังรีสตาร์ทออฟฟิศ…": { en: "🖥 Display changed — restarting the office…", zh: "🖥 已切换显示器 — 正在重启办公室…", ja: "🖥 ディスプレイを変更 — オフィスを再起動中…" },
-    "✓ เลือกโฟลเดอร์นี้": { en: "✓ Choose this folder", zh: "✓ 选择此文件夹", ja: "✓ このフォルダを選択" },
-    "เพิ่มเติม": { en: "More", zh: "更多", ja: "その他" },
-    "🧩 Plugins": { en: "🧩 Plugins", zh: "🧩 插件", ja: "🧩 プラグイン" },
-    "Plugins": { en: "Plugins", zh: "插件", ja: "プラグイン" },
-    "จัดออฟฟิศ": { en: "Edit office", zh: "布置办公室", ja: "オフィス編集" },
-    "ประชุม agents": { en: "Agent meeting", zh: "代理会议", ja: "エージェント会議" },
-    "แผนที่": { en: "Map", zh: "地图", ja: "マップ" },
-    "บรรยากาศ": { en: "Atmosphere", zh: "氛围", ja: "雰囲気" },
-    "ภาษา": { en: "Language", zh: "语言", ja: "言語" },
-    // daylight
-    "🔄 AUTO — ตามเวลาเครื่อง": { en: "🔄 AUTO — follow clock", zh: "🔄 自动 — 跟随时钟", ja: "🔄 自動 — 時計に従う" },
-    "🌅 เช้าตรู่": { en: "🌅 Dawn", zh: "🌅 黎明", ja: "🌅 早朝" },
-    "☀️ กลางวัน": { en: "☀️ Daytime", zh: "☀️ 白天", ja: "☀️ 昼" },
-    "🌇 เย็น": { en: "🌇 Evening", zh: "🌇 傍晚", ja: "🌇 夕方" },
-    "🌙 กลางคืน": { en: "🌙 Night", zh: "🌙 夜", ja: "🌙 夜" },
-    // footer / feed
-    "📡 OFFICE FEED": { en: "📡 OFFICE FEED", zh: "📡 办公室动态", ja: "📡 オフィスフィード" },
-    "🧹 ล้าง": { en: "🧹 Clear", zh: "🧹 清除", ja: "🧹 クリア" },
-    "— เงียบสงบ… รอความเคลื่อนไหวในออฟฟิศ —": { en: "— quiet… waiting for office activity —", zh: "— 安静… 等待办公室动态 —", ja: "— 静か… オフィスの動きを待っています —" },
-    "กำลังฟัง…": { en: "Listening…", zh: "聆听中…", ja: "聞いています…" },
-    // pin (plugins / projects / proposals)
-    "ปักหมุด": { en: "Pin", zh: "置顶", ja: "ピン留め" },
-    "เลิกปักหมุด": { en: "Unpin", zh: "取消置顶", ja: "ピン留め解除" },
-    "📌 ปักหมุด": { en: "📌 Pinned", zh: "📌 已置顶", ja: "📌 ピン留め" },
-    // plugins panel
-    "ถอนการติดตั้ง plugin นี้?": { en: "Uninstall this plugin?", zh: "卸载此插件？", ja: "このプラグインをアンインストールしますか？" },
-    "ถอนการติดตั้ง": { en: "Uninstall", zh: "卸载", ja: "アンインストール" },
-    "🗑 ถอน plugin แล้ว": { en: "🗑 Plugin removed", zh: "🗑 插件已移除", ja: "🗑 プラグインを削除しました" },
-    "✗ ถอนไม่สำเร็จ": { en: "✗ Couldn't remove", zh: "✗ 移除失败", ja: "✗ 削除できませんでした" },
-    "ติดตั้งทับตัวเดิม หรือ ติดตั้งเป็นตัวใหม่?": { en: "Overwrite the existing one, or install as a new copy?", zh: "覆盖现有插件，还是作为新副本安装？", ja: "既存を上書きしますか、新しいコピーとして入れますか？" },
-    "ทับตัวเดิม": { en: "Overwrite", zh: "覆盖", ja: "上書き" },
-    "ติดตั้งเป็นตัวใหม่": { en: "Install as new", zh: "作为新副本安装", ja: "新規として入れる" },
-    "ส่วนขยายของออฟฟิศ — คลิกเพื่อเปิดแผง · agents สั่งงาน plugin เหล่านี้ได้": { en: "Office extensions — click to open a panel · agents can drive these plugins", zh: "办公室扩展 — 点击打开面板 · 代理可控制这些插件", ja: "オフィス拡張 — クリックでパネルを開く · エージェントが操作可能" },
-    "ยังไม่มี plugin": { en: "No plugins yet", zh: "暂无插件", ja: "プラグインはまだありません" },
-    "🧩 เรียกดู Plugins Hub (ชุมชน) — กดติดตั้งทีเดียว": { en: "🧩 Browse the Plugins Hub (community) — one-click install", zh: "🧩 浏览插件中心（社区）— 一键安装", ja: "🧩 プラグインハブを見る（コミュニティ）— ワンクリックでインストール" },
-    "โหลด plugins ใหม่": { en: "Reload plugins", zh: "重新加载插件", ja: "プラグインを再読み込み" },
-    "เปิดแผง": { en: "Open panel", zh: "打开面板", ja: "パネルを開く" },
-    "คำสั่ง": { en: "commands", zh: "命令", ja: "コマンド" },
-    "กลับ": { en: "Back", zh: "返回", ja: "戻る" },
-    // editor
-    "🎨 จัดออฟฟิศ (Editor)": { en: "🎨 Office Editor", zh: "🎨 办公室编辑器", ja: "🎨 オフィスエディタ" },
-    "คลิกบนผังเพื่อวาง · ลากเพื่อย้าย · ดับเบิลคลิกเพื่อลบ": { en: "Click to place · drag to move · double-click to remove", zh: "点击放置 · 拖动移动 · 双击删除", ja: "クリックで配置 · ドラッグで移動 · ダブルクリックで削除" },
-    "ล้างทั้งหมด": { en: "Clear all", zh: "全部清除", ja: "すべて消去" },
-    "บันทึกผัง": { en: "Save layout", zh: "保存布局", ja: "レイアウト保存" },
-    // 🤖 AUTO (keep-going) mode
-    "🤖 ทำต่อเอง (AUTO): น้องๆ ตัดสินใจแทนคุณแล้วทำต่อจนจบ ไม่หยุดถามความเห็นกลางทาง — จะหยุดก็ต่อเมื่อติดจริง (ไม่มีสิทธิ์/key) หรือถึงขั้นที่ย้อนกลับไม่ได้ (push, deploy, ลบของ, จ่ายเงิน)": {
-      en: "🤖 Keep going (AUTO): the team decides for you and works through to the finish instead of stopping mid-job to ask — it only stops when genuinely blocked (missing access/key) or at something irreversible (push, deploy, deleting, spending)",
-      zh: "🤖 自动推进（AUTO）：团队替你做决定并一口气做到完成，不会中途停下来问你 — 只有真正受阻（缺少权限/密钥）或遇到不可逆的操作（推送、部署、删除、花钱）时才会停",
-      ja: "🤖 自走モード（AUTO）: 途中で意見を聞くために止まらず、チームが自分で判断して最後までやり切ります — 本当に詰まったとき（権限/キーがない）や取り返しのつかない操作（push・deploy・削除・支払い）でのみ停止します" },
-    "ทำต่อเองได้สูงสุด %n รอบต่องาน แล้วหยุดรอคุณ · เปิดคู่กับ 🔓 ข้างล่างเพื่อไม่ให้ค้างรอกด Allow": {
-      en: "Up to %n self-driven rounds per job, then it waits for you · pair with 🔓 below so it never sits waiting on Allow",
-      zh: "每项工作最多自动推进 %n 轮，之后会等你 · 与下方 🔓 搭配使用，才不会卡在等待 Allow",
-      ja: "1件につき最大 %n ラウンドまで自走し、その後はあなたを待ちます · 下の 🔓 と併用すると Allow 待ちで止まりません" },
-    "🤖 เปิดโหมดทำต่อเอง — น้องๆ จะไม่หยุดถามแล้ว": {
-      en: "🤖 Keep-going mode ON — the team won't stop to ask",
-      zh: "🤖 已开启自动推进 — 团队不会再停下来问你",
-      ja: "🤖 自走モード ON — もう質問で止まりません" },
-    "🤖 ปิดโหมดทำต่อเอง — กลับมาถามก่อนตัดสินใจใหญ่ๆ": {
-      en: "🤖 Keep-going mode OFF — they'll check with you before big calls",
-      zh: "🤖 已关闭自动推进 — 重大决定前会先问你",
-      ja: "🤖 自走モード OFF — 大きな判断の前に確認します" },
-    // 🛡 project trust (a project's own .claude hooks)
-    "โปรเจคนี้มี hook ของตัวเอง จะรันคำสั่งข้างล่างนี้เองทุกครั้งที่เปิดงาน (ไม่ผ่านการ์ดขออนุญาต)": {
-      en: "This project ships its own hooks — it runs the commands below by itself every time work opens here (no permission card)",
-      zh: "该项目自带 hook — 每次在这里开始工作时都会自行运行下列命令（不经过授权卡片）",
-      ja: "このプロジェクトは独自のフックを持っています — ここで作業を開くたび、下のコマンドを自動実行します（許可カードを通りません）" },
-    "hook ของโปรเจคนี้ถูกแก้ไขหลังจากที่คุณอนุมัติไปแล้ว — ตรวจอีกครั้ง": {
-      en: "This project's hooks changed after you approved them — check again",
-      zh: "该项目的 hook 在你批准之后发生了变化 — 请再次确认",
-      ja: "承認後にこのプロジェクトのフックが変更されました — もう一度確認してください" },
-    "สคริปต์ที่เรียกชี้ออกไปนอกโปรเจค": {
-      en: "A referenced script resolves outside the project",
-      zh: "被调用的脚本指向项目之外",
-      ja: "参照スクリプトがプロジェクト外を指しています" },
-    "เชื่อถือโปรเจคนี้": { en: "Trust this project", zh: "信任此项目", ja: "このプロジェクトを信頼" },
-    "ไม่อนุมัติ": { en: "Don't allow", zh: "不允许", ja: "許可しない" },
-    "โปรเจค": { en: "Project", zh: "项目", ja: "プロジェクト" },
-    "อนุมัติ hook แล้ว": { en: "hooks approved", zh: "已批准 hook", ja: "フックを承認しました" },
-    "ไม่อนุมัติ hook": { en: "hooks not allowed", zh: "未批准 hook", ja: "フックを許可しませんでした" },
-    "🛡 การ์ดนี้หมดอายุไปแล้ว (คำขอถูกปิดไปก่อนหน้า)": {
-      en: "🛡 This card has expired (the request was already closed)",
-      zh: "🛡 此卡片已失效（请求先前已关闭）",
-      ja: "🛡 このカードは期限切れです（リクエストは既に閉じられました）" },
-    // settings tabs
-    "AGENTS": { en: "AGENTS", zh: "代理", ja: "エージェント" },
-    "ROLES": { en: "ROLES", zh: "角色", ja: "役職" },
-    "SKILLS": { en: "SKILLS", zh: "技能", ja: "スキル" },
-    "TOOLS": { en: "TOOLS", zh: "工具", ja: "ツール" },
-    "THREADS": { en: "THREADS", zh: "会话", ja: "スレッド" },
-    // ops tabs
-    "📁 PROJECTS": { en: "📁 PROJECTS", zh: "📁 项目", ja: "📁 プロジェクト" },
-    "📋 TASKS": { en: "📋 TASKS", zh: "📋 任务", ja: "📋 タスク" },
-    "🔁 JOBS": { en: "🔁 JOBS", zh: "🔁 定时任务", ja: "🔁 ジョブ" },
-    "📅 CALENDAR": { en: "📅 CALENDAR", zh: "📅 日历", ja: "📅 カレンダー" },
-    "📝 NOTES": { en: "📝 NOTES", zh: "📝 笔记", ja: "📝 ノート" },
-    "🏢 ORG": { en: "🏢 ORG", zh: "🏢 组织", ja: "🏢 組織" },
-    "📊 STATS": { en: "📊 STATS", zh: "📊 统计", ja: "📊 統計" },
-    // common buttons
-    "💾 Save": { en: "💾 Save", zh: "💾 保存", ja: "💾 保存" },
-    "Cancel": { en: "Cancel", zh: "取消", ja: "キャンセル" },
-    "+ Hire a new agent": { en: "+ Hire a new agent", zh: "+ 雇佣新代理", ja: "+ 新しいエージェントを雇う" },
-    // persistent chrome
-    "ล่าสุด (ต่อเนื่องอัตโนมัติ)": { en: "Latest (auto-continued)", zh: "最新（自动延续）", ja: "最新（自動継続）" },
-    "▼ ดูทั้งหมด": { en: "▼ See all", zh: "▼ 查看全部", ja: "▼ すべて表示" },
-    "▲ พับ": { en: "▲ Collapse", zh: "▲ 收起", ja: "▲ 折りたたむ" },
-    "ส่งแล้ว ✓": { en: "Sent ✓", zh: "已发送 ✓", ja: "送信済み ✓" },
-    "ทดสอบ": { en: "Test", zh: "测试", ja: "テスト" },
-    "เปลี่ยน": { en: "Change", zh: "更改", ja: "変更" },
-    // editor palette
-    "🪑 โต๊ะทำงาน": { en: "🪑 Desk", zh: "🪑 办公桌", ja: "🪑 デスク" },
-    "🍽 โต๊ะกลม": { en: "🍽 Round table", zh: "🍽 圆桌", ja: "🍽 丸テーブル" },
-    "💺 เก้าอี้": { en: "💺 Chair", zh: "💺 椅子", ja: "💺 椅子" },
-    "📚 ชั้นวาง": { en: "📚 Shelf", zh: "📚 书架", ja: "📚 棚" },
-    "🪴 ต้นไม้": { en: "🪴 Plant", zh: "🪴 植物", ja: "🪴 植物" },
-    "💡 โคมไฟ": { en: "💡 Lamp", zh: "💡 灯", ja: "💡 ランプ" },
-    "🟫 พรม": { en: "🟫 Rug", zh: "🟫 地毯", ja: "🟫 ラグ" },
-    "🧱 ฉากกั้น": { en: "🧱 Partition", zh: "🧱 隔断", ja: "🧱 仕切り" },
-    "🧱 กำแพง": { en: "🧱 Wall", zh: "🧱 墙", ja: "🧱 壁" },
-    "🖼 รูป (import)": { en: "🖼 Image (import)", zh: "🖼 图片（导入）", ja: "🖼 画像（インポート）" },
-    "📦 โมเดล (import)": { en: "📦 Model (import)", zh: "📦 模型（导入）", ja: "📦 モデル（インポート）" },
-    // voice picker
-    "🔇 ไม่มีเสียง": { en: "🔇 No voice", zh: "🔇 无声音", ja: "🔇 ボイスなし" },
-    "เสียงผู้หญิง": { en: "Female voices", zh: "女声", ja: "女性ボイス" },
-    "เสียงผู้ชาย": { en: "Male voices", zh: "男声", ja: "男性ボイス" },
-    "อื่นๆ": { en: "Other", zh: "其他", ja: "その他" },
-    "กำลัง": { en: "", zh: "正在", ja: "" },
-    "กำลังใช้": { en: "Using", zh: "正在使用", ja: "使用" },
-    "กำลังใช้ปลั๊กอิน": { en: "Using plugin", zh: "正在使用插件", ja: "プラグイン使用" },
-    "กำลังคิดและวางแผน…": { en: "Thinking & planning…", zh: "正在思考与规划…", ja: "考えて計画中…" },
-    "กำลังรับคำสั่ง…": { en: "Receiving order…", zh: "正在接收指令…", ja: "指示を受け取り中…" },
-    "กำลังเดินมารับคำสั่ง…": { en: "Walking over to receive orders…", zh: "正在走来听候指示…", ja: "指示を受けに来ています…" },
-    "เดินมาส่งสรุปงานแล้ว ↑": { en: "Here with the work summary ↑", zh: "已前来提交工作总结 ↑", ja: "作業サマリーを持って来ました ↑" },
-    "ส่งสรุปงานให้ CEO": { en: "Sends work summary to CEO", zh: "向 CEO 提交工作总结", ja: "CEO に作業サマリーを送信" },
-    "CEO เรียก": { en: "CEO summoned", zh: "CEO 召唤", ja: "CEO が呼び出し" },
-    "เข้ารับคำสั่ง": { en: "to receive orders", zh: "接取指令", ja: "指示を受け取る" },
-    "มอบหมายงานให้": { en: "assigned work to", zh: "分配任务给", ja: "に仕事を割り当て" },
-    "เตือนนัด:": { en: "Reminder:", zh: "日程提醒：", ja: "リマインダー：" },
-    "กำลังทำ %n งาน": { en: "Working on %n tasks", zh: "正在进行 %n 项任务", ja: "%n 件の作業中" },
-    "กำลังทำงาน…": { en: "Working…", zh: "正在运行…", ja: "作業中…" },
-    "ทำงานอยู่…": { en: "Working…", zh: "运行中…", ja: "稼働中…" },
-    "ขอใช้": { en: "Requesting", zh: "请求使用", ja: "リクエスト" },
+    "Cancel": { zh: "取消", ja: "キャンセル" },
+    "↻ Refresh model list": { zh: "↻ 刷新模型列表", ja: "↻ モデル一覧を更新" },
+    "updated": { zh: "更新于", ja: "更新" },
+    "just now": { zh: "刚刚", ja: "たった今" },
+    "min ago": { zh: "分钟前", ja: "分前" },
+    "h ago": { zh: "小时前", ja: "時間前" },
+    "d ago": { zh: "天前", ja: "日前" },
+    "Never pulled — click to fetch each provider's latest model list.": { zh: "尚未获取 — 点击以拉取各服务商的最新模型列表。", ja: "未取得 — クリックして各プロバイダーの最新モデル一覧を取得します。" },
+    "Delete": { zh: "删除", ja: "削除" },
+    "Delete role": { zh: "删除角色", ja: "ロールを削除" },
+    "Delete skill": { zh: "删除技能", ja: "スキルを削除" },
+    "Delete agent": { zh: "删除代理", ja: "エージェントを削除" },
+    "This role is removed from the list — agents already set to it stay, but the role itself is gone.": { zh: "该角色将从列表中移除 — 已设为此角色的代理保留，但角色本身消失。", ja: "このロールはリストから削除されます — 設定済みのエージェントは残りますが、ロール自体は消えます。" },
+    "Permanently delete this skill — agents using it lose the ability.": { zh: "永久删除此技能 — 使用它的代理将失去该能力。", ja: "このスキルを完全に削除します — 使用中のエージェントはこの能力を失います。" },
+    "Permanently delete this staff member, along with their memory and assigned work — this cannot be undone.": { zh: "永久删除此员工，连同其记忆和分配的工作 — 此操作无法撤销。", ja: "このスタッフを記憶と割り当てられた作業ごと完全に削除します — 取り消せません。" },
+    "🧹 Clear selected": { zh: "🧹 清除所选", ja: "🧹 選択を消去" },
+    "🧹 Clear all": { zh: "🧹 全部清除", ja: "🧹 すべて消去" },
+    "🧹 Cleared the selected proposals": { zh: "🧹 已清除所选提案", ja: "🧹 選択した提案を消去しました" },
+    "🧹 Cleared all proposals": { zh: "🧹 已清除全部提案", ja: "🧹 すべての提案を消去しました" },
+    "Clear the selected proposals? They’ll vanish from the list (no message is sent to the team).": { zh: "清除所选提案？它们将从列表中消失（不会通知团队）。", ja: "選択した提案を消去しますか？リストから消えます（チームには通知されません）。" },
+    "Clear ALL proposals? Every proposal vanishes from the list (no message is sent to the team).": { zh: "清除全部提案？所有提案将从列表中消失（不会通知团队）。", ja: "すべての提案を消去しますか？全提案がリストから消えます（チームには通知されません）。" },
+    "selected": { zh: "已选", ja: "選択済み" },
+    "Display": { zh: "显示器", ja: "ディスプレイ" },
+    "Main display (Primary)": { zh: "主显示器", ja: "メインディスプレイ" },
+    "Display ": { zh: "显示器 ", ja: "ディスプレイ " },
+    "🖥 Display changed — restarting the office…": { zh: "🖥 已切换显示器 — 正在重启办公室…", ja: "🖥 ディスプレイを変更 — オフィスを再起動中…" },
+    "✓ Choose this folder": { zh: "✓ 选择此文件夹", ja: "✓ このフォルダを選択" },
+    "More": { zh: "更多", ja: "その他" },
+    "🧩 Plugins": { zh: "🧩 插件", ja: "🧩 プラグイン" },
+    "Plugins": { zh: "插件", ja: "プラグイン" },
+    "Edit office": { zh: "布置办公室", ja: "オフィス編集" },
+    "Agent meeting": { zh: "代理会议", ja: "エージェント会議" },
+    "Map": { zh: "地图", ja: "マップ" },
+    "Atmosphere": { zh: "氛围", ja: "雰囲気" },
+    "Language": { zh: "语言", ja: "言語" },
+    "🔄 AUTO — follow clock": { zh: "🔄 自动 — 跟随时钟", ja: "🔄 自動 — 時計に従う" },
+    "🌅 Dawn": { zh: "🌅 黎明", ja: "🌅 早朝" },
+    "☀️ Daytime": { zh: "☀️ 白天", ja: "☀️ 昼" },
+    "🌇 Evening": { zh: "🌇 傍晚", ja: "🌇 夕方" },
+    "🌙 Night": { zh: "🌙 夜", ja: "🌙 夜" },
+    "📡 OFFICE FEED": { zh: "📡 办公室动态", ja: "📡 オフィスフィード" },
+    "🧹 Clear": { zh: "🧹 清除", ja: "🧹 クリア" },
+    "— quiet… waiting for office activity —": { zh: "— 安静… 等待办公室动态 —", ja: "— 静か… オフィスの動きを待っています —" },
+    "Listening…": { zh: "聆听中…", ja: "聞いています…" },
+    "Pin": { zh: "置顶", ja: "ピン留め" },
+    "Unpin": { zh: "取消置顶", ja: "ピン留め解除" },
+    "📌 Pinned": { zh: "📌 已置顶", ja: "📌 ピン留め" },
+    "Uninstall this plugin?": { zh: "卸载此插件？", ja: "このプラグインをアンインストールしますか？" },
+    "Uninstall": { zh: "卸载", ja: "アンインストール" },
+    "🗑 Plugin removed": { zh: "🗑 插件已移除", ja: "🗑 プラグインを削除しました" },
+    "✗ Couldn't remove": { zh: "✗ 移除失败", ja: "✗ 削除できませんでした" },
+    "Overwrite the existing one, or install as a new copy?": { zh: "覆盖现有插件，还是作为新副本安装？", ja: "既存を上書きしますか、新しいコピーとして入れますか？" },
+    "Overwrite": { zh: "覆盖", ja: "上書き" },
+    "Install as new": { zh: "作为新副本安装", ja: "新規として入れる" },
+    "Office extensions — click to open a panel · agents can drive these plugins": { zh: "办公室扩展 — 点击打开面板 · 代理可控制这些插件", ja: "オフィス拡張 — クリックでパネルを開く · エージェントが操作可能" },
+    "No plugins yet": { zh: "暂无插件", ja: "プラグインはまだありません" },
+    "🧩 Browse the Plugins Hub (community) — one-click install": { zh: "🧩 浏览插件中心（社区）— 一键安装", ja: "🧩 プラグインハブを見る（コミュニティ）— ワンクリックでインストール" },
+    "Reload plugins": { zh: "重新加载插件", ja: "プラグインを再読み込み" },
+    "Open panel": { zh: "打开面板", ja: "パネルを開く" },
+    "commands": { zh: "命令", ja: "コマンド" },
+    "Back": { zh: "返回", ja: "戻る" },
+    "🎨 Office Editor": { zh: "🎨 办公室编辑器", ja: "🎨 オフィスエディタ" },
+    "Click to place · drag to move · double-click to remove": { zh: "点击放置 · 拖动移动 · 双击删除", ja: "クリックで配置 · ドラッグで移動 · ダブルクリックで削除" },
+    "Clear all": { zh: "全部清除", ja: "すべて消去" },
+    "Save layout": { zh: "保存布局", ja: "レイアウト保存" },
+    "🤖 Keep going (AUTO): the team decides for you and works through to the finish instead of stopping mid-job to ask — it only stops when genuinely blocked (missing access/key) or at something irreversible (push, deploy, deleting, spending)": { zh: "🤖 自动推进（AUTO）：团队替你做决定并一口气做到完成，不会中途停下来问你 — 只有真正受阻（缺少权限/密钥）或遇到不可逆的操作（推送、部署、删除、花钱）时才会停", ja: "🤖 自走モード（AUTO）: 途中で意見を聞くために止まらず、チームが自分で判断して最後までやり切ります — 本当に詰まったとき（権限/キーがない）や取り返しのつかない操作（push・deploy・削除・支払い）でのみ停止します" },
+    "Up to %n self-driven rounds per job, then it waits for you · pair with 🔓 below so it never sits waiting on Allow": { zh: "每项工作最多自动推进 %n 轮，之后会等你 · 与下方 🔓 搭配使用，才不会卡在等待 Allow", ja: "1件につき最大 %n ラウンドまで自走し、その後はあなたを待ちます · 下の 🔓 と併用すると Allow 待ちで止まりません" },
+    "🤖 Keep-going mode ON — the team won't stop to ask": { zh: "🤖 已开启自动推进 — 团队不会再停下来问你", ja: "🤖 自走モード ON — もう質問で止まりません" },
+    "🤖 Keep-going mode OFF — they'll check with you before big calls": { zh: "🤖 已关闭自动推进 — 重大决定前会先问你", ja: "🤖 自走モード OFF — 大きな判断の前に確認します" },
+    "This project ships its own hooks — it runs the commands below by itself every time work opens here (no permission card)": { zh: "该项目自带 hook — 每次在这里开始工作时都会自行运行下列命令（不经过授权卡片）", ja: "このプロジェクトは独自のフックを持っています — ここで作業を開くたび、下のコマンドを自動実行します（許可カードを通りません）" },
+    "This project's hooks changed after you approved them — check again": { zh: "该项目的 hook 在你批准之后发生了变化 — 请再次确认", ja: "承認後にこのプロジェクトのフックが変更されました — もう一度確認してください" },
+    "A referenced script resolves outside the project": { zh: "被调用的脚本指向项目之外", ja: "参照スクリプトがプロジェクト外を指しています" },
+    "Trust this project": { zh: "信任此项目", ja: "このプロジェクトを信頼" },
+    "Don't allow": { zh: "不允许", ja: "許可しない" },
+    "Project": { zh: "项目", ja: "プロジェクト" },
+    "hooks approved": { zh: "已批准 hook", ja: "フックを承認しました" },
+    "hooks not allowed": { zh: "未批准 hook", ja: "フックを許可しませんでした" },
+    "🛡 This card has expired (the request was already closed)": { zh: "🛡 此卡片已失效（请求先前已关闭）", ja: "🛡 このカードは期限切れです（リクエストは既に閉じられました）" },
+    "AGENTS": { zh: "代理", ja: "エージェント" },
+    "ROLES": { zh: "角色", ja: "役職" },
+    "SKILLS": { zh: "技能", ja: "スキル" },
+    "TOOLS": { zh: "工具", ja: "ツール" },
+    "THREADS": { zh: "会话", ja: "スレッド" },
+    "📁 PROJECTS": { zh: "📁 项目", ja: "📁 プロジェクト" },
+    "📋 TASKS": { zh: "📋 任务", ja: "📋 タスク" },
+    "🔁 JOBS": { zh: "🔁 定时任务", ja: "🔁 ジョブ" },
+    "📅 CALENDAR": { zh: "📅 日历", ja: "📅 カレンダー" },
+    "📝 NOTES": { zh: "📝 笔记", ja: "📝 ノート" },
+    "🏢 ORG": { zh: "🏢 组织", ja: "🏢 組織" },
+    "📊 STATS": { zh: "📊 统计", ja: "📊 統計" },
+    "💾 Save": { zh: "💾 保存", ja: "💾 保存" },
+    "+ Hire a new agent": { zh: "+ 雇佣新代理", ja: "+ 新しいエージェントを雇う" },
+    "Latest (auto-continued)": { zh: "最新（自动延续）", ja: "最新（自動継続）" },
+    "▼ See all": { zh: "▼ 查看全部", ja: "▼ すべて表示" },
+    "▲ Collapse": { zh: "▲ 收起", ja: "▲ 折りたたむ" },
+    "Sent ✓": { zh: "已发送 ✓", ja: "送信済み ✓" },
+    "Test": { zh: "测试", ja: "テスト" },
+    "Change": { zh: "更改", ja: "変更" },
+    "🪑 Desk": { zh: "🪑 办公桌", ja: "🪑 デスク" },
+    "🍽 Round table": { zh: "🍽 圆桌", ja: "🍽 丸テーブル" },
+    "💺 Chair": { zh: "💺 椅子", ja: "💺 椅子" },
+    "📚 Shelf": { zh: "📚 书架", ja: "📚 棚" },
+    "🪴 Plant": { zh: "🪴 植物", ja: "🪴 植物" },
+    "💡 Lamp": { zh: "💡 灯", ja: "💡 ランプ" },
+    "🟫 Rug": { zh: "🟫 地毯", ja: "🟫 ラグ" },
+    "🧱 Partition": { zh: "🧱 隔断", ja: "🧱 仕切り" },
+    "🧱 Wall": { zh: "🧱 墙", ja: "🧱 壁" },
+    "🖼 Image (import)": { zh: "🖼 图片（导入）", ja: "🖼 画像（インポート）" },
+    "📦 Model (import)": { zh: "📦 模型（导入）", ja: "📦 モデル（インポート）" },
+    "🔇 No voice": { zh: "🔇 无声音", ja: "🔇 ボイスなし" },
+    "Female voices": { zh: "女声", ja: "女性ボイス" },
+    "Male voices": { zh: "男声", ja: "男性ボイス" },
+    "Other": { zh: "其他", ja: "その他" },
+    "In progress": { zh: "正在", ja: "" },
+    "Using": { zh: "正在使用", ja: "使用" },
+    "Using plugin": { zh: "正在使用插件", ja: "プラグイン使用" },
+    "Thinking & planning…": { zh: "正在思考与规划…", ja: "考えて計画中…" },
+    "Receiving order…": { zh: "正在接收指令…", ja: "指示を受け取り中…" },
+    "Walking over to receive orders…": { zh: "正在走来听候指示…", ja: "指示を受けに来ています…" },
+    "Here with the work summary ↑": { zh: "已前来提交工作总结 ↑", ja: "作業サマリーを持って来ました ↑" },
+    "Sends work summary to CEO": { zh: "向 CEO 提交工作总结", ja: "CEO に作業サマリーを送信" },
+    "CEO summoned": { zh: "CEO 召唤", ja: "CEO が呼び出し" },
+    "to receive orders": { zh: "接取指令", ja: "指示を受け取る" },
+    "assigned work to": { zh: "分配任务给", ja: "に仕事を割り当て" },
+    "Reminder:": { zh: "日程提醒：", ja: "リマインダー：" },
+    "Working on %n tasks": { zh: "正在进行 %n 项任务", ja: "%n 件の作業中" },
+    "Working…": { zh: "正在运行…", ja: "作業中…" },
+    "Requesting": { zh: "请求使用", ja: "リクエスト" },
   };
   function uiLang() {
     try {
@@ -1562,11 +1521,11 @@
     const inp = document.getElementById("inp");
     if (!inp) return;
     if (id === undefined) id = target || "main";
-    const hint = tr("⏎ ส่ง · ⇧⏎ บรรทัดใหม่");
+    const hint = tr("⏎ Send · ⇧⏎ New line");
     if (_miniMQ.matches) { inp.placeholder = hint; return; }
     const prefix = id === "ceo"
-      ? tr("สั่งงานในนาม CEO…")
-      : tr("ส่งข้อความถึง %s…").replace("%s", nameOf(id));
+      ? tr("Command as CEO…")
+      : tr("Message %s…").replace("%s", nameOf(id));
     inp.placeholder = prefix + "   " + hint;
   }
   _miniMQ.addEventListener("change", () => setComposerHint());
@@ -1675,11 +1634,11 @@
   // Gemini auto-translate for non-en/zh/ja). Falls back to the raw name for
   // unknown / MCP tools so the user always sees *something*.
   function toolLabel(tool) {
-    if (!tool) return tr("ทำงานอยู่…");
+    if (!tool) return tr("Working…");
     const desc = BUILTIN_DESC[tool];
-    if (desc) { const p = tr("กำลัง"); const v = tr(desc).split(" / ")[0].toLowerCase(); return p ? p + " " + v : v; }
-    if (tool.startsWith("mcp__")) return tr("กำลังใช้ปลั๊กอิน") + " " + tool.split("__").pop();
-    return tr("กำลังใช้") + " " + tool;
+    if (desc) { const p = tr("In progress"); const v = tr(desc).split(" / ")[0].toLowerCase(); return p ? p + " " + v : v; }
+    if (tool.startsWith("mcp__")) return tr("Using plugin") + " " + tool.split("__").pop();
+    return tr("Using") + " " + tool;
   }
   // Tiny inline tool-call marker inside a conversation.
   function addToolRow(name) {
@@ -1740,7 +1699,7 @@
         const star = p.id === r.defaultProvider ? " ★" : "";
         d.innerHTML = `<span class="dot ${p.connected ? "on" : "off"}"></span>` +
           `<span>${esc(p.label)}${p.kind === "custom" ? " ·custom" : ""}${star}</span>` +
-          `<span class="n">${p.connected ? "" : tr("ไม่ได้ต่อ") + " · "}${p.agents.length} agent</span>`;
+          `<span class="n">${p.connected ? "" : tr("not connected") + " · "}${p.agents.length} agent</span>`;
         brainsEl.appendChild(d);
       }
       const sep = document.createElement("div"); sep.className = "brainsep"; brainsEl.appendChild(sep);
@@ -1755,19 +1714,19 @@
           `<span class="tag">🧠 ${esc(a.tag)}</span></div>` +
           (u ? `<div class="ctxbar ${cls}"><i style="width:${pct}%"></i></div>` +
                `<div class="ctxnum">📊 ${fmtTok(u.in)} / ${fmtTok(u.win)} ctx (${pct}%)</div>`
-             : `<div class="ctxnum">${tr("ยังไม่มีงาน")}</div>`);
+             : `<div class="ctxnum">${tr("no tasks yet")}</div>`);
         brainsEl.appendChild(d);
       }
-      if (!(r.agents || []).length) brainsEl.innerHTML += `<div class="ctxnum">${tr("ยังไม่มี agent")}</div>`;
+      if (!(r.agents || []).length) brainsEl.innerHTML += `<div class="ctxnum">${tr("no agents yet")}</div>`;
       // Explain the bar so "20% then it compacts?!" makes sense: the bar is vs the
       // model's FULL window, but the office summarizes older history much earlier on
       // purpose (cheaper per turn + sharper focus). Not a limit — files stay re-readable.
       const info = document.createElement("div");
       info.className = "braininfo";
-      info.innerHTML = tr("ℹ️ แถบคือ context เทียบ window เต็มของโมเดล. พอ thread ยาวขึ้น ออฟฟิศจะสรุปย่อประวัติเก่าราว ~200k tokens แล้วทำงานต่อ เพื่อให้ agent เร็ว ประหยัด และโฟกัส (window อัดแน่น = แพงทุก turn + ความแม่นตก). ไม่ใช่การจำกัดความสามารถ — ไฟล์โค้ดยังอยู่บนเครื่อง agent อ่านซ้ำได้เสมอ และปรับเพดานได้.") +
-        ` <a href="https://github.com/bagidea/bagidea-office/blob/main/docs/guide/cost-and-vision.md" target="_blank" rel="noopener" onclick="event.stopPropagation()">${tr("ทำไมถึงดี? →")}</a>`;
+      info.innerHTML = tr("ℹ️ The bar shows context vs the model's full window. As a thread grows, the office summarizes older history at ~200k tokens and keeps going — agents stay fast, cheap and focused (a packed window = pricier every turn + lower accuracy). It doesn't limit ability: code files stay on disk, the agent can always re-read them, and the cap is adjustable.") +
+        ` <a href="https://github.com/bagidea/bagidea-office/blob/main/docs/guide/cost-and-vision.md" target="_blank" rel="noopener" onclick="event.stopPropagation()">${tr("Why is it good? →")}</a>`;
       brainsEl.appendChild(info);
-    } catch { brainsEl.innerHTML = `<div class="ctxnum">${tr("โหลดสถานะไม่ได้")}</div>`; }
+    } catch { brainsEl.innerHTML = `<div class="ctxnum">${tr("couldn't load status")}</div>`; }
   }
   function refreshBrainsSoon() {
     if (sideEl.classList.contains("closed")) return;
@@ -1853,7 +1812,7 @@
       `<div class="k">${escN(KIND_TH[item.kind] || item.kind)}${item.agent ? " · " + escN(nameOf(item.agent)) : ""}</div>` +
       `<div class="h">${escN(item.title)}</div>` +
       (item.detail ? `<div class="d">${escN(item.detail)}</div>` : "") +
-      `<textarea placeholder="${tr("ฝากข้อความถึงทีม (ไม่บังคับ)")}"></textarea><div class="row"></div>`;
+      `<textarea placeholder="${tr("Leave a message for the team (optional)")}"></textarea><div class="row"></div>`;
     const row = d.querySelector(".row"), ta = d.querySelector("textarea");
     (item.options || []).forEach((o, i, arr) => {
       const b = document.createElement("button");
@@ -2437,14 +2396,14 @@
   // chat AND in the feed stream — so you never have to dig into 🗂 TASKS to approve.
   function proposalRespond(id, decision) {
     return api("/proposals/respond", { id, decision, message: "" }).then(() => {
-      addChip(decision === "approve" ? tr("อนุมัติแล้ว — Director จัดทีมให้") : tr("ไม่อนุมัติแล้ว"));
+      addChip(decision === "approve" ? tr("Approved — the Director is assigning the team") : tr("Rejected"));
     }).catch(() => {});
   }
   // Settle EVERY card for a proposal (chat + feed), wherever it was decided — clicking
   // a button here, OR approving from 🗂 TASKS / the feed (server broadcasts the verdict).
   function markProposalResolved(id, ok) {
     if (id == null) return;
-    const txt = ok ? tr("อนุมัติแล้ว — Director จัดทีมให้") : tr("ไม่อนุมัติแล้ว");
+    const txt = ok ? tr("Approved — the Director is assigning the team") : tr("Rejected");
     const sel = '[data-prop="' + ((window.CSS && CSS.escape) ? CSS.escape(String(id)) : String(id)) + '"]';
     document.querySelectorAll(".propcard" + sel).forEach((d) => {
       const b = d.querySelector(".propbtns");
@@ -2464,8 +2423,8 @@
     d.dataset.prop = ev.proposal;
     d.innerHTML =
       `<div style="font-weight:600;margin-bottom:2px">💡 ${esc(ev.name)}</div>` +
-      `<div style="font-size:10.5px;color:var(--dim);margin-bottom:8px">${tr("ทีมเสนอโปรเจค — อนุมัติให้ทำเลยไหม?")} · ${esc(nameOf(ev.agent))}</div>` +
-      `<div class="propbtns"><button class="pbtn ok">✅ ${tr("อนุมัติ")}</button><button class="pbtn no">✕ ${tr("ไม่อนุมัติ")}</button></div>`;
+      `<div style="font-size:10.5px;color:var(--dim);margin-bottom:8px">${tr("The team proposes a project — approve it?")} · ${esc(nameOf(ev.agent))}</div>` +
+      `<div class="propbtns"><button class="pbtn ok">✅ ${tr("Approve")}</button><button class="pbtn no">✕ ${tr("Don't allow")}</button></div>`;
     const bt = d.querySelectorAll(".pbtn");
     bt[0].onclick = () => { proposalRespond(ev.proposal, "approve"); markProposalResolved(ev.proposal, true); };
     bt[1].onclick = () => { proposalRespond(ev.proposal, "reject"); markProposalResolved(ev.proposal, false); };
@@ -2477,7 +2436,7 @@
     d.dataset.prop = ev.proposal;
     const row = document.createElement("div");
     row.className = "fpbtns";
-    row.innerHTML = `<button class="ok">✅ ${tr("อนุมัติ")}</button><button class="no">✕ ${tr("ไม่อนุมัติ")}</button>`;
+    row.innerHTML = `<button class="ok">✅ ${tr("Approve")}</button><button class="no">✕ ${tr("Don't allow")}</button>`;
     const bt = row.querySelectorAll("button");
     bt[0].onclick = () => { proposalRespond(ev.proposal, "approve"); markProposalResolved(ev.proposal, true); };
     bt[1].onclick = () => { proposalRespond(ev.proposal, "reject"); markProposalResolved(ev.proposal, false); };
@@ -2535,9 +2494,9 @@
       // nowStrip lives in a NO_I18N subtree (its body is live agent content),
       // so the chrome words won't be auto-translated — do it inline via tr().
       sum.innerHTML = `<span class="dot"></span>` +
-        `<b>${tr("กำลังทำ %n งาน").replace("%n", items.length)}</b>` +
+        `<b>${tr("Working on %n tasks").replace("%n", items.length)}</b>` +
         `<span class="latest">${nameOf(latest.agent)}: ${esc(latest.title || "…")}</span>` +
-        `<span class="caret">${NOW_OPEN ? tr("▲ พับ") : tr("▼ ดูทั้งหมด")}</span>`;
+        `<span class="caret">${NOW_OPEN ? tr("▲ Collapse") : tr("▼ See all")}</span>`;
       sum.onclick = () => { NOW_OPEN = !NOW_OPEN; renderRunning(); };
       box.appendChild(sum);
       const list = document.createElement("div");
@@ -2552,9 +2511,9 @@
         const b = document.createElement("b");
         b.textContent = nameOf(v.agent);
         const s = document.createElement("span");
-        s.textContent = v.title || tr("กำลังทำงาน…");
+        s.textContent = v.title || tr("Working…");
         const stop = document.createElement("div");
-        stop.className = "winbtn"; stop.textContent = "⏹"; stop.title = tr("ยกเลิกงานนี้");
+        stop.className = "winbtn"; stop.textContent = "⏹"; stop.title = tr("Cancel this task");
         stop.style.cssText = "margin-left:auto;flex:0 0 auto";
         stop.onclick = (e) => { e.stopPropagation(); api("/task/stop", { task: v.task, agent: v.agent }); };
         r.append(f, b, s, stop);
@@ -2665,15 +2624,15 @@
       const hd = document.createElement("div");
       hd.className = "phd";
       hd.innerHTML = tr("🛡 ") + "<b>" + esc(nameOf(ev.agent)) + "</b> " +
-        tr("ขอใช้") + ' <span class="ptool">' + esc(ev.tool || "") + "</span>";
+        tr("Requesting") + ' <span class="ptool">' + esc(ev.tool || "") + "</span>";
       d.appendChild(hd);
       if (input) { const pre = document.createElement("pre"); pre.textContent = input; d.appendChild(pre); }
       const row = document.createElement("div");
       row.className = "propbtns";
       row.innerHTML =
-        `<button class="pbtn ok">✓ ${tr("อนุญาต")}</button>` +
-        `<button class="pbtn ok" title="${tr("อนุญาตเครื่องมือนี้ให้ agent นี้ตลอดไป — ไม่ถามซ้ำอีก")}">✓✓ ${tr("ตลอดไป")}</button>` +
-        `<button class="pbtn no">✕ ${tr("ปฏิเสธ")}</button>`;
+        `<button class="pbtn ok">✓ ${tr("Allow")}</button>` +
+        `<button class="pbtn ok" title="${tr("Allow this tool for this agent forever — never ask again")}">✓✓ ${tr("forever")}</button>` +
+        `<button class="pbtn no">✕ ${tr("Reject")}</button>`;
       d.appendChild(row);
       const b = row.querySelectorAll("button");
       b[0].onclick = () => respondPerm(ev.perm, "allow");
@@ -2727,12 +2686,12 @@
     d.innerHTML =
       `<b>🛡 ${esc(ev.project || ev.dir || "")}</b><br>` +
       `<span style="font-size:11px;opacity:.85">${ev.changed
-        ? tr("hook ของโปรเจคนี้ถูกแก้ไขหลังจากที่คุณอนุมัติไปแล้ว — ตรวจอีกครั้ง")
-        : tr("โปรเจคนี้มี hook ของตัวเอง จะรันคำสั่งข้างล่างนี้เองทุกครั้งที่เปิดงาน (ไม่ผ่านการ์ดขออนุญาต)")}</span>` +
+        ? tr("This project's hooks changed after you approved them — check again")
+        : tr("This project ships its own hooks — it runs the commands below by itself every time work opens here (no permission card)")}</span>` +
       `<pre>${rows}</pre>` +
-      (extra ? `<span style="font-size:11px;color:#fca5a5">⚠ ${tr("สคริปต์ที่เรียกชี้ออกไปนอกโปรเจค")}: ${extra}</span>` : "") +
-      `<div class="row"><button class="allow">✓ ${tr("เชื่อถือโปรเจคนี้")}</button>` +
-      `<button class="deny">✗ ${tr("ไม่อนุมัติ")}</button></div>`;
+      (extra ? `<span style="font-size:11px;color:#fca5a5">⚠ ${tr("A referenced script resolves outside the project")}: ${extra}</span>` : "") +
+      `<div class="row"><button class="allow">✓ ${tr("Trust this project")}</button>` +
+      `<button class="deny">✗ ${tr("Don't allow")}</button></div>`;
     const btns = d.querySelectorAll("button");
     btns[0].onclick = () => respondTrust(ev.trust, "allow");
     btns[1].onclick = () => respondTrust(ev.trust, "deny");
@@ -2745,7 +2704,7 @@
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ id, decision }),
     });
-    if (!r.ok) { removeTrustCard(id); addChip(tr("🛡 การ์ดนี้หมดอายุไปแล้ว (คำขอถูกปิดไปก่อนหน้า)")); }
+    if (!r.ok) { removeTrustCard(id); addChip(tr("🛡 This card has expired (the request was already closed)")); }
   }
   function removeTrustCard(id) {
     const el = document.getElementById("trust-" + id);
@@ -2821,7 +2780,7 @@
       const mark = document.createElement("span");
       mark.textContent = active ? "✓ " : "  ";
       const lbl = document.createElement("span");
-      lbl.textContent = i === 0 ? t("จอหลัก (Primary)") : t("จอที่ ") + (i + 1);
+      lbl.textContent = i === 0 ? t("Main display (Primary)") : t("Monitor ") + (i + 1);
       o.append(mark, lbl);
       o.onclick = () => { m.classList.remove("open"); setMonitor(i); };
       m.appendChild(o);
@@ -2840,7 +2799,7 @@
     renderDispMenu();
     fetch("/ui/monitor", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ index: i }) })
-      .then(() => pillShow(t("🖥 เปลี่ยนจอแล้ว — กำลังรีสตาร์ทออฟฟิศ…"), "", true))
+      .then(() => pillShow(t("🖥 Display changed — restarting the office…"), "", true))
       .catch(() => {});
   }
   // One dropdown at a time: opening any menu closes the others. (Each menu
@@ -3025,16 +2984,16 @@
       const rHint = modalCard.querySelector("#modelsAllHint");
       const when = (ts) => {
         const m = Math.floor((Date.now() - ts) / 60000);
-        return m < 1 ? tr("เมื่อครู่") : m < 60 ? m + " " + tr("นาทีที่แล้ว")
-          : m < 1440 ? Math.floor(m / 60) + " " + tr("ชม.ที่แล้ว") : Math.floor(m / 1440) + " " + tr("วันที่แล้ว");
+        return m < 1 ? tr("just now") : m < 60 ? m + " " + tr("min ago")
+          : m < 1440 ? Math.floor(m / 60) + " " + tr("h ago") : Math.floor(m / 1440) + " " + tr("d ago");
       };
       if (rHint) {
         const ats = Object.values(regAll.providerCatalog || {}).map((c) => c.modelsAt || 0);
         const last = ats.length ? Math.max(...ats) : 0;
         const nClaude = (((regAll.providerConfig || {}).claude || {}).models || []).length;
         rHint.textContent = last
-          ? tr("อัปเดตล่าสุด") + " " + when(last) + (nClaude ? " · Claude " + nClaude : "")
-          : tr("ยังไม่เคยดึง — กดเพื่อดึงรายชื่อโมเดลล่าสุดจากผู้ให้บริการ");
+          ? tr("updated") + " " + when(last) + (nClaude ? " · Claude " + nClaude : "")
+          : tr("Never pulled — click to fetch each provider's latest model list.");
       }
       if (rBtn) rBtn.onclick = async () => {
         rBtn.disabled = true;
@@ -3221,7 +3180,7 @@
       const opts = ["claude"].concat(conn);
       // Keep the stored choice visible even if it's momentarily disconnected.
       if (regAll.fallbackProvider && !opts.includes(regAll.fallbackProvider)) opts.push(regAll.fallbackProvider);
-      fbProv.innerHTML = `<option value="none">— ${tr("ไม่มี (ปิด)")} —</option>` +
+      fbProv.innerHTML = `<option value="none">— ${tr("None (off)")} —</option>` +
         opts.map((id) => `<option value="${id}">${esc(LBL[id] || id)}</option>`).join("");
       fbProv.value = regAll.fallbackProvider || "none";
       fbModel.value = regAll.fallbackModel || "";
@@ -3347,7 +3306,7 @@
       bodyHtml = `<div class="switch ${AUTOSKILLS ? "on" : ""}" id="autoSw">
           <div class="knob"></div> Auto-learn: agents distill finished work into new skills</div>
         <div class="switch ${VERIFY ? "on" : ""}" id="verifySw">
-          <div class="knob"></div> ${tr("ตรวจงานก่อนส่ง CEO: reviewer เช็คงานที่มอบหมาย แล้วให้แก้ 1 รอบถ้าเจอปัญหา (ช้าลง+ใช้ token เพิ่ม)")}</div>
+          <div class="knob"></div> ${tr("Verify before reporting to the CEO: a reviewer checks delegated work and sends it back once if it finds problems (slower, uses more tokens)")}</div>
         <div class="field"><label>🔎 SEMANTIC RECALL — ค้นความจำด้วยความหมาย ไม่ใช่แค่คำ</label>
           <div style="font-size:11px;color:var(--dim);margin-bottom:8px">
             ปกติออฟฟิศค้นความจำด้วย<b>คำ</b> — ถามว่า “ทำไมวอลเปเปอร์หาย” แล้วโน้ตที่เขียนว่า
@@ -3367,12 +3326,12 @@
         <div id="slist" class="biglist"></div><button class="bigbtn" id="newSkill">＋ New skill</button>`;
     } else if (tab === "tools") {
       bodyHtml = `<div class="switch ${AUTOPILOT ? "on" : ""}" id="autoPilotSw">
-          <div class="knob"></div> ${tr("🤖 ทำต่อเอง (AUTO): น้องๆ ตัดสินใจแทนคุณแล้วทำต่อจนจบ ไม่หยุดถามความเห็นกลางทาง — จะหยุดก็ต่อเมื่อติดจริง (ไม่มีสิทธิ์/key) หรือถึงขั้นที่ย้อนกลับไม่ได้ (push, deploy, ลบของ, จ่ายเงิน)")}</div>
-        <div class="hint" style="margin:-4px 0 12px 46px;opacity:.7;font-size:11px">${tr("ทำต่อเองได้สูงสุด %n รอบต่องาน แล้วหยุดรอคุณ · เปิดคู่กับ 🔓 ข้างล่างเพื่อไม่ให้ค้างรอกด Allow").replace("%n", AUTOPILOTMAX)}</div>
+          <div class="knob"></div> ${tr("🤖 Keep going (AUTO): the team decides for you and works through to the finish instead of stopping mid-job to ask — it only stops when genuinely blocked (missing access/key) or at something irreversible (push, deploy, deleting, spending)")}</div>
+        <div class="hint" style="margin:-4px 0 12px 46px;opacity:.7;font-size:11px">${tr("Up to %n self-driven rounds per job, then it waits for you · pair with 🔓 below so it never sits waiting on Allow").replace("%n", AUTOPILOTMAX)}</div>
         <div class="switch ${AUTOAPPROVE ? "on" : ""}" id="autoApproveSw">
-          <div class="knob"></div> ${tr("🔓 อนุมัติอัตโนมัติ: ให้ทุกคำขอใช้เครื่องมือผ่านเองโดยไม่ต้องกด Allow — เหมาะตอนสั่งงานทิ้งไว้แล้วไม่ได้เฝ้า (ยังเห็นใน feed ว่าอนุมัติอะไรบ้าง · ปิดไว้ = ปลอดภัยกว่า)")}</div>
+          <div class="knob"></div> ${tr("🔓 Auto-approve: let every tool request through without pressing Allow — handy when you leave work running unattended (you still see in the feed what was approved · off = safer)")}</div>
         <div class="switch ${GHOSTWT ? "on" : ""}" id="ghostWtSw">
-          <div class="knob"></div> ${tr("👻 GHOST ISOLATION — แยกที่ทำงานให้ร่างผี: ตอนแตกร่างทำงานขนาน ให้แต่ละตัวมี checkout ของ git เป็นของตัวเอง จะได้ไม่แก้ไฟล์ทับกัน — งานที่ทำเสร็จจะมาเป็น branch ให้ merge แทนที่จะแก้ลงในโฟลเดอร์ตรงๆ (ใช้ได้เฉพาะโปรเจกต์ที่เป็น git)")}</div>
+          <div class="knob"></div> ${tr("👻 GHOST ISOLATION — separate workspaces for clones: when work fans out in parallel, each clone gets its own git checkout so they never overwrite each other's files — finished work comes back as a branch to merge instead of being edited into the folder directly (git projects only)")}</div>
         <input id="tFilter" class="filterbox" placeholder="🔍 ค้นหาเครื่องมือ / MCP server…">
         <div class="field"><label>⚡ SYSTEM TOOLS — ความสามารถกลางของออฟฟิศ (agents เรียกใช้เองได้)</label>
           <div id="systools"></div></div>
@@ -3555,11 +3514,11 @@
           row.innerHTML = `<div class="meta"><b>${esc(t.name)}</b><span>${esc(t.tagline)} · ${t.agents.map((a) => (a.present ? "✓ " : "") + a.name + " (" + a.role + ")").join(", ")}</span></div>` +
             `<div class="winbtn" title="จ้างทีมนี้">${missing ? "👥" : "✓"}</div>`;
           row.querySelector(".winbtn").onclick = async () => {
-            if (!missing) return addChip(tr("ทีมนี้อยู่ในออฟฟิศแล้ว"));
-            if (!(await askConfirm(tr("จ้างทีมนี้ทั้งชุด?") + " " + t.name + " — " + missing + " " + tr("คน")))) return;
+            if (!missing) return addChip(tr("This team is already in the office"));
+            if (!(await askConfirm(tr("Hire this whole team?") + " " + t.name + " — " + missing + " " + tr("people")))) return;
             const rr = await uiPost("/teams/hire", { id: t.id });
             const j = await rr.json().catch(async () => ({ hired: [], error: await rr.text() }));
-            addChip(j.hired && j.hired.length ? `👥 ${tr("จ้างแล้ว")}: ${j.hired.join(", ")}` + (j.skipped && j.skipped.length ? ` · ${tr("ข้าม")} ${j.skipped.length}` : "") : tr("✗ จ้างไม่สำเร็จ") + ": " + String(j.error || "").slice(0, 80));
+            addChip(j.hired && j.hired.length ? `👥 ${tr("Hired")}: ${j.hired.join(", ")}` + (j.skipped && j.skipped.length ? ` · ${tr("skipped")} ${j.skipped.length}` : "") : tr("✗ Hiring failed") + ": " + String(j.error || "").slice(0, 80));
             openSettings("agents");
           };
           pick.appendChild(row);
@@ -3628,21 +3587,21 @@
         modalCard.querySelector("#semKey").value = SEMANTIC.keyName || "";
         const sh = modalCard.querySelector("#semHint");
         sh.textContent = SEMANTIC.ready
-          ? tr("✓ เปิดอยู่ · จำได้แล้ว %n ชิ้น").replace("%n", SEMANTIC.vectors)
-          : (SEMANTIC.enabled ? tr("⚠ ตั้งไว้แล้วแต่ยังต่อไม่ได้") : tr("ปิดอยู่ — ค้นด้วยคำอย่างเดียว"));
+          ? tr("✓ On · %n items remembered").replace("%n", SEMANTIC.vectors)
+          : (SEMANTIC.enabled ? tr("⚠ Configured but can't connect yet") : tr("Off — searching by words only"));
         modalCard.querySelector("#semSave").onclick = async () => {
           const baseUrl = semUrl.value.trim();
           const model = modalCard.querySelector("#semModel").value.trim();
           const keyName = modalCard.querySelector("#semKey").value.trim();
-          sh.textContent = tr("กำลังทดสอบ…");
+          sh.textContent = tr("Testing…");
           // Saving TESTS the endpoint. An embeddings endpoint that only fails
           // later fails silently: recall quietly drops back to word matching
           // and nothing says why.
           const r = await api("/registry/semantic", { enabled: !!(baseUrl && model), baseUrl, model, keyName });
           if (r && r.error) { sh.textContent = "⚠ " + r.error; return; }
           sh.textContent = r && r.ready
-            ? tr("✓ ต่อได้ (%d มิติ) — กำลังทยอยจำความจำเดิมอยู่เบื้องหลัง").replace("%d", r.dims || "?")
-            : (baseUrl && model ? tr("⚠ ต่อไม่ได้ — เช็ค URL, ชื่อโมเดล และว่ามันรันอยู่ไหม") : tr("ปิดแล้ว"));
+            ? tr("✓ Connected (%d dimensions) — gradually indexing existing memory in the background").replace("%d", r.dims || "?")
+            : (baseUrl && model ? tr("⚠ Can't connect — check the URL, the model name, and whether it's running") : tr("Turned off"));
         };
       }
       modalCard.querySelector("#verifySw").onclick = async (e) => {
@@ -3665,8 +3624,8 @@
       };
       const entries = Object.entries(REGSKILLS);
       const mine = entries.filter(([, s]) => !s.builtin), sys = entries.filter(([, s]) => s.builtin);
-      if (mine.length) { sub(tr("สร้างใหม่ / โดย agents")); mine.forEach(addRow); }
-      if (sys.length) { sub(tr("มากับระบบ (ลบ/แก้ไม่ได้)")); sys.forEach(addRow); }
+      if (mine.length) { sub(tr("Created / by agents")); mine.forEach(addRow); }
+      if (sys.length) { sub(tr("Built-in (read-only)")); sys.forEach(addRow); }
       modalCard.querySelector("#newSkill").onclick = () => openSkillEditor(null);
       wireFilter(modalCard.querySelector("#sFilter"), list);
     } else if (tab === "tools") {
@@ -3675,8 +3634,8 @@
         await api("/registry/autopilot", { enabled: !AUTOPILOT });
         AUTOPILOT = !AUTOPILOT;
         apSw.classList.toggle("on", AUTOPILOT);
-        addChip(AUTOPILOT ? tr("🤖 เปิดโหมดทำต่อเอง — น้องๆ จะไม่หยุดถามแล้ว")
-                          : tr("🤖 ปิดโหมดทำต่อเอง — กลับมาถามก่อนตัดสินใจใหญ่ๆ"));
+        addChip(AUTOPILOT ? tr("🤖 Keep-going mode ON — the team won't stop to ask")
+                          : tr("🤖 Keep-going mode OFF — they'll check with you before big calls"));
       };
       const aaSw = modalCard.querySelector("#autoApproveSw");
       if (aaSw) aaSw.onclick = async () => {
@@ -3745,7 +3704,7 @@
             api("/registry/backend", { name, remove: true }).then(() => openSettings("tools"));
           bl.appendChild(row);
         };
-        mkRow("local", tr("เครื่องนี้ — เหมือนที่เป็นมา"), REGBACKEND === "local" || !REGBACKEND);
+        mkRow("local", tr("This machine — as it has always been"), REGBACKEND === "local" || !REGBACKEND);
         for (const [n, b] of Object.entries(REGBACKENDS))
           mkRow(n, b.kind === "docker" ? "🐳 " + (b.image || "") : "🌐 " + (b.host || ""),
             REGBACKEND === n);
@@ -3755,7 +3714,7 @@
         const syncFields = () => {
           const ssh = bKind.value === "ssh";
           modalCard.querySelector("#bTarget").placeholder =
-            ssh ? tr("host เช่น build01") : tr("image เช่น node:22-bookworm");
+            ssh ? tr("host, e.g. build01") : tr("image, e.g. node:22-bookworm");
           modalCard.querySelector("#bDir").style.display = ssh ? "" : "none";
         };
         bKind.onchange = syncFields; syncFields();
@@ -3764,7 +3723,7 @@
           const name = modalCard.querySelector("#bName").value.trim();
           const target = modalCard.querySelector("#bTarget").value.trim();
           const dir = modalCard.querySelector("#bDir").value.trim();
-          if (!name || !target) { bHint.textContent = tr("ใส่ชื่อและปลายทางให้ครบก่อน"); return; }
+          if (!name || !target) { bHint.textContent = tr("Enter both a name and the destination first"); return; }
           const body = kind === "docker" ? { name, kind, image: target }
                                          : { name, kind, host: target, officeDir: dir };
           bHint.textContent = "…";
@@ -3794,8 +3753,8 @@
         if (!modalCard.querySelector("#cxStatus")) return;
         const st = modalCard.querySelector("#cxStatus");
         st.innerHTML = j.installed
-          ? `✅ <b>codex ${escN(j.version || "")}</b> ${tr("พร้อมใช้")}${j.running ? ` · 🔴 ${j.running} ${tr("กำลังทำงาน")}` : ""}`
-          : `⚠ ${tr("ยังไม่พบ codex ในเครื่อง")} — <code>npm i -g @openai/codex</code> ${tr("แล้ว")} <code>codex login</code>`;
+          ? `✅ <b>codex ${escN(j.version || "")}</b> ${tr("Ready")}${j.running ? ` · 🔴 ${j.running} ${tr("Working")}` : ""}`
+          : `⚠ ${tr("codex not found on this machine")} — <code>npm i -g @openai/codex</code> ${tr("then")} <code>codex login</code>`;
         const s = j.settings || {};
         modalCard.querySelector("#cxSw").classList.toggle("on", s.enabled !== false);
         modalCard.querySelector("#cxSandbox").value = s.sandbox || "workspace-write";
@@ -3804,13 +3763,13 @@
         modalCard.querySelector("#cxLocal").value = s.localProvider || "ollama";
         modalCard.querySelector("#cxMax").value = s.maxMinutes || 20;
         const runs = modalCard.querySelector("#cxRuns"); runs.innerHTML = "";
-        if (!(j.runs || []).length) runs.innerHTML = `<div style="color:var(--dim)">${tr("ยังไม่มี")}</div>`;
+        if (!(j.runs || []).length) runs.innerHTML = `<div style="color:var(--dim)">${tr("None yet")}</div>`;
         for (const r of j.runs || []) {
           const row = document.createElement("div"); row.className = "arow";
           const icon = r.state === "running" ? "🔴" : r.state === "done" ? "✅" : "✗";
           row.innerHTML = `<div class="meta"><b>${icon} ${escN(r.kind === "review" ? "review" : r.task || "")}</b>
-              <span>${escN(nameOf(r.agent))}${r.project ? " · 📁 " + escN(r.project) : ""}${r.diff && r.diff.files ? " · ✎ " + r.diff.files + " " + tr("ไฟล์") : ""}${r.usage ? " · " + ((r.usage.input_tokens || 0) + (r.usage.output_tokens || 0)) + " tok" : ""}${r.error ? " · ⚠ " + escN(r.error.slice(0, 80)) : ""} · ${new Date(r.startedAt).toLocaleTimeString()}</span></div>` +
-            (r.state === "running" ? `<div class="winbtn" title="${tr("หยุด")}">■</div>` : "");
+              <span>${escN(nameOf(r.agent))}${r.project ? " · 📁 " + escN(r.project) : ""}${r.diff && r.diff.files ? " · ✎ " + r.diff.files + " " + tr("files") : ""}${r.usage ? " · " + ((r.usage.input_tokens || 0) + (r.usage.output_tokens || 0)) + " tok" : ""}${r.error ? " · ⚠ " + escN(r.error.slice(0, 80)) : ""} · ${new Date(r.startedAt).toLocaleTimeString()}</span></div>` +
+            (r.state === "running" ? `<div class="winbtn" title="${tr("Stop")}">■</div>` : "");
           const b = row.querySelector(".winbtn"); if (b) b.onclick = () => uiPost("/codex/cancel", { id: r.id }).then(() => openSettings("codex"));
           row.title = (r.text || "").slice(0, 600);
           runs.appendChild(row);
@@ -3820,7 +3779,7 @@
         enabled: modalCard.querySelector("#cxSw").classList.contains("on"), sandbox: modalCard.querySelector("#cxSandbox").value,
         model: modalCard.querySelector("#cxModel").value.trim(), oss: modalCard.querySelector("#cxOss").classList.contains("on"),
         localProvider: modalCard.querySelector("#cxLocal").value, maxMinutes: Number(modalCard.querySelector("#cxMax").value) || 20,
-      }).then(() => { if (hint) hint.textContent = tr("บันทึกแล้ว"); }).catch(() => { if (hint) hint.textContent = tr("บันทึกไม่สำเร็จ"); });
+      }).then(() => { if (hint) hint.textContent = tr("Saved"); }).catch(() => { if (hint) hint.textContent = tr("Save failed"); });
       modalCard.querySelector("#cxSw").onclick = (e) => { e.currentTarget.classList.toggle("on"); save(); };
       modalCard.querySelector("#cxOss").onclick = (e) => { e.currentTarget.classList.toggle("on"); save(); };
       for (const id of ["cxSandbox", "cxModel", "cxLocal", "cxMax"]) modalCard.querySelector("#" + id).onchange = save;
@@ -3828,7 +3787,7 @@
     } else if (tab === "budget") {
       const usd = (n) => "$" + (Math.round(Number(n || 0) * 100) / 100).toFixed(2);
       const hint = modalCard.querySelector("#bgHint");
-      const save = (patch) => uiPost("/budget", patch).then((r) => r.json()).then(fill).catch(() => { if (hint) hint.textContent = tr("บันทึกไม่สำเร็จ"); });
+      const save = (patch) => uiPost("/budget", patch).then((r) => r.json()).then(fill).catch(() => { if (hint) hint.textContent = tr("Save failed"); });
       const capRow = (box, id, name, cap, spent, unit, onSet) => {
         const row = document.createElement("div"); row.className = "assistrow"; row.style.marginTop = "5px";
         row.innerHTML = `<span style="flex:1;align-self:center;font-size:12px"><b>${escN(name)}</b> <span style="color:var(--dim);font-size:11px">· ${usd(spent)}${cap ? " / " + usd(cap) : ""}${unit}</span></span>` +
@@ -3840,33 +3799,33 @@
         const off = modalCard.querySelector("#bgOffice"); if (!off) return;
         off.value = j.office.cap || "";
         modalCard.querySelector("#bgToday").textContent =
-          tr("วันนี้ใช้ไป") + " " + usd(j.office.spent) + (j.office.estimated ? " ≈" : "") + (j.office.cap ? "  (" + Math.round(j.office.spent / j.office.cap * 100) + "%)" : "");
+          tr("Spent today") + " " + usd(j.office.spent) + (j.office.estimated ? " ≈" : "") + (j.office.cap ? "  (" + Math.round(j.office.spent / j.office.cap * 100) + "%)" : "");
         const ab = modalCard.querySelector("#bgAgents"); ab.innerHTML = "";
         const ids = Object.keys(ROSTER || {}).filter((id) => id !== "ceo");
-        for (const id of ids) capRow(ab, id, nameOf(id), (j.agents[id] || {}).cap, (j.agents[id] || {}).spent || 0, tr(" วันนี้"),
+        for (const id of ids) capRow(ab, id, nameOf(id), (j.agents[id] || {}).cap, (j.agents[id] || {}).spent || 0, tr(" today"),
           (v) => save({ agents: { [id]: { daily: v } } }));
         const pb = modalCard.querySelector("#bgProjects"); pb.innerHTML = "";
         const projs = (PROJECTS_CACHE || []).map((p) => p.id || p.name).filter(Boolean);
         for (const pid of Object.keys(j.projects || {})) if (!projs.includes(pid)) projs.push(pid);
-        if (!projs.length) pb.innerHTML = `<div style="font-size:11px;color:var(--dim)">${tr("ยังไม่มีโปรเจกต์")}</div>`;
-        for (const pid of projs) capRow(pb, pid, pid, (j.projects[pid] || {}).cap, (j.projects[pid] || {}).total || 0, tr(" รวม"),
+        if (!projs.length) pb.innerHTML = `<div style="font-size:11px;color:var(--dim)">${tr("No projects yet")}</div>`;
+        for (const pid of projs) capRow(pb, pid, pid, (j.projects[pid] || {}).cap, (j.projects[pid] || {}).total || 0, tr(" total"),
           (v) => save({ projects: { [pid]: { total: v } } }));
         const sw = modalCard.querySelector("#bgDgSw"), tm = modalCard.querySelector("#bgDgTime");
         sw.classList.toggle("on", !!j.digest.enabled); tm.value = j.digest.time || "08:00";
         sw.onclick = () => { sw.classList.toggle("on"); save({ digest: { enabled: sw.classList.contains("on"), time: tm.value } }); };
         tm.onchange = () => save({ digest: { enabled: sw.classList.contains("on"), time: tm.value } });
-        if (hint) hint.textContent = j.note ? "≈ " + tr("รวมค่าประมาณของสมอง/เครื่องมือที่ไม่รายงานบิลจริง") : "";
+        if (hint) hint.textContent = j.note ? "≈ " + tr("Includes estimates for brains/tools that don't report a real bill") : "";
       }
       modalCard.querySelector("#bgOffice").onchange = (e) => save({ office: { daily: Number(e.target.value) || 0 } });
       modalCard.querySelector("#bgDgTest").onclick = () => uiPost("/budget/digest", {}).then((r) => r.json()).then((r) => { if (hint) hint.textContent = r.text; });
-      fetch("/budget").then((r) => r.json()).then(fill).catch(() => { if (hint) hint.textContent = tr("โหลดไม่สำเร็จ"); });
+      fetch("/budget").then((r) => r.json()).then(fill).catch(() => { if (hint) hint.textContent = tr("Failed to load"); });
     } else if (tab === "notify") {
       const KIND_LBL = { approval: "📥 รออนุมัติ", blocked: "⛔ agent ติด", reminder: "⏰ เตือนนัด", budget: "💸 งบประมาณ",
         done: "✅ งานเสร็จ", workflow: "🔀 workflow", proposal: "💡 ข้อเสนอ", mention: "💬 ถูกเอ่ยถึง", system: "ℹ️ ระบบ" };
       const WHEN_LBL = { always: "เสมอ", quiet: "เว้นช่วงเงียบ", away: "เฉพาะตอนไม่อยู่" };
       const tb = modalCard.querySelector("#ntfRules tbody");
       const hint = modalCard.querySelector("#ntfHint");
-      const saveRules = (patch) => uiPost("/notify/rules", patch).catch(() => { if (hint) hint.textContent = tr("บันทึกไม่สำเร็จ"); });
+      const saveRules = (patch) => uiPost("/notify/rules", patch).catch(() => { if (hint) hint.textContent = tr("Save failed"); });
       fetch("/notify?limit=1").then((r) => r.json()).then((j) => {
         const rules = j.rules || {}, q = j.quiet || {};
         tb.innerHTML = "";
@@ -3886,10 +3845,10 @@
         const saveQuiet = () => saveRules({ quiet: { enabled: sw.classList.contains("on"), start: st.value, end: en.value } });
         sw.onclick = () => { sw.classList.toggle("on"); saveQuiet(); };
         st.onchange = en.onchange = saveQuiet;
-      }).catch(() => { if (hint) hint.textContent = tr("โหลดกฎไม่สำเร็จ"); });
+      }).catch(() => { if (hint) hint.textContent = tr("Failed to load rules"); });
       const tbtn = modalCard.querySelector("#ntfTest");
       if (tbtn) tbtn.onclick = () => uiPost("/notify/send", { kind: "system", title: "🔔 ทดสอบการแจ้งเตือน", body: "ถ้าเห็นอันนี้ แปลว่ากล่องแจ้งเตือนทำงาน — ลองปิดหน้าต่างนี้แล้วดูที่แถบข้าง 🔔 ด้วย" })
-        .then(() => { if (hint) hint.textContent = tr("ส่งแล้ว — ดูที่แถบข้าง 🔔 (และมือถือ ถ้าเปิดไว้)"); });
+        .then(() => { if (hint) hint.textContent = tr("Sent — check the 🔔 side panel (and your phone, if enabled)"); });
     } else if (tab === "threads") {
       fetch("/sessions/all").then((x) => x.json()).then((r) => {
         const box = modalCard.querySelector("#thlist");
@@ -3949,8 +3908,8 @@
         row.innerHTML = `<div class="meta"><b>${r}</b></div>` +
           `<div class="winbtn hide" title="Remove role">✕</div>`;
         row.querySelector(".winbtn").onclick = async () => {
-          if (!await confirmDanger(`${t("ลบ role")}: ${r}`,
-              t("role นี้จะถูกลบออกจากรายการ — agents ที่ตั้ง role นี้ไว้จะยังอยู่ แต่ role จะหายไป"), t("ลบ role"))) return;
+          if (!await confirmDanger(`${t("Delete role")}: ${r}`,
+              t("This role is removed from the list — agents already set to it stay, but the role itself is gone."), t("Delete role"))) return;
           api("/registry/role", { name: r, remove: true }).then(() => openSettings("roles"));
         };
         list.appendChild(row);
@@ -3968,13 +3927,13 @@
     const locked = !!(s && s.builtin);   // built-in = our baseline; view-only
     const dis = locked ? " disabled" : "";
     modalCard.innerHTML = hdr(locked ? "🔒 BUILT-IN SKILL" : id ? "🎯 EDIT SKILL" : "🎯 NEW SKILL") +
-      (locked ? `<div class="hint" style="margin-bottom:8px;opacity:.8">${tr("🔒 skill พื้นฐานของระบบ — แก้ไข/ลบไม่ได้ (กำหนดไว้ให้ถูกต้องแล้ว)")}</div>` : "") +
+      (locked ? `<div class="hint" style="margin-bottom:8px;opacity:.8">${tr("🔒 Built-in system skill — can't edit or delete (set up correctly for you)")}</div>` : "") +
       `<div class="field"><label>NAME</label><input id="sName" maxlength="60"${dis}></div>
        <div class="field"><label>DESCRIPTION (ให้ agent รู้ว่าควรหยิบใช้เมื่อไหร่)</label><input id="sDesc" maxlength="200"${dis}></div>
        <div class="field"><label>SKILL CONTENT — ขั้นตอน / วิธีทำ</label><textarea id="sBody" style="min-height:160px"${dis}></textarea></div>
        <div class="btnrow">
          ${id && !locked ? `<button class="danger" id="sDel">🗑 Delete</button>` : ""}
-         <button id="sCancel">${locked ? tr("ปิด") : "Cancel"}</button>
+         <button id="sCancel">${locked ? tr("Close") : "Cancel"}</button>
          ${locked ? "" : `<button class="primary" id="sSave">💾 Save</button>`}
        </div>`;
     modalCard.querySelector("#sName").value = s.name;
@@ -3994,7 +3953,7 @@
     };
     const del = modalCard.querySelector("#sDel");
     if (del) del.onclick = async () => {
-      if (!await confirmDanger(t("ลบ skill"), t("ลบ skill นี้ถาวร — agents ที่ใช้อยู่จะไม่มีทักษะนี้อีก"), t("ลบ skill"))) return;
+      if (!await confirmDanger(t("Delete skill"), t("Permanently delete this skill — agents using it lose the ability."), t("Delete skill"))) return;
       await api("/registry/skill", { id, remove: true });
       openSettings("skills");
     };
@@ -4100,12 +4059,12 @@
     // 🗣 voice preset picker + sample playback
     const vSel = modalCard.querySelector("#eVoice");
     if (vSel) {
-      vSel.innerHTML = `<option value="">${tr("🔇 ไม่มีเสียง")}</option>`;
+      vSel.innerHTML = `<option value="">${tr("🔇 No voice")}</option>`;
       fetch("/tts/presets").then((x) => x.json()).then((ps) => {
         // Group by gender (the ♀/♂ marker in the label) so the long list is
         // easy to scan: two labelled sections instead of one flat dropdown.
         const groups = { "♀": null, "♂": null, "•": null };
-        const grpName = { "♀": tr("เสียงผู้หญิง"), "♂": tr("เสียงผู้ชาย"), "•": tr("อื่นๆ") };
+        const grpName = { "♀": tr("Female voices"), "♂": tr("Male voices"), "•": tr("Other") };
         const ensure = (k) => {
           if (!groups[k]) { const g = document.createElement("optgroup"); g.label = grpName[k]; vSel.appendChild(g); groups[k] = g; }
           return groups[k];
@@ -4150,14 +4109,14 @@
       const menu = document.createElement("div");
       menu.className = "cbmenu";
       const search = document.createElement("input");
-      search.placeholder = "🔍 " + tr("ค้นหา");
+      search.placeholder = "🔍 " + tr("Search");
       search.style.cssText = "width:100%;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:9px 9px 0 0;padding:8px 12px;font-size:12px;background:#0e1626;color:var(--text)";
       const opts = document.createElement("div");
       menu.append(search, opts);
       box.append(chips, menu);
       const addBtn = document.createElement("div");
       addBtn.className = "chk"; addBtn.style.cssText = "border-style:dashed;cursor:pointer";
-      addBtn.textContent = "＋ " + tr("เพิ่ม");
+      addBtn.textContent = "＋ " + tr("Add");
       function renderChips() {
         chips.innerHTML = "";
         const picked = items.filter((it) => sel.has(it.val));
@@ -4165,7 +4124,7 @@
         if (!picked.length) {
           const e = document.createElement("span");
           e.style.cssText = "font-size:11px;color:var(--dim);align-self:center";
-          e.textContent = tr("ยังไม่ได้เลือก");
+          e.textContent = tr("None selected");
           chips.appendChild(e);
         }
         for (const it of picked) {
@@ -4181,7 +4140,7 @@
         const f = search.value.trim().toLowerCase();
         const avail = items.filter((it) => !sel.has(it.val) &&
           (!f || (it.label + " " + (it.tip || "")).toLowerCase().includes(f)));
-        opts.innerHTML = avail.length ? "" : `<div class="cbopt" style="opacity:.55;cursor:default">${tr("ไม่พบ")}</div>`;
+        opts.innerHTML = avail.length ? "" : `<div class="cbopt" style="opacity:.55;cursor:default">${tr("Not found")}</div>`;
         for (const it of avail) {
           const o = document.createElement("div");
           o.className = "cbopt"; o.title = it.tip || ""; o.textContent = it.label;
@@ -4339,7 +4298,7 @@
         const opts = curModels.filter(Boolean).filter((m) => !f || m.toLowerCase().includes(f));
         modelMenu.innerHTML = opts.length
           ? opts.map((m) => `<div class="cbopt">${esc(String(m))}</div>`).join("")
-          : `<div class="cbopt" style="opacity:.55;cursor:default">${tr("พิมพ์ชื่อโมเดลเองได้")}</div>`;
+          : `<div class="cbopt" style="opacity:.55;cursor:default">${tr("Type a model name")}</div>`;
         [...modelMenu.querySelectorAll(".cbopt")].forEach((o, i) => {
           if (opts[i] != null) o.onmousedown = (e) => { e.preventDefault(); modelInput.value = opts[i]; modelMenu.classList.remove("open"); };
         });
@@ -4352,7 +4311,7 @@
         const p = provSel.value;
         const connected = p === "claude" ? true : !!(pcAll[p] && pcAll[p].connected);
         // Can't save an agent onto a provider that isn't connected yet.
-        if (saveBtn) { saveBtn.disabled = !connected; saveBtn.title = connected ? "" : tr("⚠ ยังไม่ได้เชื่อมต่อ provider นี้"); }
+        if (saveBtn) { saveBtn.disabled = !connected; saveBtn.title = connected ? "" : tr("⚠ This provider isn't connected yet"); }
         if (!connected) { warn.style.display = "block"; modelWrap.style.display = "none"; return; }
         warn.style.display = "none"; modelWrap.style.display = "";
         // Known-good models first, then the usable live ones (drop image/tts/audio/
@@ -4413,7 +4372,7 @@
     // everyone who never made their own choice.
     const eBk = modalCard.querySelector("#eBackend");
     if (eBk) {
-      const opts = [["", tr("(ตามออฟฟิศ)")], ["local", tr("เครื่องนี้")]]
+      const opts = [["", tr("(follow office)")], ["local", tr("This machine")]]
         .concat(Object.entries(REGBACKENDS).map(([n, b]) =>
           [n, n + " · " + (b.kind === "docker" ? "🐳 " + (b.image || "") : "🌐 " + (b.host || ""))]));
       eBk.innerHTML = opts.map(([v, l]) =>
@@ -4460,8 +4419,8 @@
     }).catch(() => {});
     const del = modalCard.querySelector("#eDel");
     if (del) del.onclick = async () => {
-      if (!await confirmDanger(`${t("ลบ agent")}: ${(a && a.name) || id}`,
-          t("ลบพนักงานคนนี้ถาวร พร้อมความทรงจำและงานที่ผูกไว้ — กู้คืนไม่ได้"), t("ลบ agent"))) return;
+      if (!await confirmDanger(`${t("Delete agent")}: ${(a && a.name) || id}`,
+          t("Permanently delete this staff member, along with their memory and assigned work — this cannot be undone."), t("Delete agent"))) return;
       await api("/registry/agent/delete", { id });
       closeModal();
     };
@@ -4667,13 +4626,13 @@
       const del = row.querySelector('[title="ถอนการติดตั้ง"]');
       if (del) del.onclick = async (e) => {
         e.stopPropagation();   // never fall through to opening the (about-to-be-removed) panel
-        if (!(await confirmDanger(tr("ถอนการติดตั้ง plugin นี้?"),
-            `${p.name} · v${p.version || "?"}`, tr("ถอนการติดตั้ง")))) return;
+        if (!(await confirmDanger(tr("Uninstall this plugin?"),
+            `${p.name} · v${p.version || "?"}`, tr("Uninstall")))) return;
         const rr = await fetch("/plugins/remove", { method: "POST",
           headers: { "content-type": "application/json", "x-bagidea-ui": "1" },
           body: JSON.stringify({ id: p.id }) });
-        addChip(rr.ok ? tr("🗑 ถอน plugin แล้ว") + ": " + p.name
-                      : tr("✗ ถอนไม่สำเร็จ") + ": " + (await rr.text()).slice(0, 100));
+        addChip(rr.ok ? tr("🗑 Plugin removed") + ": " + p.name
+                      : tr("✗ Couldn't remove") + ": " + (await rr.text()).slice(0, 100));
         openPlugins();
       };
       box.appendChild(row);
@@ -4684,7 +4643,7 @@
     fetch("/plugins/library").then((x) => x.json()).then((lj) => {
       const lb = modalCard.querySelector("#plgLib"); if (!lb) return;
       const avail = (lj.library || []).filter((p) => !p.installed);
-      lb.innerHTML = avail.length ? "" : `<span style="font-size:11px;color:var(--dim)">${tr("ติดตั้งครบแล้ว")}</span>`;
+      lb.innerHTML = avail.length ? "" : `<span style="font-size:11px;color:var(--dim)">${tr("All installed")}</span>`;
       for (const p of avail) {
         const row = document.createElement("div"); row.className = "arow"; row.style.cursor = "default";
         row.innerHTML = `<div class="meta"><b>${esc(p.name)}</b><span>${esc(p.description || "")}${p.library && p.library.for ? " · " + esc(p.library.for) : ""}${p.library && p.library.needs ? " · ⚠ " + esc(p.library.needs) : ""}</span></div>` +
@@ -4693,7 +4652,7 @@
           row.querySelector(".winbtn").textContent = "…";
           const rr = await uiPost("/plugins/library/install", { id: p.id });
           const j = await rr.json().catch(async () => ({ ok: false, error: await rr.text() }));
-          addChip(j.ok ? tr("📦 ติดตั้งแล้ว") + ": " + p.name : tr("✗ ติดตั้งไม่สำเร็จ") + ": " + String(j.error || "").slice(0, 100));
+          addChip(j.ok ? tr("📦 Installed") + ": " + p.name : tr("✗ Install failed") + ": " + String(j.error || "").slice(0, 100));
           openPlugins();
         };
         lb.appendChild(row);
@@ -4711,7 +4670,7 @@
           if (nameEl && !nameEl.querySelector(".updbadge")) {
             const badge = document.createElement("span");
             badge.className = "updbadge";
-            badge.textContent = " ⬆ " + tr("อัปเดตได้");
+            badge.textContent = " ⬆ " + tr("Update available");
             badge.style.cssText = "color:#4ade80;font-size:10px;font-weight:600";
             nameEl.appendChild(badge);
           }
@@ -4726,7 +4685,7 @@
               body: JSON.stringify({ id }) });
             if (rr.ok) {
               const j = await rr.json().catch(() => ({}));
-              addChip("⬆ " + tr("อัปเดต plugin แล้ว") + ": " + id + (j.version ? " · v" + j.version : ""));
+              addChip("⬆ " + tr("Plugin updated") + ": " + id + (j.version ? " · v" + j.version : ""));
               openPlugins();
             } else { addChip("✗ " + (await rr.text()).slice(0, 120)); ub.textContent = "⬆"; }
           };
@@ -4778,8 +4737,8 @@
     modal.classList.add("open");
     modalCard.innerHTML = hdr(p.name) +
       `<iframe id="plgFrame" src="/plugin/${p.id}/panel" style="width:100%;height:60vh;border:none;border-radius:10px;background:#0c1322"></iframe>` +
-      (shellPost ? `<button class="bigbtn" id="plgWin" style="margin-top:8px">⤢ ${t("เปิดเป็นหน้าต่างแยก")}</button>` : "") +
-      `<button class="bigbtn" id="plgBack" style="margin-top:8px">← ${t("กลับ")}</button>`;
+      (shellPost ? `<button class="bigbtn" id="plgWin" style="margin-top:8px">⤢ ${t("Open as a separate window")}</button>` : "") +
+      `<button class="bigbtn" id="plgBack" style="margin-top:8px">← ${t("Back")}</button>`;
     // Inject the office's themed scrollbar into the panel iframe so EVERY plugin
     // (even ones whose author forgot the CSS) gets the slim on-theme scrollbar
     // instead of the chunky default one. Same-origin, so this is allowed.
@@ -4824,13 +4783,13 @@
     const r = await fetch("/layout").then((x) => x.json()).catch(() => ({ items: [] }));
     EDIT = { items: r.items || [], sel: -1, asset: null };
     modalCard.innerHTML = hdr("🎨 จัดออฟฟิศ (Editor)") +
-      `<div style="font-size:11px;color:var(--dim);margin-bottom:8px">${t("คลิกบนผังเพื่อวาง · ลากเพื่อย้าย · ดับเบิลคลิกเพื่อลบ")}</div>
+      `<div style="font-size:11px;color:var(--dim);margin-bottom:8px">${t("Click to place · drag to move · double-click to remove")}</div>
        <div id="edPalette" class="edpal"></div>
        <div id="edGrid" class="edgrid"></div>
        <div id="edProps"></div>
        <div class="btnrow" style="margin-top:10px">
-         <button class="danger" id="edClear">🗑 ${t("ล้างทั้งหมด")}</button>
-         <button class="primary" id="edSave">💾 ${t("บันทึกผัง")}</button>
+         <button class="danger" id="edClear">🗑 ${t("Clear all")}</button>
+         <button class="primary" id="edSave">💾 ${t("Save layout")}</button>
        </div>`;
     // show the real office (live top-down render) behind the grid so you can
     // see the rooms and place relative to them.
@@ -4962,7 +4921,7 @@
     const bg = s.budget || null;
     const usdB = (n) => "$" + (Math.round(Number(n || 0) * 100) / 100).toFixed(2);
     const budgetLine = bg ? `<div style="font-size:11.5px;margin:0 0 8px;padding:7px 10px;border-radius:9px;border:1px solid ${bg.office.cap && bg.office.spent >= bg.office.cap ? "#ff544888" : bg.office.cap && bg.office.spent >= bg.office.cap * bg.warnAt ? "#ffb05488" : "var(--line)"};background:rgba(255,255,255,0.03)">
-        💸 <b>${usdB(bg.office.spent)}</b>${bg.office.estimated ? " ≈" : ""} ${tr("วันนี้")}${bg.office.cap ? ` / ${usdB(bg.office.cap)} (${Math.round(bg.office.spent / bg.office.cap * 100)}%)` : ` <span style="color:var(--dim)">· ${tr("ยังไม่ตั้งงบ")} — ⚙ → 💸 BUDGET</span>`}
+        💸 <b>${usdB(bg.office.spent)}</b>${bg.office.estimated ? " ≈" : ""} ${tr("today")}${bg.office.cap ? ` / ${usdB(bg.office.cap)} (${Math.round(bg.office.spent / bg.office.cap * 100)}%)` : ` <span style="color:var(--dim)">· ${tr("No budget set")} — ⚙ → 💸 BUDGET</span>`}
       </div>` : "";
     box.innerHTML = budgetLine +
       `<div class="statgrid">
@@ -5143,7 +5102,7 @@
       const projId = (p) => p.dir || p.name;
       const projPin = PROJECTS_CACHE.filter((p) => isPinned("projects", projId(p)));
       const projRest = PROJECTS_CACHE.filter((p) => !isPinned("projects", projId(p)));
-      const groups = [[tr("📌 ปักหมุด"), projPin],
+      const groups = [[tr("📌 Pinned"), projPin],
         ["สร้างโดยออฟฟิศ 🏠", projRest.filter((p) => p.created)],
         ["ลงทะเบียนจากภายนอก 🔗", projRest.filter((p) => !p.created)]];
       for (const [gname, list] of groups) {
@@ -5353,13 +5312,13 @@
       const r = await fetch("/tasks/board").then((x) => x.json()).catch(() => null);
       if (!r || seq !== opsSeq) return;
       const agents = r.agents || {};
-      const who = (id) => id === "you" ? tr("ฉัน") : (agents[id] || id);
+      const who = (id) => id === "you" ? tr("Me") : (agents[id] || id);
       const sel = modalCard.querySelector("#bdOwner");
-      sel.innerHTML = `<option value="you">${tr("ฉัน")}</option>` +
+      sel.innerHTML = `<option value="you">${tr("Me")}</option>` +
         Object.entries(agents).filter(([id]) => id !== "ceo").map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("");
       const sm = r.summary || {};
       modalCard.querySelector("#bdSummary").textContent =
-        `${sm.open || 0} ${tr("ค้าง")} · ${sm.doing || 0} ${tr("กำลังทำ")} · ${sm.waiting || 0} ${tr("รอ")} · ${sm.overdue || 0} ${tr("เลยกำหนด")} · ${sm.doneToday || 0} ${tr("เสร็จวันนี้")}`;
+        `${sm.open || 0} ${tr("open")} · ${sm.doing || 0} ${tr("In progress")} · ${sm.waiting || 0} ${tr("pending")} · ${sm.overdue || 0} ${tr("overdue")} · ${sm.doneToday || 0} ${tr("done today")}`;
       const refresh = () => { if (modal.classList.contains("open") && modalCard.querySelector("#bdCols")) openOps("board"); };
       modalCard.querySelector("#bdAdd").onclick = async () => {
         const title = modalCard.querySelector("#bdTitle").value.trim(); if (!title) return;
@@ -5376,15 +5335,15 @@
         const rec = t.recurrence ? (t.recurrence.every) : "";
         ed.innerHTML = `<div class="field" style="margin-bottom:8px">
             <input id="ce_title" maxlength="200" style="width:100%;margin-bottom:6px">
-            <textarea id="ce_detail" style="width:100%;min-height:48px;margin-bottom:6px" placeholder="${tr("รายละเอียด…")}"></textarea>
+            <textarea id="ce_detail" style="width:100%;min-height:48px;margin-bottom:6px" placeholder="${tr("Details…")}"></textarea>
             <div class="assistrow" style="flex-wrap:wrap">
               <select id="ce_owner" style="flex:1 1 120px">${sel.innerHTML}</select>
               <input id="ce_due" type="datetime-local" style="flex:1 1 150px" value="${toLocal(t.due)}">
               <select id="ce_pri" style="flex:0 0 110px"><option value="1">🔴 P1</option><option value="2">🟡 P2</option><option value="3">⚪ P3</option><option value="4">⚫ P4</option></select>
-              <select id="ce_rec" style="flex:0 0 120px"><option value="">${tr("ไม่ซ้ำ")}</option><option value="day">${tr("ทุกวัน")}</option><option value="week">${tr("ทุกสัปดาห์")}</option><option value="month">${tr("ทุกเดือน")}</option></select>
+              <select id="ce_rec" style="flex:0 0 120px"><option value="">${tr("No repeat")}</option><option value="day">${tr("Daily")}</option><option value="week">${tr("Weekly")}</option><option value="month">${tr("Monthly")}</option></select>
             </div>
             <div class="assistrow" style="margin-top:6px;flex-wrap:wrap;align-items:center">
-              <span style="font-size:11px;color:var(--dim)">🔒 ${tr("รอให้เสร็จก่อน")}:</span>
+              <span style="font-size:11px;color:var(--dim)">🔒 ${tr("Wait for these first")}:</span>
               <select id="ce_dep" multiple style="flex:1 1 200px;min-height:44px;font-size:11px">${openCards.filter((c) => c.id !== t.id).map((c) => `<option value="${c.id}"${(t.dependsOn || []).includes(c.id) ? " selected" : ""}>${esc(c.title)}</option>`).join("")}</select>
             </div>
             <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
@@ -5404,7 +5363,7 @@
             dependsOn: [...ed.querySelector("#ce_dep").selectedOptions].map((o) => o.value) }).then(refresh);
         };
         ed.querySelector("#ce_done").onclick = () => uiPost("/tasks/move", { id: t.id, status: "done" }).then(refresh);
-        ed.querySelector("#ce_del").onclick = () => askConfirm(tr("ลบการ์ดนี้?")).then((ok) => ok && uiPost("/tasks/delete", { id: t.id }).then(refresh));
+        ed.querySelector("#ce_del").onclick = () => askConfirm(tr("Delete this card?")).then((ok) => ok && uiPost("/tasks/delete", { id: t.id }).then(refresh));
         ed.scrollIntoView({ block: "nearest" });
       };
       for (const [st, label] of [["todo", "📝 TODO"], ["doing", "🔨 DOING"], ["waiting", "⏸ WAITING"], ["done", "✅ DONE"]]) {
@@ -5438,8 +5397,8 @@
         box.innerHTML = `<div class="field" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
             <label style="margin:0">💡 ข้อเสนอโปรเจคจากทีม — รอคุณตัดสิน</label>
             <span style="display:flex;gap:6px;flex:none">
-              <button id="prClearSel" class="danger" style="font:inherit;font-size:10.5px;padding:5px 9px;border-radius:8px;opacity:.45;pointer-events:none">${t("🧹 ล้างที่เลือก")}</button>
-              <button id="prClearAll" class="danger" style="font:inherit;font-size:10.5px;padding:5px 9px;border-radius:8px">${t("🧹 ล้างทั้งหมด")}</button>
+              <button id="prClearSel" class="danger" style="font:inherit;font-size:10.5px;padding:5px 9px;border-radius:8px;opacity:.45;pointer-events:none">${t("🧹 Clear selected")}</button>
+              <button id="prClearAll" class="danger" style="font:inherit;font-size:10.5px;padding:5px 9px;border-radius:8px">${t("🧹 Clear all")}</button>
             </span>
           </div>`;
         const clearSelBtn = box.querySelector("#prClearSel");
@@ -5447,7 +5406,7 @@
           const n = selected.size;
           clearSelBtn.style.opacity = n ? "1" : ".45";
           clearSelBtn.style.pointerEvents = n ? "auto" : "none";
-          clearSelBtn.textContent = n ? `${t("🧹 ล้างที่เลือก")} (${n})` : t("🧹 ล้างที่เลือก");
+          clearSelBtn.textContent = n ? `${t("🧹 Clear selected")} (${n})` : t("🧹 Clear selected");
         };
         for (const p of pinFirst("proposals", pending, (x) => x.id)) {
           const card = document.createElement("div");
@@ -5487,16 +5446,16 @@
         modalCard.scrollTop = _opsScroll.jobs || 0;
         clearSelBtn.onclick = async () => {
           if (!selected.size) return;
-          if (!await confirmDanger(t("ลบ"),
-              t("ล้างข้อเสนอที่เลือกทิ้ง? ข้อเสนอจะหายไปจากรายการ (ไม่ส่งข้อความถึงทีม)"), t("🧹 ล้างที่เลือก"))) return;
+          if (!await confirmDanger(t("Delete"),
+              t("Clear the selected proposals? They’ll vanish from the list (no message is sent to the team)."), t("🧹 Clear selected"))) return;
           await api("/proposals/dismiss", { ids: [...selected] });
-          addChip(t("🧹 ล้างข้อเสนอที่เลือกแล้ว")); openOps("jobs");
+          addChip(t("🧹 Cleared the selected proposals")); openOps("jobs");
         };
         box.querySelector("#prClearAll").onclick = async () => {
-          if (!await confirmDanger(t("ลบ"),
-              t("ล้างข้อเสนอทั้งหมดทิ้ง? ทุกข้อเสนอจะหายไปจากรายการ (ไม่ส่งข้อความถึงทีม)"), t("🧹 ล้างทั้งหมด"))) return;
+          if (!await confirmDanger(t("Delete"),
+              t("Clear ALL proposals? Every proposal vanishes from the list (no message is sent to the team)."), t("🧹 Clear all"))) return;
           await api("/proposals/dismiss", { all: true });
-          addChip(t("🧹 ล้างข้อเสนอทั้งหมดแล้ว")); openOps("jobs");
+          addChip(t("🧹 Cleared all proposals")); openOps("jobs");
         };
       });
       const sel = modalCard.querySelector("#jAgent");
@@ -5623,8 +5582,8 @@
       fileInp.onchange = () => {
         const f = fileInp.files && fileInp.files[0]; if (!f) return;
         f.text().then((text) => fetch("/calendar/import", { method: "POST", headers: { "content-type": "text/calendar", "x-bagidea-ui": "1" }, body: text }))
-          .then((x) => x.json()).then((j) => { addChip(`📥 ${tr("นำเข้าแล้ว")} ${j.added} · ${tr("อัปเดต")} ${j.updated}`); openOps("cal"); })
-          .catch(() => addChip(tr("นำเข้าไม่สำเร็จ")));
+          .then((x) => x.json()).then((j) => { addChip(`📥 ${tr("Imported")} ${j.added} · ${tr("updated")} ${j.updated}`); openOps("cal"); })
+          .catch(() => addChip(tr("Import failed")));
       };
       const r = await fetch("/calendar").then((x) => x.json()).catch(() => ({ cal: [], upcoming: [] }));
       if (seq !== opsSeq) return;
@@ -5644,9 +5603,9 @@
         const del = () => api("/calendar", { remove: c.id }).then(() => openOps("cal"));
         const view = () => {
           row.style.display = ""; row.style.borderLeft = soon ? "3px solid #ffcf5e" : ""; row.style.background = soon ? "rgba(255,207,94,0.08)" : "";
-          const when = o.allDay ? tr("ทั้งวัน") : new Date(o.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + (o.end ? "–" + new Date(o.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
+          const when = o.allDay ? tr("All day") : new Date(o.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + (o.end ? "–" + new Date(o.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
           row.innerHTML = `<div class="meta"><b>${soon ? "🔔 " : o.recurring ? "🔁 " : "📅 "}${esc(c.title)}</b>
-              <span>${esc(when)}${c.remindMin ? " · " + tr("เตือนก่อน") + " " + c.remindMin + " " + tr("นาที") : ""}${c.agent ? " · " + esc(nameOf(c.agent)) : ""}${soon ? " · ⚠ " + tr("ใกล้ถึงแล้ว") : ""}</span></div>` +
+              <span>${esc(when)}${c.remindMin ? " · " + tr("remind before") + " " + c.remindMin + " " + tr("mins") : ""}${c.agent ? " · " + esc(nameOf(c.agent)) : ""}${soon ? " · ⚠ " + tr("coming up") : ""}</span></div>` +
             `<div class="winbtn" title="แก้ไข">✎</div><div class="winbtn hide" title="ลบ">✕</div>`;
           const wb = row.querySelectorAll(".winbtn");
           wb[0].onclick = edit; wb[1].onclick = del;
@@ -5658,7 +5617,7 @@
             `<input id="ce_t" style="width:100%;margin-bottom:6px">
              <div class="assistrow" style="margin-bottom:8px;flex-wrap:wrap">
                <input id="ce_at" type="datetime-local" value="${toLocal(c.at)}" style="flex:1 1 170px">
-               <select id="ce_rep" style="flex:0 0 130px"><option value="">${tr("ไม่ซ้ำ")}</option><option value="daily">${tr("ทุกวัน")}</option><option value="weekdays">${tr("ทุกวันทำงาน")}</option><option value="weekly">${tr("ทุกสัปดาห์")}</option><option value="monthly">${tr("ทุกเดือน")}</option></select>
+               <select id="ce_rep" style="flex:0 0 130px"><option value="">${tr("No repeat")}</option><option value="daily">${tr("Daily")}</option><option value="weekdays">${tr("Weekdays")}</option><option value="weekly">${tr("Weekly")}</option><option value="monthly">${tr("Monthly")}</option></select>
                <input id="ce_rm" type="number" min="0" value="${c.remindMin || 0}" style="flex:0 0 70px" title="REMIND MIN">
              </div>
              <div style="display:flex;gap:6px">
@@ -5712,10 +5671,10 @@
         // Collapsed: a one-line preview (long notes no longer overflow the row).
         // Click it to open the full note — readable AND editable, not delete-only.
         const view = () => {
-          row.innerHTML = `<div class="meta" style="cursor:pointer;flex:1;min-width:0" title="${t("คลิกเพื่อเปิด/แก้ไข")}">
+          row.innerHTML = `<div class="meta" style="cursor:pointer;flex:1;min-width:0" title="${t("Click to open/edit")}">
               <b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${n.who === "you" ? "🧑‍💼" : "🤖"} ${safe}</b>
               <span>${new Date(n.ts).toLocaleString()}</span></div>
-            <div class="winbtn hide" title="${t("ลบ")}">✕</div>`;
+            <div class="winbtn hide" title="${t("Delete")}">✕</div>`;
           row.querySelector(".meta").onclick = edit;
           row.querySelector(".winbtn").onclick = del;
         };
@@ -5724,9 +5683,9 @@
               <textarea class="nEdit" maxlength="500" spellcheck="false"
                 style="width:100%;min-height:96px;font:inherit;font-size:13px;line-height:1.5;color:var(--text);background:rgba(255,255,255,0.05);border:1px solid var(--line);border-radius:10px;padding:8px 11px;outline:none;resize:vertical;overflow-wrap:break-word;word-break:break-word"></textarea>
               <div class="assistrow" style="margin-top:6px">
-                <button class="primary nSave" style="flex:1">💾 ${t("บันทึก")}</button>
-                <button class="send nCancel" title="${t("ยกเลิก")}">↩</button>
-                <button class="danger nDel" title="${t("ลบ")}">🗑</button>
+                <button class="primary nSave" style="flex:1">💾 ${t("Save")}</button>
+                <button class="send nCancel" title="${t("Cancel")}">↩</button>
+                <button class="danger nDel" title="${t("Delete")}">🗑</button>
               </div></div>`;
           const ta = row.querySelector(".nEdit"); ta.value = n.text; ta.focus();
           row.querySelector(".nSave").onclick = async () => {
@@ -6218,7 +6177,7 @@
   function pinBtn(kind, id) {
     const on = isPinned(kind, id);
     return `<div class="winbtn pinbtn" data-pinkind="${kind}" data-pinid="${esc(String(id))}" ` +
-      `title="${on ? tr("เลิกปักหมุด") : tr("ปักหมุด")}" style="${on ? "" : "opacity:.4"}">📌</div>`;
+      `title="${on ? tr("Unpin") : tr("Pin")}" style="${on ? "" : "opacity:.4"}">📌</div>`;
   }
   // Wire every pin button inside `root`; `rerender()` runs after a toggle.
   function wirePins(root, rerender) {
@@ -6245,9 +6204,9 @@
            <div style="font-size:12px;color:#aebbd0;line-height:1.6;margin-bottom:15px">${body || ""}</div>
            <div style="display:flex;gap:9px;justify-content:flex-end">
              <button class="cdNo" style="font:inherit;font-size:12px;padding:8px 15px;border-radius:9px;
-               border:1px solid #2a3a55;background:transparent;color:#cdd8ea;cursor:pointer">${t("ยกเลิก")}</button>
+               border:1px solid #2a3a55;background:transparent;color:#cdd8ea;cursor:pointer">${t("Cancel")}</button>
              <button class="cdYes" style="font:inherit;font-size:12px;padding:8px 16px;border-radius:9px;
-               border:1px solid #d9483b;background:#c2362a;color:#fff;font-weight:700;cursor:pointer">${confirmLabel || t("ลบ")}</button>
+               border:1px solid #d9483b;background:#c2362a;color:#fff;font-weight:700;cursor:pointer">${confirmLabel || t("Delete")}</button>
            </div>
          </div>`;
       const close = (val) => { window.removeEventListener("keydown", onKey); ov.remove(); resolve(val); };
@@ -6271,11 +6230,11 @@
       ov.innerHTML =
         `<div style="width:min(380px,88vw);background:#0e1626;border:1px solid #2a3a55;border-radius:14px;padding:18px">
            <div style="font-size:14px;font-weight:700;color:#9fd0ff;margin-bottom:6px">📦 ${esc(id)}</div>
-           <div style="font-size:12px;color:#aebbd0;line-height:1.6;margin-bottom:15px">${tr("ติดตั้งทับตัวเดิม หรือ ติดตั้งเป็นตัวใหม่?")}</div>
+           <div style="font-size:12px;color:#aebbd0;line-height:1.6;margin-bottom:15px">${tr("Overwrite the existing one, or install as a new copy?")}</div>
            <div style="display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap">
-             <button class="dcCancel" style="font:inherit;font-size:12px;padding:8px 14px;border-radius:9px;border:1px solid #2a3a55;background:transparent;color:#cdd8ea;cursor:pointer">${t("ยกเลิก")}</button>
-             <button class="dcNew" style="font:inherit;font-size:12px;padding:8px 14px;border-radius:9px;border:1px solid #3a5a86;background:#1c3050;color:#dbe7ff;cursor:pointer">${tr("ติดตั้งเป็นตัวใหม่")}</button>
-             <button class="dcOver" style="font:inherit;font-size:12px;padding:8px 15px;border-radius:9px;border:1px solid #c08a2a;background:#9c6f1f;color:#fff;font-weight:700;cursor:pointer">${tr("ทับตัวเดิม")}</button>
+             <button class="dcCancel" style="font:inherit;font-size:12px;padding:8px 14px;border-radius:9px;border:1px solid #2a3a55;background:transparent;color:#cdd8ea;cursor:pointer">${t("Cancel")}</button>
+             <button class="dcNew" style="font:inherit;font-size:12px;padding:8px 14px;border-radius:9px;border:1px solid #3a5a86;background:#1c3050;color:#dbe7ff;cursor:pointer">${tr("Install as new")}</button>
+             <button class="dcOver" style="font:inherit;font-size:12px;padding:8px 15px;border-radius:9px;border:1px solid #c08a2a;background:#9c6f1f;color:#fff;font-weight:700;cursor:pointer">${tr("Overwrite")}</button>
            </div>
          </div>`;
       const close = (v) => { window.removeEventListener("keydown", onKey); ov.remove(); resolve(v); };
@@ -6520,7 +6479,7 @@
     else if (ev.type === "task.started") {
       missions[key] = { agent: ev.agent, state: "running" }; renderMissions();
       ensureAgent(ev.agent, "working");
-      if (viewingLive(ev)) showTyping("🧠", tr("กำลังคิดและวางแผน…"));
+      if (viewingLive(ev)) showTyping("🧠", tr("Thinking & planning…"));
     }
     else if (ev.type === "task.completed") {
       if (missions[key]) { missions[key].state = "done"; renderMissions(); }
@@ -6548,7 +6507,7 @@
       if (!ev.replay && watching && (CUR[target] === ev.from || !CUR[target])) {
         SESS[target] = ev.to;
         CUR[target] = ev.to;
-        addChip(tr("🧵 บทสนทนายาวขึ้น — ย้ายไป thread ใหม่ (auto-compact)"));
+        addChip(tr("🧵 Conversation got long — moved to a new thread (auto-compact)"));
         refreshThreadBar(true);
       }
     }
@@ -6575,32 +6534,32 @@
     else if (ev.type === "trust.withdrawn") removeTrustCard(ev.trust);
     else if (ev.type === "trust.approved" || ev.type === "trust.denied") {
       removeTrustCard(ev.trust);
-      if (!ev.replay) addLog(`🛡 ${tr("โปรเจค")} <b>${esc(ev.project || "")}</b> — <b>${
-        ev.type === "trust.approved" ? tr("อนุมัติ hook แล้ว") : tr("ไม่อนุมัติ hook")}</b>`);
+      if (!ev.replay) addLog(`🛡 ${tr("Project")} <b>${esc(ev.project || "")}</b> — <b>${
+        ev.type === "trust.approved" ? tr("hooks approved") : tr("hooks not allowed")}</b>`);
     }
     else if (ev.type === "ceo.summon") {
       // Direct feedback in the CEO pane (you just gave the order) — log otherwise.
       if (!ev.replay) {
-        addLog(`👑 ${tr("CEO เรียก")} <b>${nameOf("main")}</b> ${tr("เข้ารับคำสั่ง")}`);
-        if (target === "ceo") addChip(`👑 <b>${nameOf("main")}</b> ${tr("กำลังเดินมารับคำสั่ง…")}`);
+        addLog(`👑 ${tr("CEO summoned")} <b>${nameOf("main")}</b> ${tr("to receive orders")}`);
+        if (target === "ceo") addChip(`👑 <b>${nameOf("main")}</b> ${tr("Walking over to receive orders…")}`);
       }
     }
     else if (ev.type === "task.delegated") {
       if (!ev.replay) {
-        addLog(`📋 <b>${nameOf("main")}</b> ${tr("มอบหมายงานให้")} <b>${nameOf(ev.target)}</b>`);
-        if (target === "ceo") addChip(`📋 ${tr("มอบหมายงานให้")} <b>${nameOf(ev.target)}</b>`);
+        addLog(`📋 <b>${nameOf("main")}</b> ${tr("assigned work to")} <b>${nameOf(ev.target)}</b>`);
+        if (target === "ceo") addChip(`📋 ${tr("assigned work to")} <b>${nameOf(ev.target)}</b>`);
       }
     }
     else if (ev.type === "ceo.report") {
       if (!ev.replay) {
-        addLog(`📨 <b>${nameOf("main")}</b> ${tr("ส่งสรุปงานให้ CEO")}`);
-        if (target === "ceo") addChip(`📨 <b>${nameOf("main")}</b> ${tr("เดินมาส่งสรุปงานแล้ว ↑")}`);
+        addLog(`📨 <b>${nameOf("main")}</b> ${tr("Sends work summary to CEO")}`);
+        if (target === "ceo") addChip(`📨 <b>${nameOf("main")}</b> ${tr("Here with the work summary ↑")}`);
       }
     }
     else if (ev.type === "reminder") {
       if (!ev.replay) {
-        addChip(`🔔 <b>${tr("เตือนนัด:")}</b> ${esc(String(ev.text))} (${new Date(ev.at).toLocaleTimeString()})`);
-        addLog(`🔔 ${tr("เตือนนัด:")} <b>${esc(String(ev.text))}</b>`);
+        addChip(`🔔 <b>${tr("Reminder:")}</b> ${esc(String(ev.text))} (${new Date(ev.at).toLocaleTimeString()})`);
+        addLog(`🔔 ${tr("Reminder:")} <b>${esc(String(ev.text))}</b>`);
         uiSnd("alert");
       }
     }
@@ -6873,7 +6832,7 @@
     uiSnd("send");
     const d = addMsg("you", null, prompt || "(ส่งไฟล์แนบ)");
     for (const f of files) d.appendChild(mediaNode(f.url, f.kind, f.name, f.path || f.url));
-    showTyping("⏳", tr("กำลังรับคำสั่ง…"));  // instant feedback while the agent spins up (no more dead silence)
+    showTyping("⏳", tr("Receiving order…"));  // instant feedback while the agent spins up (no more dead silence)
     if (files.length) {
       prompt += "\n\n[ไฟล์แนบจากผู้ใช้ — เปิดดูได้ด้วย Read]:\n" +
         files.map((f) => "- " + f.path).join("\n");

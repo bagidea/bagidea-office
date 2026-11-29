@@ -61,11 +61,19 @@ export function verify() {
   const thFile = path.join(SEED, "th.json");
   if (fs.existsSync(thFile)) {
     const th = read(thFile);
+    const extra0 = fs.existsSync(path.join(B, "th-extra.json")) ? read(path.join(B, "th-extra.json")) : {};
     for (const [en, thai] of Object.entries(th)) {
       if (!hasEnglish(en) || hasThai(en)) errs.push(`th.json key is not English: ${JSON.stringify(en).slice(0, 40)}`);
       if (!hasThai(thai)) errs.push(`th.json value has no Thai: ${JSON.stringify(en).slice(0, 40)}`);
-      if (bridge[thai] !== en) errs.push(`th.json entry is not an original pair: ${JSON.stringify(en).slice(0, 40)} -> ${JSON.stringify(thai).slice(0, 40)}`);
+      if (bridge[thai] !== en && extra0[en] !== thai) errs.push(`th.json entry is not an original pair: ${JSON.stringify(en).slice(0, 40)} -> ${JSON.stringify(thai).slice(0, 40)}`);
       if (tokens(en) !== tokens(thai)) errs.push(`th.json placeholder mismatch: ${JSON.stringify(en).slice(0, 40)}`);
+    }
+    const extra = fs.existsSync(path.join(B, "th-extra.json")) ? read(path.join(B, "th-extra.json")) : {};
+    for (const [en, thai] of Object.entries(extra)) {
+      if (!(thai in bridge)) errs.push(`th-extra Thai is not a bridged Thai string: ${JSON.stringify(thai).slice(0, 40)}`);
+      if (en === bridge[thai]) errs.push(`th-extra repeats the bridge: ${JSON.stringify(en).slice(0, 40)}`);
+      if (!hasEnglish(en) || hasThai(en)) errs.push(`th-extra key is not English: ${JSON.stringify(en).slice(0, 40)}`);
+      if (tokens(en) !== tokens(thai)) errs.push(`th-extra placeholder mismatch: ${JSON.stringify(en).slice(0, 40)}`);
     }
     for (const [thai, en] of Object.entries(bridge))
       if (hasThai(thai) && !(en in th)) errs.push(`bridged English key missing from th.json: ${JSON.stringify(en).slice(0, 40)}`);
