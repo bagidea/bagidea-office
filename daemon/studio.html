@@ -241,7 +241,7 @@
       const lang = reg.lang || "en";
       if (lang !== "en" && window.WinLang) {
         L = lang;
-        WL = await WinLang.build(lang, { source: "en" });
+        WL = await WinLang.build(lang);
         const apply = () => {
           UI[lang] = {};
           for (const k in UI.en) UI[lang][k] = WL.map[UI.en[k]] || UI.en[k];

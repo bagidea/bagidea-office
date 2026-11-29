@@ -35,21 +35,19 @@ test("tr() / t() arguments are English and Thai users have a translation for eac
 test("the overlay no longer bypasses any language: th goes through TR like the rest", () => {
   assert.ok(!/LANG\s*===\s*"th"\s*\|\|\s*!s/.test(HTML), "tr() has no th bypass");
   assert.ok(!/if \(LANG !== "th"\) loadTR\(\)/.test(HTML));
-  assert.match(HTML, /THAI\.test\(key\) && LANG !== "th"/);
+  assert.ok(!/THAI/.test(HTML), "the overlay has no Thai detector any more");
 });
 
-test("the only Thai left in overlay.html is the detector", () => {
-  const left = HTML.split("\n").filter((l) => hasThai(l)).map((l) => l.trim());
-  assert.equal(left.length, 1, left.join("\n"));
-  assert.ok(left.some((l) => l.startsWith("const THAI = ")), "the Thai detector");
+test("overlay.html has no Thai left at all", () => {
+  assert.deepEqual(HTML.split("\n").filter((l) => hasThai(l)).map((l) => l.trim()), []);
 });
 
 test("English is sent for translation only by tr(), never sniffed from the page", () => {
-  assert.match(HTML, /function tr\(s\) \{[\s\S]{0,700}ENGLISH\.test\(k\) && !THAI\.test\(k\)[\s\S]{0,200}_pending\.add\(k\)/);
-  // the DOM walker queues Thai only (the daemon's own messages), never English
+  assert.match(HTML, /function tr\(s\) \{[\s\S]{0,700}ENGLISH\.test\(k\)[\s\S]{0,200}_pending\.add\(k\)/);
+  // the DOM walker queues nothing: it only applies translations it already has
   const walk = HTML.slice(HTML.indexOf("function applyI18n"), HTML.indexOf("async function fetchTR"));
   assert.ok(!/ENGLISH/.test(walk), "applyI18n does not queue English");
-  assert.equal((walk.match(/_pending\.add\(key\)/g) || []).length, 2);
+  assert.ok(!/_pending\.add/.test(walk), "applyI18n does not queue anything");
 });
 
 test("the LLM-facing attachment prompt is not routed through tr()", () => {

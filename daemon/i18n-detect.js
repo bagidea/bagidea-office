@@ -1,6 +1,5 @@
-// Script detectors shared by the daemon, the tests and the scripts.
-// The overlay is one HTML file and keeps a one-line copy of the Thai regex;
-// i18n-detect.test.js asserts the copy matches this module.
+// Script detectors shared by the daemon, the tests and the scripts. English is the source
+// language of the UI; hasThai is how the tests and the inventory prove no Thai source is left.
 "use strict";
 
 const THAI_RE = /[฀-๿]/;
@@ -19,11 +18,4 @@ function isTranslatable(s) {
   return hasEnglish(t) && !hasThai(t) && !NON_PROSE_RE.test(t);
 }
 
-// "th" | "en" | "none" — used while sources are mid-migration.
-function sourceKind(s) {
-  if (hasThai(s)) return "th";
-  if (hasEnglish(s)) return "en";
-  return "none";
-}
-
-module.exports = { THAI_RE, ENGLISH_RE, hasThai, hasEnglish, isTranslatable, sourceKind };
+module.exports = { THAI_RE, ENGLISH_RE, hasThai, hasEnglish, isTranslatable };

@@ -1081,7 +1081,7 @@ try {
     const runDir = path.join(__dirname, "i18n");
     if (!fs.existsSync(seedDir)) return;
     fs.mkdirSync(runDir, { recursive: true });
-    // Each cache answers Thai keys AND the English key of the same string (see i18n-seed.js).
+    // Each cache is keyed by the English source string (see i18n-seed.js).
     for (const [lang, seed] of Object.entries(i18nSeed.buildSeeds(seedDir))) {
       const f = lang + ".json";
       let run = {};
@@ -7656,8 +7656,8 @@ end tell`;
     // now-strip chrome) can be translated inline too.
     const L = String((req.url.split("?")[1] || "").replace(/^lang=/, "")).toLowerCase();
     let map = {};
-    // Any language, "th" and "en" included: which source language a surface is written in
-    // is the surface's business (it may bypass this call), not the server's.
+    // Any language, "th" and "en" included: English is the source, so a surface in English bypasses
+    // this call, and every other language (Thai too) is a table keyed by the English string.
     if (/^[a-z]{2}$/.test(L)) {
       try { map = JSON.parse(fs.readFileSync(path.join(__dirname, "i18n", L + ".json"), "utf8")); } catch {}
     }
@@ -7667,7 +7667,7 @@ end tell`;
   } else if (req.method === "POST" && req.url === "/i18n") {
     // 🌐 auto-translate UI strings to any language via Gemini, cached to
     // disk (daemon/i18n/<lang>.json) so it's instant + shared next time.
-    // The overlay sends the Thai strings it finds on screen; we return the
+    // The overlay sends the English strings it asks tr() for; we return the
     // full map for those, translating only the ones not yet cached.
     readBody(req, (body) => {
       try {
@@ -7697,18 +7697,17 @@ end tell`;
         const gm = (reg.apiKeys || {}).GEMINI_API_KEY;
         if (!missing.length || !gm) return;
         const langName = i18nSeed.LANG_NAMES[L] || L;
-        // Only Thai or English prose is ever sent out, each with its own source language;
-        // a string already in the target language, or a URL/number, is not.
+        // Only English prose is ever sent out; a URL, a number or anything with Thai in it is not.
         const chunks = [];
-        for (const { from, strings: list } of i18nSeed.planGapFill(missing, L))
-          for (let i = 0; i < list.length; i += 60) chunks.push({ from, list: list.slice(i, i + 60) });
+        const list = i18nSeed.planGapFill(missing, L);
+        for (let i = 0; i < list.length; i += 60) chunks.push({ list: list.slice(i, i + 60) });
         if (!chunks.length) return;
         let pending = chunks.length;
         const finish = () => { if (--pending <= 0) {
           try { const tmp = file + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(cache)); fs.renameSync(tmp, file); } catch {}
         } };
-        for (const { from, list: chunk } of chunks) {
-          const prompt = i18nSeed.gapPrompt(from, langName, chunk);
+        for (const { list: chunk } of chunks) {
+          const prompt = i18nSeed.gapPrompt(langName, chunk);
           const reqBody = JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { responseMimeType: "application/json", temperature: 0.2 },

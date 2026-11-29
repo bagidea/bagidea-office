@@ -135,7 +135,7 @@
   // English source via the daemon. Gaps fill in the background and re-render. A catalog entry
   // that ships its own Thai (web/tools.json "th") keeps it for Thai.
   async function buildLang(lang) {
-    WL = await WinLang.build(lang, { source: "en" });
+    WL = await WinLang.build(lang);
     const source = [];
     for (const k in UI.en) source.push(UI.en[k]);
     if (lang !== "th") for (const c of CATALOG) for (const k in (c.en||{})) source.push(c.en[k]);

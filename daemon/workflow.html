@@ -280,7 +280,7 @@
     const lang = reg.lang || "en";
     if (lang === "en") return;
     LANG = lang;
-    if (window.WinLang) WL = await WinLang.build(lang, { source: "en" });
+    if (window.WinLang) WL = await WinLang.build(lang);
     rerenderAll();
     if (WL) WL.ensure(UI_STRINGS, rerenderAll);   // fill gaps via the translator, re-render live
   }).catch(()=>{});

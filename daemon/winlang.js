@@ -1,17 +1,14 @@
 // Shared auto-translate for BagIdea Office pop-out windows (Tools Hub, Plugins
-// Hub, Workflow Builder). A window is written in ONE source language (English); for any
-// OTHER office language we pull cached translations from the daemon (/i18n) and
-// ask it to fill in anything missing (Gemini, cached to disk → later harvested
-// into the shipped seed). The daemon's maps answer both Thai and English keys, so
-// a window can move from Thai to English source on its own, with no flag day.
+// Hub, Workflow Builder). A window is written in English; for any OTHER office language
+// (Thai included) we pull the cached translations from the daemon (/i18n/all) and ask it to
+// fill in anything missing (Gemini, cached to disk).
 //
-//   const WL = await WinLang.build(reg.lang);                    // English source (the default)
-//   const WL = await WinLang.build(reg.lang, { source: "th" }); // a window still written in Thai
-//   el.textContent = WL.tr(sourceString);          // map[source] || source
+//   const WL = await WinLang.build(reg.lang);
+//   el.textContent = WL.tr(englishString);         // map[english] || english
 //   WL.ensure(allSourceStrings, () => rerender()); // fill gaps, re-render live
 window.WinLang = (function () {
-  async function build(lang, opts) {
-    const source = (opts && opts.source) || "en";
+  async function build(lang) {
+    const source = "en";
     const self = { lang: lang || source, source: source, map: {} };
     self.tr = (s) => (self.map[s] != null ? self.map[s] : s);
     if (self.lang === source) { self.ensure = async () => {}; return self; }

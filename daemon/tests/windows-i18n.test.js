@@ -28,7 +28,7 @@ for (const name of ["studio", "toolshub", "pluginshub"]) {
   test(name + ".html: only an English table; each string has a Thai translation", () => {
     const html = read(name + ".html");
     assert.ok(!/\n    th: \{/.test(html), "the Thai table is gone");
-    assert.match(html, /WinLang\.build\(lang, \{ source: "en" \}\)/);
+    assert.match(html, /WinLang\.build\(lang\)/);
     const en = uiEn(html);
     const missing = Object.entries(en).filter(([k, v]) => k !== "title" && /[A-Za-z]/.test(v) && !(v in TH)).map(([k]) => k);
     assert.deepEqual(missing, []);

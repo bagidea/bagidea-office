@@ -42,7 +42,7 @@
       const reg = await (await fetch("/registry")).json();
       const lang = reg.lang || "en";
       if (lang === "en" || !window.WinLang) return;
-      const WL = await WinLang.build(lang, { source: "en" });
+      const WL = await WinLang.build(lang);
       tr = (s) => WL.tr(s);
       const mine = ["live · read-only (does not interrupt the work)", "Started", "✓ Finished", "✗ Failed", "🔒 Asking permission to use "];
       const paint = () => { document.getElementById("live").textContent = tr(mine[0]); };

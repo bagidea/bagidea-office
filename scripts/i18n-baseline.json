@@ -2,7 +2,6 @@
   "cli/bagidea.js": 1,
   "daemon/approvals.js": 2,
   "daemon/autopilot.js": 1,
-  "daemon/overlay.html": 1,
   "daemon/semantic.js": 1,
   "daemon/server.js": 28,
   "godot/scripts/map_editor.gd": 43,

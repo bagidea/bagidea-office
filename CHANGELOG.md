@@ -4,6 +4,30 @@ All notable changes to BagIdea Office. A **release** is a deliberate `VERSION`
 bump on `main` (see [RELEASING.md](RELEASING.md)) — that's what triggers the
 in-app 🔄 update banner. Versions follow [semver](https://semver.org).
 
+## [Unreleased] — 🌐 English is the source language
+
+**Changed**
+- **The UI is written in English, and English is the translation key.** Thai used to be the source
+  text of the overlay, the pop-out windows, the Godot status plates and the daemon's own messages,
+  and every language table was keyed by Thai. Now every table (13 of them, Thai included) is
+  `{ English string: translation }`; Thai is an ordinary language (`daemon/i18n-seed/th.json`) and
+  Thai users see the same Thai as before wherever the string is fixed text. Messages with a value in
+  them (a name, a count) are now English only for everyone. How it works and how to add a string:
+  [docs/guide/translations.md](docs/guide/translations.md).
+- The translator is asked to translate **from English** only, and only for strings the code itself
+  passes through `tr()`; page text is never sent.
+- LLM-facing prompts, channel commands (`/status` …) and ambient banter are English; Thai keeps its own
+  banter and mood lines.
+
+**Removed**
+- The Thai→English bridge, `en.json`, the Thai detector in the overlay and the `source` option of
+  `WinLang` — scaffolding of the migration.
+
+**Fixed**
+- A merged pair of Thai keys could serve an empty value and hide the real translation ("In progress").
+- Stray Thai in seven inherited translations (ar, es, hi, ja, ko, pt).
+- Godot's "assigned" plate and the stand-in name suffix were never translated.
+
 ## [1.6.2] — 🌐 A twentieth brain, and reports that come home
 
 **Added**

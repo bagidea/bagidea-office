@@ -41,7 +41,7 @@
       const reg = await (await fetch("/registry")).json();
       const lang = reg.lang || "en";
       if (lang === "en" || !window.WinLang) return;
-      const WL = await WinLang.build(lang, { source: "en" });
+      const WL = await WinLang.build(lang);
       const btns = { min: "Minimize (to the taskbar)", max: "Maximize / restore", x: "Close" };
       const paint = () => { for (const id in btns) document.getElementById(id).title = WL.tr(btns[id]); };
       paint();

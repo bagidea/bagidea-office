@@ -8,11 +8,8 @@
     "test:meetings": "node --test daemon/tests/meetings.test.js",
     "i18n:inventory": "node scripts/i18n-inventory.mjs",
     "i18n:check": "node scripts/i18n-inventory.mjs --check",
-    "i18n:verify-bridge": "node scripts/i18n-verify-bridge.mjs",
-    "i18n:unsure": "node scripts/i18n-unsure.mjs",
-    "i18n:build-th": "node scripts/i18n-build-th.mjs",
-    "i18n:rekey": "node scripts/i18n-rekey.mjs",
-    "i18n:verify-rekey": "node scripts/i18n-verify-rekey.mjs"
+    "i18n:verify": "node scripts/i18n-verify-tables.mjs",
+    "i18n:unsure": "node scripts/i18n-unsure.mjs"
   },
   "license": "SEE LICENSE IN LICENSE"
 }

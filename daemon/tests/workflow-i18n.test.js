@@ -20,7 +20,7 @@ test("workflow.html has no Thai left", () => {
 
 test("workflow.html: English is the source — en bypasses, every other language (th too) goes through WinLang", () => {
   assert.ok(!/LANG\s*===\s*"th"/.test(HTML), "no Thai branch");
-  assert.match(HTML, /WinLang\.build\(lang,\s*\{\s*source:\s*"en"\s*\}\)/);
+  assert.match(HTML, /WinLang\.build\(lang\)/);
   assert.match(HTML, /if \(lang === "en"\) return;/);
   assert.ok(!/const TR = \{/.test(HTML), "the inline Thai->English map is gone");
 });

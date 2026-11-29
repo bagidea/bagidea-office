@@ -1120,13 +1120,13 @@
       body: JSON.stringify({ type: "ui.error", agent: "overlay", text: `${m} @${l}:${c}` }) });
 
   // ---- 🌐 i18n -------------------------------------------------------------
-  // The whole UI is authored in THAI. Rather than wrap every string, a DOM
-  // walker translates Thai → the chosen language at runtime (text nodes +
+  // The whole UI is authored in ENGLISH. Rather than wrap every string, a DOM
+  // walker translates English → the chosen language at runtime (text nodes +
   // placeholder/title attrs), and a MutationObserver re-translates anything
-  // rendered later. Dictionary keyed by the exact Thai source string; only
+  // rendered later. Dictionary keyed by the exact English source string; only
   // full-string matches translate, so agent names / user content are never
-  // touched. Default = English; this machine pins Thai. Missing entries fall
-  // back to the Thai source (never blank).
+  // touched. Default = English. Missing entries fall back to the English
+  // source (never blank).
   const LANGS = [
     ["en", "🇬🇧 English"], ["zh", "🇨🇳 中文"], ["es", "🇪🇸 Español"], ["hi", "🇮🇳 हिन्दी"],
     ["ar", "🇸🇦 العربية"], ["pt", "🇧🇷 Português"], ["ru", "🇷🇺 Русский"], ["ja", "🇯🇵 日本語"],
@@ -1273,9 +1273,7 @@
   }
   let LANG = uiLang();
   // English is the source language of every string in this file; each other language (Thai
-  // included) is a table keyed by the English string. Stray Thai (the daemon's own messages,
-  // until server.js is rewritten) is still looked up in the legacy Thai-keyed tables.
-  const THAI = /[฀-๿]/;
+  // included) is a table keyed by the English string.
   const ENGLISH = /[A-Za-z]/;
   let _pending = new Set(), _timer = null;
   const _asked = new Set();   // English strings already sent for translation this session
@@ -1294,7 +1292,7 @@
     // An English string the code itself passes through tr() and this language has no
     // translation for yet: ask the daemon. Only strings written in the source are ever sent here;
     // page text that merely looks English (chat, names, file names) is never queued.
-    if (LANG !== "en" && ENGLISH.test(k) && !THAI.test(k) && k.length <= 400 && !_asked.has(k)) {
+    if (LANG !== "en" && ENGLISH.test(k) && k.length <= 400 && !_asked.has(k)) {
       _asked.add(k); _pending.add(k);
       clearTimeout(_timer); _timer = setTimeout(fetchTR, 400);
     }
@@ -1311,8 +1309,8 @@
     return false;
   }
 
-  // Translate exact matches in a subtree. Unknown Thai (the daemon's messages) is collected for
-  // the API; unknown English page text is NOT — only tr() sends English (see above).
+  // Translate exact matches in a subtree. Nothing is collected for the API here: page text that
+  // merely looks English (chat, names, file names) is never sent — only tr() sends English (see above).
   function applyI18n(root) {
     if (inNoI18n(root)) return;
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -1322,7 +1320,6 @@
       const raw = n.nodeValue, key = raw.trim();
       if (!key) continue;
       if (TR[key]) hits.push([n, raw.replace(key, TR[key])]);
-      else if (THAI.test(key) && LANG !== "th") _pending.add(key);
     }
     for (const [node, val] of hits) node.nodeValue = val;
     const attrEls = root.nodeType === 1 ? [root, ...root.querySelectorAll("[placeholder],[title]")] : [];
@@ -1332,7 +1329,6 @@
       const v = el.getAttribute && el.getAttribute(a); if (!v) continue;
       const key = v.trim();
       if (TR[key]) el.setAttribute(a, TR[key]);
-      else if (THAI.test(key) && LANG !== "th") _pending.add(key);
       }
     }
     if (_pending.size) { clearTimeout(_timer); _timer = setTimeout(fetchTR, 400); }

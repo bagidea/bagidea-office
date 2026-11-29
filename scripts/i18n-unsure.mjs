@@ -14,15 +14,11 @@ const read = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
 const LEVELS = new Set(["unsure"]);
 
 export function load() {
-  const bridgeFile = path.join(SEED, "_bridge", "th-en.json");
-  const bridge = fs.existsSync(bridgeFile) ? read(bridgeFile) : {};
-  const thaiOf = {}; // English -> Thai source(s), while the bridge exists
-  for (const [th, en] of Object.entries(bridge)) (thaiOf[en] ||= []).push(th);
-  const known = new Set(Object.keys(thaiOf));
-  // After the physical rekey the English strings are the seed keys themselves.
-  for (const f of fs.readdirSync(SEED).filter((n) => /^[a-z]{2}\.json$/.test(n) && n !== "en.json"))
-    for (const k of Object.keys(read(path.join(SEED, f)))) if (/[A-Za-z]/.test(k) && !/[฀-๿]/.test(k)) known.add(k);
-  return { unsure: read(path.join(SEED, "_unsure.json")), thaiOf, known };
+  // The English strings are the keys of every table.
+  const known = new Set();
+  for (const f of fs.readdirSync(SEED).filter((n) => /^[a-z]{2}\.json$/.test(n)))
+    for (const k of Object.keys(read(path.join(SEED, f)))) known.add(k);
+  return { unsure: read(path.join(SEED, "_unsure.json")), known };
 }
 
 export function verify({ unsure, known }) {
@@ -38,20 +34,20 @@ export function verify({ unsure, known }) {
   return errs;
 }
 
-export function render({ unsure, thaiOf }) {
+export function render({ unsure }) {
   const cell = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
   const rows = [];
   for (const [key, langs] of Object.entries(unsure).sort(([a], [b]) => a.localeCompare(b)))
     for (const [lang, e] of Object.entries(langs))
-      rows.push(`| \`${cell(key)}\` | ${lang} | ${cell(lang === "en" ? key : e.value)} | ${cell((thaiOf[key] || []).join(" / "))} | ${cell(e.why)} | ${cell(e.suggest)} |`);
+      rows.push(`| \`${cell(key)}\` | ${lang} | ${cell(lang === "en" ? key : e.value)} | ${cell(e.why)} | ${cell(e.suggest)} |`);
   return [
     "# REKEY-UNSURE — translations that are not certain",
     "",
     "Generated from `daemon/i18n-seed/_unsure.json` by `node scripts/i18n-unsure.mjs --write`. Do not edit by hand.",
-    "See REKEY-PLAN.md §7. `en` rows are English I wrote for a Thai source; other languages list newly authored entries only.",
+    "See REKEY-PLAN.md §7. `en` rows are English I wrote when the source was Thai; other languages list newly authored entries only.",
     "",
-    "| Key (English) | Lang | Current value | Thai source | Why unsure | Alternative |",
-    "|---|---|---|---|---|---|",
+    "| Key (English) | Lang | Current value | Why unsure | Alternative |",
+    "|---|---|---|---|---|",
     ...rows,
     "",
   ].join("\n");
