@@ -61,15 +61,59 @@ const LANGS := [["en", "🇬🇧 EN"], ["zh", "🇨🇳 中文"], ["es", "🇪�
 	["de", "🇩🇪 Deutsch"], ["fr", "🇫🇷 Français"], ["ko", "🇰🇷 한국어"], ["id", "🇮🇩 Indonesia"],
 	["vi", "🇻🇳 Tiếng Việt"], ["th", "🇹🇭 ไทย"]]
 
-## Pick the localized string. English is the default; th passed inline, zh/ja
-## looked up by the English key so existing L(en, th) call sites need no change.
-func L(en: String, th: String) -> String:
+## Pick the localized string. The English text IS the key: th/zh/ja are tables keyed by it
+## (_TH, _ZH, _JA below); anything unmapped, and every other language, shows the English.
+func L(en: String) -> String:
 	match ui_lang:
-		"th": return th
+		"th": return _TH.get(en, en)
 		"zh": return _ZH.get(en, en)
 		"ja": return _JA.get(en, en)
 		_: return en
 
+const _TH := {
+	"All 6 workstations are taken": "ครบ 6 โต๊ะทำงานแล้ว",
+	"Both beds are taken": "ครบ 2 เตียงแล้ว",
+	"Added — drag to position": "เพิ่มแล้ว — ลากเพื่อจัดวาง",
+	"🏷 Billboard": "🏷 ป้าย",
+	"💾 Save": "💾 บันทึก",
+	"🔀 Room layout (click 2 rooms = swap)": "🔀 จัดผังห้อง (คลิก 2 ห้อง = สลับ)",
+	"👻 Ghost office (move)": "👻 ห้องผี (ย้าย)",
+	"👻 moved ghost office": "👻 ย้ายห้องผีแล้ว",
+	"＋ Add object": "＋ เพิ่มวัตถุ",
+	"L-drag=pan · click=select · drag=move · R-drag=rotate · wheel=zoom": "ลากซ้าย=เลื่อนกล้อง · คลิกวัตถุ=เลือก · ลาก=ย้าย · คลิกขวา=หมุน · ล้อ=ซูม",
+	"🔵 System (agents use)": "🔵 ของระบบ (agents ใช้)",
+	"🟢 Decor (free to move)": "🟢 ของตกแต่ง (ขยับได้อิสระ)",
+	"📦 Furniture (Low Poly)": "📦 เฟอร์นิเจอร์ (Low Poly)",
+	"🗃 LIBRARY — imported models/images": "🗃 LIBRARY — โมเดล/รูปที่ import",
+	"🗂 SCENE — placed objects": "🗂 SCENE — วัตถุที่วาง",
+	"📐 Best: 1380×207 px (ratio ~6.7:1, wide banner)": "📐 แนะนำ: 1380×207 px (อัตราส่วน ~6.7:1 แนวยาว)",
+	"📁 Upload new image…": "📁 อัปโหลดรูปใหม่…",
+	"(library has no images yet)": "(ยังไม่มีรูปใน library)",
+	"🏷 Billboard set — Save to keep (best ratio ~6.7:1, e.g. 1380×207)": "🏷 ตั้งป้ายแล้ว — กดบันทึกเพื่อจำ (อัตราส่วน ~6.7:1 เช่น 1380×207)",
+	"Rotate": "หมุน",
+	"Size": "ขนาด",
+	"(none)": "(ไม่เล่น)",
+	"🗑 Delete this": "🗑 ลบวัตถุนี้",
+	"Picked first room — click another to swap": "เลือกห้องแรก — คลิกอีกห้องเพื่อสลับ",
+	"Cancelled": "ยกเลิก",
+	"🔀 Rooms swapped — press 💾 Save to keep it": "🔀 สลับห้องแล้ว — กด 💾 บันทึก ให้วอลเปเปอร์จำ",
+	"(empty — use Import)": "(ว่าง — กด Import)",
+	"⭐ Loaded: ": "⭐ โหลด: ",
+	"Confirm save": "ยืนยันการบันทึก",
+	"Save this office layout, update the wallpaper, and close the editor?": "บันทึกผังออฟฟิศนี้ อัปเดตวอลเปเปอร์ แล้วปิดโปรแกรมเลยไหม?",
+	"💾 Save & close": "💾 บันทึกแล้วปิด",
+	"Cancel": "ยกเลิก",
+	"💾 Saved — updating wallpaper, closing…": "💾 บันทึกแล้ว — อัปเดตวอลเปเปอร์ แล้วปิด…",
+	"Save as preset": "บันทึกเป็น preset",
+	"preset name": "ชื่อ preset",
+	"⭐ Saved preset: ": "⭐ บันทึก preset: ",
+	"Added system object ({a}) — drag to place; agents work there": "เพิ่มของระบบ ({a}) — ลากไปวาง agents จะทำงานที่นั่น",
+	"{a} already exists": "มี {a} แล้ว",
+	"🖥 Workstation": "🖥 โต๊ะทำงาน",
+	"⭐ Director desk": "⭐ โต๊ะ Director",
+	"👑 CEO desk": "👑 โต๊ะ CEO",
+	"🛏 Bed": "🛏 เตียง",
+}
 const _ZH := {
 	"💾 Save": "💾 保存", "🏷 Billboard": "🏷 招牌",
 	"🔀 Room layout (click 2 rooms = swap)": "🔀 房间布局（点两个房间=交换）",
@@ -144,8 +188,8 @@ const TYPES := [
 
 # system objects bind to an agent anchor. workstation cycles desk1..desk6.
 const SYS_TYPES := [
-	["workstation", "🖥 โต๊ะทำงาน", "🖥 Workstation"], ["director", "⭐ โต๊ะ Director", "⭐ Director desk"],
-	["ceo", "👑 โต๊ะ CEO", "👑 CEO desk"], ["bed", "🛏 เตียง", "🛏 Bed"],
+	["workstation", "🖥 Workstation"], ["director", "⭐ Director desk"],
+	["ceo", "👑 CEO desk"], ["bed", "🛏 Bed"],
 ]
 const WORK_ANCHORS := ["desk1", "desk2", "desk3", "desk4", "desk5", "desk6"]
 const BED_ANCHORS := ["bed1", "bed2"]
@@ -308,21 +352,20 @@ func _add_system(base: String) -> void:
 		"workstation":
 			for a in WORK_ANCHORS:
 				if not used.has(a): anchor = a; break
-			if anchor == "": _flash(L("All 6 workstations are taken", "ครบ 6 โต๊ะทำงานแล้ว")); return
+			if anchor == "": _flash(L("All 6 workstations are taken")); return
 		"director": anchor = "lead_desk"
 		"ceo": anchor = "ceo_desk"
 		"bed":
 			vis = "bed"
 			for a in BED_ANCHORS:
 				if not used.has(a): anchor = a; break
-			if anchor == "": _flash(L("Both beds are taken", "ครบ 2 เตียงแล้ว")); return
-	if used.has(anchor): _flash(L(anchor + " already exists", "มี " + anchor + " แล้ว")); return
+			if anchor == "": _flash(L("Both beds are taken")); return
+	if used.has(anchor): _flash(L("{a} already exists").replace("{a}", anchor)); return
 	var it := { "type": vis, "system": true, "anchor": anchor,
 		"x": snappedf(target.x, 0.1), "z": snappedf(target.z, 0.1), "rot": 0.0, "scale": 1.0 }
 	_add_item(it); sel = items.size() - 1
 	_place_highlight(); _refresh_sel(); _refresh_scene()
-	_flash(L("Added system object (" + anchor + ") — drag to place; agents work there",
-		"เพิ่มของระบบ (" + anchor + ") — ลากไปวาง agents จะทำงานที่นั่น"))
+	_flash(L("Added system object ({a}) — drag to place; agents work there").replace("{a}", anchor))
 
 func _add_at_focus(type: String, asset := "", fit := 0.0) -> void:
 	var it := { "type": type, "x": snappedf(target.x, 0.1), "z": snappedf(target.z, 0.1), "rot": 0.0, "scale": 1.0 }
@@ -330,7 +373,7 @@ func _add_at_focus(type: String, asset := "", fit := 0.0) -> void:
 	if fit > 0.0: it["fit"] = fit
 	_add_item(it); sel = items.size() - 1
 	_place_highlight(); _refresh_sel(); _refresh_scene()
-	_flash(L("Added — drag to position", "เพิ่มแล้ว — ลากเพื่อจัดวาง"))
+	_flash(L("Added — drag to position"))
 
 # ---------------------------------------------------------------- highlight
 func _make_highlight() -> void:
@@ -613,8 +656,8 @@ func _build_ui() -> void:
 	bh.add_child(VSeparator.new())
 	var imp := Button.new(); imp.text = "📦 .glb"; imp.pressed.connect(_import_model); bh.add_child(imp)
 	var pst := Button.new(); pst.text = "🖼 image"; pst.pressed.connect(_import_image); bh.add_child(pst)
-	var bbtn := Button.new(); bbtn.text = L("🏷 Billboard", "🏷 ป้าย"); bbtn.pressed.connect(_import_billboard); bh.add_child(bbtn)
-	var save := Button.new(); save.text = L("💾 Save", "💾 บันทึก"); save.pressed.connect(_save); bh.add_child(save)
+	var bbtn := Button.new(); bbtn.text = L("🏷 Billboard"); bbtn.pressed.connect(_import_billboard); bh.add_child(bbtn)
+	var save := Button.new(); save.text = L("💾 Save"); save.pressed.connect(_save); bh.add_child(save)
 	bh.add_child(VSeparator.new())
 	var lng := OptionButton.new(); lng.name = "LangPick"
 	for i in LANGS.size():
@@ -631,12 +674,12 @@ func _build_ui() -> void:
 	left.offset_left = M; left.offset_right = M + COLW; left.offset_top = 88.0; left.offset_bottom = -M
 	var lcol := VBoxContainer.new(); lcol.add_theme_constant_override("separation", 6); left.add_child(lcol)
 	# 🔀 ROOM SWAP — the jigsaw: click two rooms to trade their whole cells
-	var rlab := Label.new(); rlab.text = L("🔀 Room layout (click 2 rooms = swap)", "🔀 จัดผังห้อง (คลิก 2 ห้อง = สลับ)"); rlab.add_theme_font_size_override("font_size", 10); lcol.add_child(rlab)
+	var rlab := Label.new(); rlab.text = L("🔀 Room layout (click 2 rooms = swap)"); rlab.add_theme_font_size_override("font_size", 10); lcol.add_child(rlab)
 	var rgrid := GridContainer.new(); rgrid.name = "RoomGrid"; rgrid.columns = 3
 	rgrid.add_theme_constant_override("h_separation", 3); rgrid.add_theme_constant_override("v_separation", 3)
 	lcol.add_child(rgrid)
 	# 👻 move the floating ghost (sub-ops) office
-	var glab := Label.new(); glab.text = L("👻 Ghost office (move)", "👻 ห้องผี (ย้าย)"); glab.add_theme_font_size_override("font_size", 10); lcol.add_child(glab)
+	var glab := Label.new(); glab.text = L("👻 Ghost office (move)"); glab.add_theme_font_size_override("font_size", 10); lcol.add_child(glab)
 	var grow := HBoxContainer.new(); grow.add_theme_constant_override("separation", 3); lcol.add_child(grow)
 	var step := 1.0
 	for d in [["◀", -step, 0.0], ["▶", step, 0.0], ["▲", 0.0, -step], ["▼", 0.0, step]]:
@@ -644,11 +687,11 @@ func _build_ui() -> void:
 		var dx: float = d[1]; var dz: float = d[2]
 		gb.pressed.connect(func():
 			if world and world.has_method("move_ghost_deck"):
-				world.move_ghost_deck(dx, dz); _flash(L("👻 moved ghost office", "👻 ย้ายห้องผีแล้ว")))
+				world.move_ghost_deck(dx, dz); _flash(L("👻 moved ghost office")))
 		grow.add_child(gb)
 	lcol.add_child(HSeparator.new())
-	var title := Label.new(); title.text = L("＋ Add object", "＋ เพิ่มวัตถุ"); lcol.add_child(title)
-	var hint := Label.new(); hint.text = L("L-drag=pan · click=select · drag=move · R-drag=rotate · wheel=zoom", "ลากซ้าย=เลื่อนกล้อง · คลิกวัตถุ=เลือก · ลาก=ย้าย · คลิกขวา=หมุน · ล้อ=ซูม")
+	var title := Label.new(); title.text = L("＋ Add object"); lcol.add_child(title)
+	var hint := Label.new(); hint.text = L("L-drag=pan · click=select · drag=move · R-drag=rotate · wheel=zoom")
 	hint.add_theme_font_size_override("font_size", 9); hint.autowrap_mode = TextServer.AUTOWRAP_WORD; lcol.add_child(hint)
 	# palette scroll grows to fill the space above the library
 	var sc := ScrollContainer.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -656,13 +699,13 @@ func _build_ui() -> void:
 	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", 4)
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(vb)
 	# 🔵 system objects — bound to an agent anchor; moving one makes agents work there
-	var syslab := Label.new(); syslab.text = L("🔵 System (agents use)", "🔵 ของระบบ (agents ใช้)"); syslab.add_theme_font_size_override("font_size", 10); vb.add_child(syslab)
+	var syslab := Label.new(); syslab.text = L("🔵 System (agents use)"); syslab.add_theme_font_size_override("font_size", 10); vb.add_child(syslab)
 	for s in SYS_TYPES:
-		var b := Button.new(); b.text = "＋ " + L(s[2], s[1]); b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var b := Button.new(); b.text = "＋ " + L(s[1]); b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var base: String = s[0]
 		b.pressed.connect(func(): _add_system(base))
 		vb.add_child(b)
-	var catlab := Label.new(); catlab.text = L("🟢 Decor (free to move)", "🟢 ของตกแต่ง (ขยับได้อิสระ)"); catlab.add_theme_font_size_override("font_size", 10); vb.add_child(catlab)
+	var catlab := Label.new(); catlab.text = L("🟢 Decor (free to move)"); catlab.add_theme_font_size_override("font_size", 10); vb.add_child(catlab)
 	for t in TYPES:
 		var b := Button.new(); b.text = "＋ " + t[1]; b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var ty: String = t[0]
@@ -671,7 +714,7 @@ func _build_ui() -> void:
 	# 📦 bundled Low Poly furniture — real models, auto-fitted to the floor
 	var decor := _scan_decor()
 	if not decor.is_empty():
-		var flab := Label.new(); flab.text = L("📦 Furniture (Low Poly)", "📦 เฟอร์นิเจอร์ (Low Poly)"); flab.add_theme_font_size_override("font_size", 10); vb.add_child(flab)
+		var flab := Label.new(); flab.text = L("📦 Furniture (Low Poly)"); flab.add_theme_font_size_override("font_size", 10); vb.add_child(flab)
 		var cats: Array = decor.keys(); cats.sort()
 		var cpick := OptionButton.new(); cpick.name = "DecorCat"
 		for c in cats: cpick.add_item(String(c))
@@ -681,7 +724,7 @@ func _build_ui() -> void:
 		_fill_decor(String(cats[0]))
 	# LIBRARY pinned to the bottom of the left column
 	lcol.add_child(HSeparator.new())
-	var ll := Label.new(); ll.text = L("🗃 LIBRARY — imported models/images", "🗃 LIBRARY — โมเดล/รูปที่ import"); ll.add_theme_font_size_override("font_size", 11); lcol.add_child(ll)
+	var ll := Label.new(); ll.text = L("🗃 LIBRARY — imported models/images"); ll.add_theme_font_size_override("font_size", 11); lcol.add_child(ll)
 	var lsc := ScrollContainer.new(); lsc.custom_minimum_size = Vector2(0, 132)
 	lsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; lcol.add_child(lsc)
 	var llist := VBoxContainer.new(); llist.name = "LibList"; llist.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lsc.add_child(llist)
@@ -697,7 +740,7 @@ func _build_ui() -> void:
 	var sv := VBoxContainer.new(); sv.name = "SelBox"; sv.add_theme_constant_override("separation", 5); selWrap.add_child(sv)
 	rcol.add_child(selWrap); selWrap.visible = false
 	rcol.add_child(HSeparator.new())
-	var scl := Label.new(); scl.text = L("🗂 SCENE — placed objects", "🗂 SCENE — วัตถุที่วาง"); rcol.add_child(scl)
+	var scl := Label.new(); scl.text = L("🗂 SCENE — placed objects"); rcol.add_child(scl)
 	var ssc := ScrollContainer.new(); ssc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	ssc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; rcol.add_child(ssc)
 	var slist := VBoxContainer.new(); slist.name = "SceneList"; slist.size_flags_horizontal = Control.SIZE_EXPAND_FILL; ssc.add_child(slist)
@@ -725,18 +768,17 @@ func _import_billboard() -> void:
 	var menu := PopupMenu.new()
 	add_child(menu)
 	# always-visible size hint at the top
-	menu.add_item(L("📐 Best: 1380×207 px (ratio ~6.7:1, wide banner)",
-		"📐 แนะนำ: 1380×207 px (อัตราส่วน ~6.7:1 แนวยาว)"))
+	menu.add_item(L("📐 Best: 1380×207 px (ratio ~6.7:1, wide banner)"))
 	menu.set_item_disabled(menu.item_count - 1, true)
 	menu.add_separator()
-	menu.add_item(L("📁 Upload new image…", "📁 อัปโหลดรูปใหม่…"), 100)
+	menu.add_item(L("📁 Upload new image…"), 100)
 	var imgs: Array = []
 	for a in library:
 		if String(a.get("kind", "")) == "image":
 			imgs.append(a)
 			menu.add_item("🖼 " + String(a.get("name", "")), imgs.size())
 	if imgs.is_empty():
-		menu.add_separator(L("(library has no images yet)", "(ยังไม่มีรูปใน library)"))
+		menu.add_separator(L("(library has no images yet)"))
 	menu.id_pressed.connect(func(id):
 		if id == 100:
 			_pick_file(PackedStringArray(["*.png", "*.jpg", "*.jpeg", "*.webp"]), func(p):
@@ -751,8 +793,7 @@ func _set_billboard(p: String) -> void:
 	_billboard_path = p
 	if world and world.has_method("set_billboard_texture"):
 		world.set_billboard_texture(p)
-	_flash(L("🏷 Billboard set — Save to keep (best ratio ~6.7:1, e.g. 1380×207)",
-		"🏷 ตั้งป้ายแล้ว — กดบันทึกเพื่อจำ (อัตราส่วน ~6.7:1 เช่น 1380×207)"))
+	_flash(L("🏷 Billboard set — Save to keep (best ratio ~6.7:1, e.g. 1380×207)"))
 
 func _fill_decor(cat: String) -> void:
 	var box := ui.find_child("DecorList", true, false)
@@ -782,17 +823,17 @@ func _refresh_sel() -> void:
 	var lbl := Label.new(); lbl.text = "⚙ " + String(it.get("type", "")); sv.add_child(lbl)
 	# stepper rows (sliders were invisible on the dark theme) — clear value + buttons
 	var apply_rot := func(v): it["rot"] = wrapf(v, 0.0, 360.0); items[sel]["node"].rotation_degrees.y = it["rot"]; _refresh_sel()
-	sv.add_child(_stepper(L("Rotate", "หมุน"), "%d°" % int(it.get("rot", 0)),
+	sv.add_child(_stepper(L("Rotate"), "%d°" % int(it.get("rot", 0)),
 		func(): apply_rot.call(float(it.get("rot", 0)) - 15.0),
 		func(): apply_rot.call(float(it.get("rot", 0)) + 15.0)))
 	var apply_scl := func(v): it["scale"] = clampf(v, 0.3, 4.0); items[sel]["node"].scale = Vector3(it["scale"], it["scale"], it["scale"]); _place_highlight(); _refresh_sel()
-	sv.add_child(_stepper(L("Size", "ขนาด"), "%.1f" % float(it.get("scale", 1.0)),
+	sv.add_child(_stepper(L("Size"), "%.1f" % float(it.get("scale", 1.0)),
 		func(): apply_scl.call(float(it.get("scale", 1.0)) - 0.1),
 		func(): apply_scl.call(float(it.get("scale", 1.0)) + 0.1)))
 	# imported-model animation picker — choose which clip plays for THIS item
 	if String(it.get("type", "")) == "model" and it.get("anims") is Array and (it["anims"] as Array).size() > 0:
 		var al := Label.new(); al.text = "🎬 Animation"; sv.add_child(al)
-		var ab := OptionButton.new(); ab.add_item(L("(none)", "(ไม่เล่น)"))
+		var ab := OptionButton.new(); ab.add_item(L("(none)"))
 		var names: Array = it["anims"]
 		for i in names.size(): ab.add_item(String(names[i]))
 		var chosen := String(it.get("anim", ""))
@@ -801,7 +842,7 @@ func _refresh_sel() -> void:
 			it["anim"] = "" if i == 0 else String(names[i - 1])
 			_respawn(sel))
 		sv.add_child(ab)
-	var del := Button.new(); del.text = L("🗑 Delete this", "🗑 ลบวัตถุนี้")
+	var del := Button.new(); del.text = L("🗑 Delete this")
 	del.pressed.connect(func():
 		items[sel]["node"].queue_free(); items.remove_at(sel); sel = -1
 		_place_highlight(); _refresh_sel(); _refresh_scene()); sv.add_child(del)
@@ -849,12 +890,12 @@ func _refresh_rooms() -> void:
 func _on_room_click(slot: int) -> void:
 	if world == null: return
 	if _swap_pick < 0:
-		_swap_pick = slot; _flash(L("Picked first room — click another to swap", "เลือกห้องแรก — คลิกอีกห้องเพื่อสลับ"))
+		_swap_pick = slot; _flash(L("Picked first room — click another to swap"))
 	elif _swap_pick == slot:
-		_swap_pick = -1; _flash(L("Cancelled", "ยกเลิก"))
+		_swap_pick = -1; _flash(L("Cancelled"))
 	else:
 		world.swap_cells(_swap_pick, slot); _swap_pick = -1
-		_flash(L("🔀 Rooms swapped — press 💾 Save to keep it", "🔀 สลับห้องแล้ว — กด 💾 บันทึก ให้วอลเปเปอร์จำ"))
+		_flash(L("🔀 Rooms swapped — press 💾 Save to keep it"))
 	_refresh_rooms()
 
 func _refresh_scene() -> void:
@@ -874,7 +915,7 @@ func _refresh_lib() -> void:
 	if box == null: return
 	for c in box.get_children(): c.queue_free()
 	if library.is_empty():
-		var e := Label.new(); e.text = L("(empty — use Import)", "(ว่าง — กด Import)"); e.add_theme_font_size_override("font_size", 10); box.add_child(e); return
+		var e := Label.new(); e.text = L("(empty — use Import)"); e.add_theme_font_size_override("font_size", 10); box.add_child(e); return
 	for a in library:
 		var row := HBoxContainer.new()
 		var b := Button.new(); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -902,7 +943,7 @@ func _load_preset(pr: Dictionary) -> void:
 	for it in pr.get("items", []):
 		if it is Dictionary: _add_item(it.duplicate(true))
 	_refresh_sel(); _refresh_scene()
-	_flash(L("⭐ Loaded: ", "⭐ โหลด: ") + String(pr.get("name", "")))
+	_flash(L("⭐ Loaded: ") + String(pr.get("name", "")))
 
 func _current_items() -> Array:
 	var out: Array = []
@@ -912,11 +953,10 @@ func _current_items() -> Array:
 func _save() -> void:
 	# confirm first — saving updates the live wallpaper and then closes the editor
 	_confirm_modal(
-		L("Confirm save", "ยืนยันการบันทึก"),
-		L("Save this office layout, update the wallpaper, and close the editor?",
-			"บันทึกผังออฟฟิศนี้ อัปเดตวอลเปเปอร์ แล้วปิดโปรแกรมเลยไหม?"),
-		L("💾 Save & close", "💾 บันทึกแล้วปิด"),
-		L("Cancel", "ยกเลิก"),
+		L("Confirm save"),
+		L("Save this office layout, update the wallpaper, and close the editor?"),
+		L("💾 Save & close"),
+		L("Cancel"),
 		func(): _do_save())
 
 # A brand-themed confirm dialog (the raw Godot ConfirmationDialog looked off-theme and
@@ -973,19 +1013,19 @@ func _do_save() -> void:
 		var gp: Vector2 = world.ghost_deck_pos(); payload["ghost"] = [gp.x, gp.y]
 	if _billboard_path != "": payload["billboard"] = _billboard_path
 	_save_req.request(LAYOUT_URL, ["content-type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(payload))
-	_flash(L("💾 Saved — updating wallpaper, closing…", "💾 บันทึกแล้ว — อัปเดตวอลเปเปอร์ แล้วปิด…"))
+	_flash(L("💾 Saved — updating wallpaper, closing…"))
 	await get_tree().create_timer(1.2).timeout   # let the POST land + daemon broadcast
 	get_tree().quit()
 
 func _save_as_preset() -> void:
-	var dlg := AcceptDialog.new(); dlg.title = L("Save as preset", "บันทึกเป็น preset")
-	var le := LineEdit.new(); le.placeholder_text = L("preset name", "ชื่อ preset"); le.custom_minimum_size = Vector2(260, 0)
+	var dlg := AcceptDialog.new(); dlg.title = L("Save as preset")
+	var le := LineEdit.new(); le.placeholder_text = L("preset name"); le.custom_minimum_size = Vector2(260, 0)
 	dlg.add_child(le); dlg.register_text_enter(le); add_child(dlg)
 	dlg.confirmed.connect(func():
 		var nm := le.text.strip_edges()
 		if nm != "":
 			_save_req.request(PRESETS_URL, ["content-type: application/json"], HTTPClient.METHOD_POST, JSON.stringify({ "name": nm, "items": _current_items() }))
-			_flash(L("⭐ Saved preset: ", "⭐ บันทึก preset: ") + nm)
+			_flash(L("⭐ Saved preset: ") + nm)
 			_preset_req.request(PRESETS_URL)
 		dlg.queue_free())
 	dlg.canceled.connect(func(): dlg.queue_free())

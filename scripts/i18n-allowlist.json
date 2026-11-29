@@ -1,0 +1,13 @@
+{
+  "_comment": "Paths (prefix match, repo-relative, forward slashes) that are deliberately allowed to contain Thai. See REKEY-PLAN.md section 4. Everything else is counted by i18n-inventory.mjs against i18n-baseline.json and may only shrink.",
+  "keepThai": [
+    "daemon/i18n-seed/",
+    "daemon/retrieval.js",
+    "daemon/tests/",
+    "daemon/i18n-detect.js",
+    "web/",
+    "docs/",
+    "promo/",
+    "scripts/i18n-"
+  ]
+}

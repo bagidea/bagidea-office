@@ -18,7 +18,7 @@ $stage = Join-Path $env:TEMP ("bagidea_rel_" + $sha)
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage | Out-Null
 
-Write-Host "  [1/4] เก็บไฟล์ที่ tracked (ไม่รวมข้อมูล runtime / gitignored)..." -ForegroundColor Cyan
+Write-Host "  [1/4] collecting tracked files (no runtime data / gitignored files)..." -ForegroundColor Cyan
 # git archive = exactly the committed tree, so registry/sessions/journal/keys
 # and any *.json runtime never leak. Write to a FILE (never pipe git's binary
 # output through PowerShell — it corrupts it), then expand into the stage.
@@ -28,18 +28,18 @@ git archive --format=zip --output="$base" HEAD
 Expand-Archive -Path $base -DestinationPath $stage -Force
 Remove-Item $base
 
-Write-Host "  [2/4] ใส่ตัวโปรแกรมที่คอมไพล์แล้ว (shell exe)..." -ForegroundColor Cyan
+Write-Host "  [2/4] adding the compiled program (shell exe)..." -ForegroundColor Cyan
 $exe = Join-Path $root "shell\target\release\bagidea-office-shell.exe"
-if (-not (Test-Path $exe)) { throw "ยังไม่ได้ build shell — รัน: cargo build --release ใน shell\ ก่อน" }
+if (-not (Test-Path $exe)) { throw "the shell is not built yet — run: cargo build --release in shell\ first" }
 $exeDest = Join-Path $stage "shell\target\release"
 New-Item -ItemType Directory -Force $exeDest | Out-Null
 Copy-Item $exe $exeDest
 
-Write-Host "  [3/4] เขียนเวอร์ชัน..." -ForegroundColor Cyan
+Write-Host "  [3/4] writing the version..." -ForegroundColor Cyan
 @{ sha = $sha; built = (Get-Date).ToString("s") } | ConvertTo-Json |
   Set-Content (Join-Path $stage "VERSION.json") -Encoding utf8
 
-Write-Host "  [4/4] บีบอัด..." -ForegroundColor Cyan
+Write-Host "  [4/4] compressing..." -ForegroundColor Cyan
 $zip = Join-Path $dist ("BagIdeaOffice-" + $sha + ".zip")
 if (Test-Path $zip) { Remove-Item $zip }
 Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
@@ -48,7 +48,7 @@ Remove-Item -Recurse -Force $stage
 
 $mb = [Math]::Round((Get-Item $zip).Length / 1MB, 1)
 Write-Host ""
-Write-Host "  เสร็จ → $zip ($mb MB)" -ForegroundColor Green
-Write-Host "  อัปโหลดไฟล์นี้ไปที่ใดก็ได้ (เซิร์ฟเวอร์/ไดรฟ์/ release) แล้วให้ผู้ใช้ติดตั้งด้วย:" -ForegroundColor DarkGray
+Write-Host "  done → $zip ($mb MB)" -ForegroundColor Green
+Write-Host "  upload this file anywhere (server/drive/release), then have users install with:" -ForegroundColor DarkGray
 Write-Host "    irm <install.ps1 url> | iex   (ตั้ง `$env:BAGIDEA_RELEASE_URL = '<zip url>')" -ForegroundColor DarkGray
-Write-Host "  หรือส่งทั้ง install.ps1 + zip ให้ผู้ใช้แล้วรัน:  .\install.ps1 -Zip .\BagIdeaOffice-latest.zip" -ForegroundColor DarkGray
+Write-Host "  or hand users both install.ps1 + the zip and have them run:  .\install.ps1 -Zip .\BagIdeaOffice-latest.zip" -ForegroundColor DarkGray

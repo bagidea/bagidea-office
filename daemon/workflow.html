@@ -114,15 +114,15 @@
 </head>
 <body>
   <div id="bar">
-    <input id="name" placeholder="ชื่อ workflow…" data-ph="ชื่อ workflow…" value="Workflow ใหม่">
-    <button onclick="newTab()" data-i18n="🆕 ใหม่">🆕 ใหม่</button>
-    <button onclick="draftWf()" data-i18n="🪄 ร่างด้วย Director">🪄 ร่างด้วย Director</button>
+    <input id="name" placeholder="Workflow name…" data-ph="Workflow name…" value="New workflow">
+    <button onclick="newTab()" data-i18n="🆕 New">🆕 New</button>
+    <button onclick="draftWf()" data-i18n="🪄 Draft with Director">🪄 Draft with Director</button>
     <button onclick="addNode()">＋ Node</button>
-    <select id="wfopen" onchange="if(this.value){openTab(this.value);this.value='';}"><option value="">📂 เปิด…</option></select>
+    <select id="wfopen" onchange="if(this.value){openTab(this.value);this.value='';}"><option value="">📂 Open…</option></select>
     <span class="grow"></span>
-    <button id="delBtn" onclick="deleteCurrent()" data-i18n="🗑 ลบ">🗑 ลบ</button>
-    <button onclick="saveWf()" data-i18n="💾 บันทึก">💾 บันทึก</button>
-    <button class="primary" onclick="analyze()" data-i18n="🔍 วิเคราะห์">🔍 วิเคราะห์</button>
+    <button id="delBtn" onclick="deleteCurrent()" data-i18n="🗑 Delete">🗑 Delete</button>
+    <button onclick="saveWf()" data-i18n="💾 Save">💾 Save</button>
+    <button class="primary" onclick="analyze()" data-i18n="🔍 Analyze">🔍 Analyze</button>
   </div>
   <div id="tabs"></div>
   <div id="wrap">
@@ -130,30 +130,30 @@
       <div id="world"><svg id="edges"><g id="edgeg"></g></svg></div>
       <div id="zoombar">
         <button onclick="zoomBy(0.83)">－</button>
-        <button onclick="fitView()" data-i18n="⤢ พอดี">⤢ พอดี</button>
+        <button onclick="fitView()" data-i18n="⤢ Fit">⤢ Fit</button>
         <button onclick="zoomBy(1.2)">＋</button>
       </div>
-      <div id="tip" data-i18n="ลากพื้นที่ว่าง = เลื่อน · ล้อเมาส์ = ซูม · ลากจากจุดล่าง (●) ของ node ไปจุดบนของอีก node = เชื่อม · แตกหลายเส้น = ทำขนาน · หลายเส้นเข้า node เดียว = รอให้ครบก่อน · คลิกเส้นเพื่อลบ">ลากพื้นที่ว่าง = เลื่อน · ล้อเมาส์ = ซูม · ลากจากจุดล่าง (●) ของ node ไปจุดบนของอีก node = เชื่อม · แตกหลายเส้น = ทำขนาน · หลายเส้นเข้า node เดียว = รอให้ครบก่อน · คลิกเส้นเพื่อลบ</div>
+      <div id="tip" data-i18n="Drag empty space = pan · wheel = zoom · drag a node's bottom dot (●) onto another's top = connect · many arrows out = parallel · many arrows in = wait for all · click an edge to delete">Drag empty space = pan · wheel = zoom · drag a node's bottom dot (●) onto another's top = connect · many arrows out = parallel · many arrows in = wait for all · click an edge to delete</div>
     </div>
     <div id="side">
-      <h3 data-i18n="🤖 แผนจาก Director">🤖 แผนจาก Director</h3>
-      <div id="robadge" data-i18h="📄 นี่คือ <b>ตัวอย่าง</b> (อ่านอย่างเดียว) — กด 💾 บันทึก เพื่อทำสำเนาที่แก้ไขได้">📄 นี่คือ <b>ตัวอย่าง</b> (อ่านอย่างเดียว) — กด 💾 บันทึก เพื่อทำสำเนาที่แก้ไขได้</div>
-      <div class="muted" data-i18h="กด “วิเคราะห์” แล้ว Director จะอ่าน workflow (รวมการแตกแขนง/รวม) แล้วบอกว่าต้องใช้ skill/tool/permission อะไร และมอบหมายให้ใคร">กด “วิเคราะห์” แล้ว Director จะอ่าน workflow (รวมการแตกแขนง/รวม) แล้วบอกว่าต้องใช้ skill/tool/permission อะไร และมอบหมายให้ใคร</div>
-      <div id="plan" data-i18n="— ยังไม่มีการวิเคราะห์ —">— ยังไม่มีการวิเคราะห์ —</div>
+      <h3 data-i18n="🤖 Director's plan">🤖 Director's plan</h3>
+      <div id="robadge" data-i18h="📄 This is an <b>example</b> (read-only) — press 💾 Save to make an editable copy">📄 This is an <b>example</b> (read-only) — press 💾 Save to make an editable copy</div>
+      <div class="muted" data-i18h="Press “Analyze” and the Director reads the workflow (branches & merges) and tells you which skills/tools/permissions it needs and who to assign.">Press “Analyze” and the Director reads the workflow (branches & merges) and tells you which skills/tools/permissions it needs and who to assign.</div>
+      <div id="plan" data-i18n="— no analysis yet —">— no analysis yet —</div>
       <div class="acts">
-        <button onclick="runWf()" data-i18n="▶️ รันเลย">▶️ รันเลย</button>
-        <button onclick="makeSkill()" data-i18n="🧠 สร้างเป็น Skill">🧠 สร้างเป็น Skill</button>
+        <button onclick="runWf()" data-i18n="▶️ Run now">▶️ Run now</button>
+        <button onclick="makeSkill()" data-i18n="🧠 Save as Skill">🧠 Save as Skill</button>
       </div>
-      <div class="muted" data-i18h="“<b>รันเลย</b>” = ให้ทีมทำตาม workflow นี้เดี๋ยวนี้ แล้วรายงานผล · “<b>สร้างเป็น Skill</b>” = บันทึกเป็นสกิลที่นำไปติ๊กให้ agent ในหน้าตั้งค่า เพื่อเรียกใช้ซ้ำเมื่อไหร่ก็ได้ (หรือพิมพ์สั่ง agent ให้ “รัน &lt;ชื่อ workflow&gt;”)">“<b>รันเลย</b>” = ให้ทีมทำตาม workflow นี้เดี๋ยวนี้ แล้วรายงานผล · “<b>สร้างเป็น Skill</b>” = บันทึกเป็นสกิลที่นำไปติ๊กให้ agent ในหน้าตั้งค่า เพื่อเรียกใช้ซ้ำเมื่อไหร่ก็ได้ (หรือพิมพ์สั่ง agent ให้ “รัน &lt;ชื่อ workflow&gt;”)</div>
+      <div class="muted" data-i18h="“<b>Run now</b>” = the team does this workflow now and reports back · “<b>Save as Skill</b>” = save it as a skill you assign to an agent in Settings and reuse anytime (or just tell an agent to “run &amp;lt;workflow name&amp;gt;”).">“<b>Run now</b>” = the team does this workflow now and reports back · “<b>Save as Skill</b>” = save it as a skill you assign to an agent in Settings and reuse anytime (or just tell an agent to “run &lt;workflow name&gt;”).</div>
       <h3 style="margin-top:10px">▶ RUNS <span class="muted" id="runsHint"></span></h3>
-      <div id="runsBox" class="muted" data-i18n="— บันทึก workflow ก่อน แล้วประวัติการรันจะอยู่ตรงนี้ —">— บันทึก workflow ก่อน แล้วประวัติการรันจะอยู่ตรงนี้ —</div>
+      <div id="runsBox" class="muted" data-i18n="— save the workflow; its run history appears here —">— save the workflow; its run history appears here —</div>
       <h3 style="margin-top:10px">⚡ TRIGGERS</h3>
-      <div class="muted" data-i18n="ให้ workflow นี้เริ่มเองเมื่อ… (ต้องบันทึกก่อน)">ให้ workflow นี้เริ่มเองเมื่อ… (ต้องบันทึกก่อน)</div>
+      <div class="muted" data-i18n="Start this workflow by itself when… (save first)">Start this workflow by itself when… (save first)</div>
       <div id="trigBox"></div>
       <div id="trigAdd" class="trigadd">
         <select id="trigKind">
-          <option value="schedule">⏰ ตามเวลา</option><option value="webhook">🌐 webhook</option>
-          <option value="event">📡 เหตุการณ์ในออฟฟิศ</option><option value="file">📁 ไฟล์ในโฟลเดอร์</option><option value="channel">💬 คีย์เวิร์ดในแชท</option>
+          <option value="schedule" data-i18n="⏰ On a schedule">⏰ On a schedule</option><option value="webhook">🌐 webhook</option>
+          <option value="event" data-i18n="📡 An office event">📡 An office event</option><option value="file" data-i18n="📁 A file in a folder">📁 A file in a folder</option><option value="channel" data-i18n="💬 A keyword in chat">💬 A keyword in chat</option>
         </select>
         <input id="trigA" placeholder=""><input id="trigB" placeholder="">
         <button onclick="addTrigger()">＋</button>
@@ -163,93 +163,138 @@
 <script src="/winlang.js"></script>
 <script src="/md.js"></script>
 <script>
-  // ---- i18n: Thai is the source. English offices use the TR map; OTHER
-  //      languages auto-translate via the daemon (/i18n, shared with the main
-  //      office) and fall back to English, then Thai, until a translation lands.
-  let LANG = "th";
-  const TR = {
-    "Workflow ใหม่":"New workflow", "ชื่อ workflow…":"Workflow name…",
-    "🆕 ใหม่":"🆕 New","＋ Node":"＋ Node","🗑 ลบ":"🗑 Delete","💾 บันทึก":"💾 Save","🔍 วิเคราะห์":"🔍 Analyze",
-    "⤢ พอดี":"⤢ Fit","▶️ รันเลย":"▶️ Run now","🧠 สร้างเป็น Skill":"🧠 Save as Skill",
-    "🤖 แผนจาก Director":"🤖 Director's plan","— ยังไม่มีการวิเคราะห์ —":"— no analysis yet —",
-    "⚡ เริ่มเมื่อ":"⚡ Trigger","⬇ ดึงข้อมูล":"⬇ Fetch","⚙ ทำงาน":"⚙ Action","◆ ตัดสินใจ":"◆ Decision","📤 ส่งผล":"📤 Output","📝 โน้ต":"📝 Note",
-    "✋ รออนุมัติ":"✋ Approval","🔔 แจ้งเตือน":"🔔 Notify","⏳ หน่วงเวลา":"⏳ Delay",
-    "เริ่มเมื่อ… (trigger ตั้งที่แถบขวา ⚡)":"Starts when… (set triggers in the ⚡ panel)",
-    "URL ที่จะดึง เช่น https://api.example.com/items":"URL to fetch, e.g. https://api.example.com/items",
-    "สิ่งที่อยากให้ทำ · ขึ้นต้น @ชื่อagent: เพื่อเจาะจงคน · ใช้ {{prev}} {{trigger.data.x}} ได้":"What to do · start with @agent: to pick who · {{prev}} and {{trigger.data.x}} work here",
-    "เงื่อนไข เช่น {{n2.output.status}} == 200 หรือคำถาม ให้ Director ตอบ YES/NO":"A condition like {{n2.output.status}} == 200, or a question the Director answers YES/NO",
-    "คำถามที่ให้คุณกดอนุมัติก่อนไปต่อ (ไปโผล่ที่ 📥 APPROVALS และมือถือ)":"What you must approve before it continues (lands in 📥 APPROVALS and on your phone)",
-    "ข้อความแจ้งเตือน (ผ่านกฎ 🔔 NOTIFY) · ใช้ {{prev}} ได้":"Notification text (through your 🔔 NOTIFY rules) · {{prev}} works",
-    "10m · 2h · 30s · until 09:00":"10m · 2h · 30s · until 09:00",
-    "ผลลัพธ์ · file:C:/path/out.md เขียนไฟล์ · channel: ส่งไปมือถือ":"The result · file:C:/path/out.md writes a file · channel: sends to your phone",
-    "โน้ตบนผืนผ้าใบ (ไม่รัน)":"A note on the canvas (not run)",
-    "— บันทึก workflow ก่อน แล้วประวัติการรันจะอยู่ตรงนี้ —":"— save the workflow; its run history appears here —",
-    "ให้ workflow นี้เริ่มเองเมื่อ… (ต้องบันทึกก่อน)":"Start this workflow by itself when… (save first)",
-    "⏰ ตามเวลา":"⏰ On a schedule","🌐 webhook":"🌐 Webhook","📡 เหตุการณ์ในออฟฟิศ":"📡 An office event","📁 ไฟล์ในโฟลเดอร์":"📁 A file in a folder","💬 คีย์เวิร์ดในแชท":"💬 A keyword in chat",
-    "ทุกกี่นาที (0 = ใช้เวลาแทน)":"Every N minutes (0 = use a time instead)","หรือทุกวันเวลา HH:MM":"or daily at HH:MM",
-    "secret (ไม่บังคับ — ใช้ HMAC-SHA256 เช่นของ GitHub)":"secret (optional — HMAC-SHA256, as GitHub sends)","ชื่อเหตุการณ์ เช่น task.completed":"event type, e.g. task.completed",
-    "โฟลเดอร์ที่จะเฝ้า":"folder to watch","รูปแบบไฟล์ เช่น *.pdf":"file pattern, e.g. *.pdf","คีย์เวิร์ดขึ้นต้นข้อความ เช่น standup":"keyword the message starts with, e.g. standup",
-    "รอ":"pending","กำลังทำ":"running","รอคุณ/รอเวลา":"waiting","เสร็จ":"done","ล้มเหลว":"failed","ข้าม":"skipped",
-    "⏳ กำลังรัน":"⏳ Running","✅ เสร็จแล้ว":"✅ Finished","✗ ล้มเหลว":"✗ Failed","⏳ เริ่มรัน…":"⏳ Starting…","— ยังไม่เคยรัน —":"— never run yet —","— ยังไม่มี trigger —":"— no triggers yet —",
-    "ทุก":"every","นาที":"min","ทุกวัน":"daily at","เปิด/ปิด":"enable / pause","ทดสอบยิงเลย":"fire it now","ลบ":"delete","ลบ trigger นี้?":"Delete this trigger?",
-    "บันทึก workflow ก่อนนะ":"Save the workflow first","📋 คัดลอก URL แล้ว — เปิดออกอินเทอร์เน็ตด้วย cloudflared/ngrok":"📋 URL copied — expose it with cloudflared or ngrok",
-    "manual":"manual","schedule":"schedule","webhook":"webhook","event":"event","file":"file","channel":"channel",
-    "พิมพ์สิ่งที่อยากให้ทำ…":"Describe what to do…",
-    "ลากพื้นที่ว่าง = เลื่อน · ล้อเมาส์ = ซูม · ลากจากจุดล่าง (●) ของ node ไปจุดบนของอีก node = เชื่อม · แตกหลายเส้น = ทำขนาน · หลายเส้นเข้า node เดียว = รอให้ครบก่อน · คลิกเส้นเพื่อลบ":
-      "Drag empty space = pan · wheel = zoom · drag a node's bottom dot (●) onto another's top = connect · many arrows out = parallel · many arrows in = wait for all · click an edge to delete",
-    "📄 นี่คือ <b>ตัวอย่าง</b> (อ่านอย่างเดียว) — กด 💾 บันทึก เพื่อทำสำเนาที่แก้ไขได้":
-      "📄 This is an <b>example</b> (read-only) — press 💾 Save to make an editable copy",
-    "กด “วิเคราะห์” แล้ว Director จะอ่าน workflow (รวมการแตกแขนง/รวม) แล้วบอกว่าต้องใช้ skill/tool/permission อะไร และมอบหมายให้ใคร":
-      "Press “Analyze” and the Director reads the workflow (branches & merges) and tells you which skills/tools/permissions it needs and who to assign.",
-    "“<b>รันเลย</b>” = ให้ทีมทำตาม workflow นี้เดี๋ยวนี้ แล้วรายงานผล · “<b>สร้างเป็น Skill</b>” = บันทึกเป็นสกิลที่นำไปติ๊กให้ agent ในหน้าตั้งค่า เพื่อเรียกใช้ซ้ำเมื่อไหร่ก็ได้ (หรือพิมพ์สั่ง agent ให้ “รัน <ชื่อ workflow>”)":
-      "“<b>Run now</b>” = the team does this workflow now and reports back · “<b>Save as Skill</b>” = save it as a skill you assign to an agent in Settings and reuse anytime (or just tell an agent to “run &lt;workflow name&gt;”).",
-    "เพิ่ม node ก่อนนะ":"Add a node first","⏳ Director กำลังวิเคราะห์…":"⏳ Director is analyzing…",
-    "วิเคราะห์ไม่สำเร็จ ลองใหม่":"Analysis failed — try again","⏳ ทีมกำลังทำงานตาม workflow…":"⏳ The team is running the workflow…",
-    "รันไม่สำเร็จ ลองใหม่":"Run failed — try again","💾 บันทึกแล้ว":"💾 Saved","💾 บันทึกเป็นสำเนาแล้ว":"💾 Saved as a copy","บันทึกไม่สำเร็จ":"Save failed","✅ ผลลัพธ์:":"✅ Result:",
-    "สร้าง skill ไม่สำเร็จ":"Couldn't create skill","ลบ workflow นี้?":"Delete this workflow?","(ไม่มีชื่อ)":"(untitled)",
-    "บันทึกทับ workflow เดิมตัวนี้? กด ตกลง เพื่อเขียนทับของเดิม":"Overwrite this saved workflow? Click OK to replace the existing version.",
-    "ตกลง":"OK","ยกเลิก":"Cancel",
-    "🪄 ร่างด้วย Director":"🪄 Draft with Director",
-    "อยากได้ workflow ทำอะไร? พิมพ์เป้าหมายสั้นๆ — Director จะร่างให้":"What should the workflow do? Type a short goal — the Director will draft it.",
-    "เช่น สรุปข่าว AI ทุกเช้าแล้วส่งเข้า Telegram":"e.g. summarize AI news every morning and send to Telegram",
-    "🪄 Director กำลังร่าง workflow…":"🪄 The Director is drafting a workflow…",
-    "ร่างไม่สำเร็จ ลองใหม่":"Draft failed — try again","✅ ร่างเสร็จ — แก้ไขแล้วกด 💾 บันทึก":"✅ Drafted — edit it, then press 💾 Save",
-    "📂 เปิด…":"📂 Open…","ตัวอย่าง (อ่านอย่างเดียว)":"Examples (read-only)","ของฉัน":"Mine",
-    "เมื่อสั่งให้เริ่ม…":"When started…","เมื่อสั่งให้เริ่ม":"When started","หาข่าว A":"Find news A","หาข่าว B":"Find news B","รวมแล้วเขียนสรุป":"Merge & summarize",
-  };
-  let WL = null;  // WinLang instance for non-English langs (Thai → lang via /i18n)
-  // th → as-is · other langs → WinLang map first · English (and any gap) → TR.
-  function tr(s){
-    if (LANG==="th") return s;
-    if (WL && WL.map[s]!=null) return WL.map[s];
-    return TR[s] || s;
-  }
+  // ---- i18n: English is the source. English offices see the markup as written; every OTHER
+  //      language, Thai included, is looked up in the daemon's /i18n maps (WinLang, source "en"),
+  //      which are shared with the main office. A string with no translation yet shows in English.
+  let LANG = "en";
+  let WL = null;
+  function tr(s){ return (WL && WL.map[s]!=null) ? WL.map[s] : s; }
   function applyLang(){
-    if (LANG==="th") return;
+    if (!WL) return;
     document.querySelectorAll("[data-i18n]").forEach(e=>{ const v=tr(e.getAttribute("data-i18n")); if(v!=null) e.textContent=v; });
     document.querySelectorAll("[data-i18h]").forEach(e=>{ const v=tr(e.getAttribute("data-i18h")); if(v!=null) e.innerHTML=v; });
     document.querySelectorAll("[data-ph]").forEach(e=>{ const v=tr(e.getAttribute("data-ph")); if(v!=null) e.placeholder=v; });
   }
   function rerenderAll(){ applyLang(); renderTabs(); if(active>=0){ clearCanvas(); nodes.forEach(renderNode); drawEdges(); } }
+  // Every string the window can show through tr() — sent to the daemon so any gap is filled and
+  // cached. Kept in step with the code by daemon/tests/workflow-i18n.test.js.
+  const UI_STRINGS = [
+    "— never run yet —",
+    "— no analysis yet —",
+    "— no triggers yet —",
+    "— save the workflow; its run history appears here —",
+    "” — assign it to an agent in Settings",
+    "“<b>Run now</b>” = the team does this workflow now and reports back · “<b>Save as Skill</b>” = save it as a skill you assign to an agent in Settings and reuse anytime (or just tell an agent to “run &lt;workflow name&gt;”).",
+    "(untitled)",
+    "＋ Node",
+    "⏰ On a schedule",
+    "⏳ Delay",
+    "⏳ Director is analyzing…",
+    "⏳ Running",
+    "⏳ Starting…",
+    "▶️ Run now",
+    "◆ Decision",
+    "⚙ Action",
+    "⚡ Trigger",
+    "✅ Drafted — edit it, then press 💾 Save",
+    "✅ Finished",
+    "✋ Approval",
+    "✗ Failed",
+    "⤢ Fit",
+    "⬇ Fetch",
+    "💬 A keyword in chat",
+    "💾 Save",
+    "💾 Saved",
+    "💾 Saved as a copy",
+    "📁 A file in a folder",
+    "📂 Open…",
+    "📄 This is an <b>example</b> (read-only) — press 💾 Save to make an editable copy",
+    "📋 URL copied — expose it with cloudflared or ngrok",
+    "📝 Note",
+    "📡 An office event",
+    "📤 Output",
+    "🔍 Analyze",
+    "🔔 Notify",
+    "🗑 Delete",
+    "🤖 Director's plan",
+    "🧠 Created skill “",
+    "🧠 Save as Skill",
+    "🪄 Draft with Director",
+    "🪄 The Director is drafting a workflow…",
+    "10m · 2h · 30s · until 09:00",
+    "A condition like {{n2.output.status}} == 200, or a question the Director answers YES/NO",
+    "A note on the canvas (not run)",
+    "Add a node first",
+    "Analysis failed — try again",
+    "Cancel",
+    "Couldn't add",
+    "Couldn't create skill",
+    "daily at",
+    "Delete",
+    "Delete this trigger?",
+    "Delete this workflow?",
+    "Describe what to do…",
+    "done",
+    "Draft failed — try again",
+    "Drag empty space = pan · wheel = zoom · drag a node's bottom dot (●) onto another's top = connect · many arrows out = parallel · many arrows in = wait for all · click an edge to delete",
+    "e.g. summarize AI news every morning and send to Telegram",
+    "enable / pause",
+    "event type, e.g. task.completed",
+    "every",
+    "Every N minutes (0 = use a time instead)",
+    "Examples (read-only)",
+    "failed",
+    "file pattern, e.g. *.pdf",
+    "fire it now",
+    "folder to watch",
+    "In progress",
+    "keyword the message starts with, e.g. standup",
+    "manual",
+    "Mine",
+    "mins",
+    "🆕 New",
+    "New workflow",
+    "Notification text (through your 🔔 NOTIFY rules) · {{prev}} works",
+    "OK",
+    "or daily at HH:MM",
+    "Overwrite this saved workflow? Click OK to replace the existing version.",
+    "pending",
+    "Press “Analyze” and the Director reads the workflow (branches & merges) and tells you which skills/tools/permissions it needs and who to assign.",
+    "Run failed — try again",
+    "Save failed",
+    "Save the workflow first",
+    "secret (optional — HMAC-SHA256, as GitHub sends)",
+    "skipped",
+    "Start this workflow by itself when… (save first)",
+    "Starts when… (set triggers in the ⚡ panel)",
+    "The result · file:C:/path/out.md writes a file · channel: sends to your phone",
+    "URL to fetch, e.g. https://api.example.com/items",
+    "waiting",
+    "What should the workflow do? Type a short goal — the Director will draft it.",
+    "What to do · start with @agent: to pick who · {{prev}} and {{trigger.data.x}} work here",
+    "What you must approve before it continues (lands in 📥 APPROVALS and on your phone)",
+    "When started…",
+    "Workflow name…"
+  ];
   fetch("/registry").then(r=>r.json()).then(async reg=>{
-    const lang = reg.lang || "th";
-    if (lang === "th") return;
+    const lang = reg.lang || "en";
+    if (lang === "en") return;
     LANG = lang;
-    if (lang !== "en" && window.WinLang) WL = await WinLang.build(lang);
+    if (window.WinLang) WL = await WinLang.build(lang);
     rerenderAll();
-    if (WL) WL.ensure(Object.keys(TR), rerenderAll);   // fill gaps via Gemini, re-render live
+    if (WL) WL.ensure(UI_STRINGS, rerenderAll);   // fill gaps via the translator, re-render live
   }).catch(()=>{});
 
-  let TYPES = [["trigger","⚡ เริ่มเมื่อ"],["fetch","⬇ ดึงข้อมูล"],["action","⚙ ทำงาน"],
-    ["decision","◆ ตัดสินใจ"],["approval","✋ รออนุมัติ"],["notify","🔔 แจ้งเตือน"],["delay","⏳ หน่วงเวลา"],
-    ["output","📤 ส่งผล"],["note","📝 โน้ต"]];
+  let TYPES = [["trigger","⚡ Trigger"],["fetch","⬇ Fetch"],["action","⚙ Action"],
+    ["decision","◆ Decision"],["approval","✋ Approval"],["notify","🔔 Notify"],["delay","⏳ Delay"],
+    ["output","📤 Output"],["note","📝 Note"]];
   // What each type expects in its text box — shown as the placeholder.
-  const HINTS = { trigger:"เริ่มเมื่อ… (trigger ตั้งที่แถบขวา ⚡)", fetch:"URL ที่จะดึง เช่น https://api.example.com/items",
-    action:"สิ่งที่อยากให้ทำ · ขึ้นต้น @ชื่อagent: เพื่อเจาะจงคน · ใช้ {{prev}} {{trigger.data.x}} ได้",
-    decision:"เงื่อนไข เช่น {{n2.output.status}} == 200 หรือคำถาม ให้ Director ตอบ YES/NO",
-    approval:"คำถามที่ให้คุณกดอนุมัติก่อนไปต่อ (ไปโผล่ที่ 📥 APPROVALS และมือถือ)",
-    notify:"ข้อความแจ้งเตือน (ผ่านกฎ 🔔 NOTIFY) · ใช้ {{prev}} ได้", delay:"10m · 2h · 30s · until 09:00",
-    output:"ผลลัพธ์ · file:C:/path/out.md เขียนไฟล์ · channel: ส่งไปมือถือ", note:"โน้ตบนผืนผ้าใบ (ไม่รัน)" };
+  const HINTS = { trigger:"Starts when… (set triggers in the ⚡ panel)", fetch:"URL to fetch, e.g. https://api.example.com/items",
+    action:"What to do · start with @agent: to pick who · {{prev}} and {{trigger.data.x}} work here",
+    decision:"A condition like {{n2.output.status}} == 200, or a question the Director answers YES/NO",
+    approval:"What you must approve before it continues (lands in 📥 APPROVALS and on your phone)",
+    notify:"Notification text (through your 🔔 NOTIFY rules) · {{prev}} works", delay:"10m · 2h · 30s · until 09:00",
+    output:"The result · file:C:/path/out.md writes a file · channel: sends to your phone", note:"A note on the canvas (not run)" };
   // Node types the office and plugins registered (🧑‍💻 Codex, a plugin's own) join the palette.
   fetch("/workflows/types").then(r=>r.json()).then(j => {
     for (const t of (j.types||[])) {
@@ -299,7 +344,7 @@
     const host = document.getElementById("tabs");
     host.innerHTML = tabs.map((t,i)=>
       `<div class="tab${i===active?" active":""}" onclick="switchTab(${i})">
-         ${t.example?'<span class="ex">📄</span>':''}<span class="nm">${esc(t.name||tr("(ไม่มีชื่อ)"))}</span>
+         ${t.example?'<span class="ex">📄</span>':''}<span class="nm">${esc(t.name||tr("(untitled)"))}</span>
          <span class="cl" onclick="event.stopPropagation();closeTab(${i})">✕</span></div>`).join("")
       + `<div class="newt" onclick="newTab()">＋</div>`;
   }
@@ -308,9 +353,9 @@
   (function() { const orig = activate; activate = function(i) { orig(i); watchRun = null; clearTimeout(watchTimer); paintRun(null); loadRuns(); loadTriggers(); }; })();
   function newTab() {
     stash();
-    tabs.push({ id:"", name:tr("Workflow ใหม่"), example:false, nodes:[], edges:[], pan:{x:60,y:40}, zoom:1 });
+    tabs.push({ id:"", name:tr("New workflow"), example:false, nodes:[], edges:[], pan:{x:60,y:40}, zoom:1 });
     activate(tabs.length-1);
-    addNode("trigger", tr("เมื่อสั่งให้เริ่ม…"));
+    addNode("trigger", tr("When started…"));
   }
   function openTab(id) {
     const ex = tabs.findIndex(t=>t.id && t.id===id);
@@ -338,9 +383,9 @@
     const opts = TYPES.map(([v,l]) => `<option value="${v}"${v===n.type?" selected":""}>${tr(l)}</option>`).join("");
     el.innerHTML = `<div class="port in"></div>` +
       `<div class="head"><select>${opts}</select><span class="x">✕</span></div>` +
-      `<textarea placeholder="${tr(HINTS[n.type] || "พิมพ์สิ่งที่อยากให้ทำ…")}">${esc(n.text||"")}</textarea>` +
+      `<textarea placeholder="${tr(HINTS[n.type] || "Describe what to do…")}">${esc(n.text||"")}</textarea>` +
       `<div class="port out"></div>`;
-    el.querySelector("select").onchange = (e) => { n.type = e.target.value; el.querySelector("textarea").placeholder = tr(HINTS[n.type] || "พิมพ์สิ่งที่อยากให้ทำ…"); };
+    el.querySelector("select").onchange = (e) => { n.type = e.target.value; el.querySelector("textarea").placeholder = tr(HINTS[n.type] || "Describe what to do…"); };
     el.querySelector("textarea").oninput = (e) => { n.text = e.target.value; drawEdges(); };
     el.querySelector(".x").onclick = (e) => { e.stopPropagation(); removeNode(n.id); };
     dragNode(el, n);
@@ -436,8 +481,8 @@
         `<div class="row"><button class="cancel"></button><button class="primary ok"></button></div></div>`;
       wrap.querySelector(".msg").textContent=message;
       const inp=wrap.querySelector(".pin"); inp.placeholder=placeholder||"";
-      wrap.querySelector(".cancel").textContent=tr("ยกเลิก");
-      wrap.querySelector(".ok").textContent=tr("ตกลง");
+      wrap.querySelector(".cancel").textContent=tr("Cancel");
+      wrap.querySelector(".ok").textContent=tr("OK");
       const done=(v)=>{ wrap.remove(); document.removeEventListener("keydown",onKey); resolve(v); };
       wrap.querySelector(".ok").onclick=()=>done(inp.value.trim()||null);
       wrap.querySelector(".cancel").onclick=()=>done(null);
@@ -450,24 +495,24 @@
   // 🪄 Approach C: describe a goal → the Director drafts a workflow → opens as a new
   // editable tab (the reverse of Analyze). Save makes it your own workflow.
   async function draftWf(){
-    const goal = await askPrompt(tr("อยากได้ workflow ทำอะไร? พิมพ์เป้าหมายสั้นๆ — Director จะร่างให้"),
-      tr("เช่น สรุปข่าว AI ทุกเช้าแล้วส่งเข้า Telegram"));
+    const goal = await askPrompt(tr("What should the workflow do? Type a short goal — the Director will draft it."),
+      tr("e.g. summarize AI news every morning and send to Telegram"));
     if(!goal) return;
-    const plan=document.getElementById("plan"); plan.textContent=tr("🪄 Director กำลังร่าง workflow…");
+    const plan=document.getElementById("plan"); plan.textContent=tr("🪄 The Director is drafting a workflow…");
     fetch("/workflows/draft",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({goal})})
       .then(r=>r.json()).then(j=>{
-        if(!j.ok||!j.workflow){ plan.textContent=tr("ร่างไม่สำเร็จ ลองใหม่"); return; }
+        if(!j.ok||!j.workflow){ plan.textContent=tr("Draft failed — try again"); return; }
         const w=j.workflow; stash();
-        tabs.push({ id:"", name:w.name||tr("Workflow ใหม่"), example:false, nodes:w.nodes||[], edges:w.edges||[], pan:{x:60,y:40}, zoom:1 });
+        tabs.push({ id:"", name:w.name||tr("New workflow"), example:false, nodes:w.nodes||[], edges:w.edges||[], pan:{x:60,y:40}, zoom:1 });
         activate(tabs.length-1); fitView();
-        plan.textContent=tr("✅ ร่างเสร็จ — แก้ไขแล้วกด 💾 บันทึก");
-      }).catch(()=>{ plan.textContent=tr("ร่างไม่สำเร็จ ลองใหม่"); });
+        plan.textContent=tr("✅ Drafted — edit it, then press 💾 Save");
+      }).catch(()=>{ plan.textContent=tr("Draft failed — try again"); });
   }
   async function saveWf() {
     // Overwriting your own saved workflow is destructive — confirm first. (Examples
     // fork into a new copy, and a brand-new workflow has nothing to overwrite, so
     // neither needs the warning.)
-    if (!isExample && curId && !(await askConfirm(tr("บันทึกทับ workflow เดิมตัวนี้? กด ตกลง เพื่อเขียนทับของเดิม"))))
+    if (!isExample && curId && !(await askConfirm(tr("Overwrite this saved workflow? Click OK to replace the existing version."))))
       return;
     const body = { id: (isExample ? "" : curId) || undefined, name: nameInp.value || "Workflow", nodes, edges };
     fetch("/workflows/save", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body) })
@@ -477,32 +522,32 @@
         document.getElementById("robadge").classList.remove("show");
         if (tabs[active]) { tabs[active].id = j.id; tabs[active].example = false; }
         try { localStorage.setItem("lastWf", curId); } catch {}
-        renderTabs(); flash(isExample?"💾 บันทึกเป็นสำเนาแล้ว":"💾 บันทึกแล้ว"); loadList(); loadRuns(); loadTriggers();
-      }).catch(()=>flash("บันทึกไม่สำเร็จ"));
+        renderTabs(); flash(isExample?"💾 Saved as a copy":"💾 Saved"); loadList(); loadRuns(); loadTriggers();
+      }).catch(()=>flash("Save failed"));
   }
   async function deleteCurrent() {
     if (!curId || isExample) return;
-    if (!(await askConfirm(tr("ลบ workflow นี้?")))) return;
+    if (!(await askConfirm(tr("Delete this workflow?")))) return;
     fetch("/workflows/delete", { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({ id: curId }) })
       .then(()=>{ try{localStorage.removeItem("lastWf")}catch{}; closeTab(active); loadList(); });
   }
   function analyze() {
-    if (!nodes.length) return flash("เพิ่ม node ก่อนนะ");
-    const plan = document.getElementById("plan"); plan.textContent = tr("⏳ Director กำลังวิเคราะห์…");
+    if (!nodes.length) return flash("Add a node first");
+    const plan = document.getElementById("plan"); plan.textContent = tr("⏳ Director is analyzing…");
     fetch("/workflows/analyze", { method:"POST", headers:{"content-type":"application/json"},
       body: JSON.stringify({ name: nameInp.value, nodes, edges }) })
-      .then(r=>r.json()).then(j=>{ plan.innerHTML = md(j.analysis || "—"); }).catch(()=>{ plan.textContent=tr("วิเคราะห์ไม่สำเร็จ ลองใหม่"); });
+      .then(r=>r.json()).then(j=>{ plan.innerHTML = md(j.analysis || "—"); }).catch(()=>{ plan.textContent=tr("Analysis failed — try again"); });
   }
   // ===== v1.3: the engine =====
   const UI = { "content-type":"application/json", "x-bagidea-ui":"1" };
   let watchRun = null, watchTimer = null;
-  const STATE_TH = { pending:"รอ", running:"กำลังทำ", waiting:"รอคุณ/รอเวลา", done:"เสร็จ", failed:"ล้มเหลว", skipped:"ข้าม" };
+  const STATE_LABEL = { pending:"pending", running:"In progress", waiting:"waiting", done:"done", failed:"failed", skipped:"skipped" };
   function paintRun(run) {
     for (const el of world.querySelectorAll(".node")) {
       el.className = el.className.replace(/\bst-\w+/g, "").trim();
       let badge = el.querySelector(".st"); if (!badge) { badge = document.createElement("div"); badge.className = "st"; el.appendChild(badge); }
       const st = run && run.nodes && run.nodes[el.dataset.id];
-      if (st) { el.classList.add("st-" + st.state); badge.textContent = tr(STATE_TH[st.state] || st.state); }
+      if (st) { el.classList.add("st-" + st.state); badge.textContent = tr(STATE_LABEL[st.state] || st.state); }
     }
   }
   function describeRun(run) {
@@ -510,9 +555,9 @@
     for (const n of nodes) {
       const st = run.nodes[n.id]; if (!st) continue;
       const out = st.output == null ? "" : (typeof st.output === "string" ? st.output : JSON.stringify(st.output));
-      lines.push(`**${tr(STATE_TH[st.state]||st.state)}** · ${(n.text||n.type).split("\n")[0].slice(0,60)}` + (st.error ? `\n> ✗ ${st.error}` : out ? `\n> ${out.slice(0, 400)}` : ""));
+      lines.push(`**${tr(STATE_LABEL[st.state]||st.state)}** · ${(n.text||n.type).split("\n")[0].slice(0,60)}` + (st.error ? `\n> ✗ ${st.error}` : out ? `\n> ${out.slice(0, 400)}` : ""));
     }
-    const head = run.state === "running" ? tr("⏳ กำลังรัน") : run.state === "done" ? tr("✅ เสร็จแล้ว") : tr("✗ ล้มเหลว");
+    const head = run.state === "running" ? tr("⏳ Running") : run.state === "done" ? tr("✅ Finished") : tr("✗ Failed");
     return `${head} · ${run.id}\n\n` + lines.join("\n\n");
   }
   function watch(runId) {
@@ -526,18 +571,18 @@
     tick();
   }
   function runWf() {
-    if (!nodes.length) return flash("เพิ่ม node ก่อนนะ");
-    const plan = document.getElementById("plan"); plan.textContent = tr("⏳ เริ่มรัน…");
+    if (!nodes.length) return flash("Add a node first");
+    const plan = document.getElementById("plan"); plan.textContent = tr("⏳ Starting…");
     fetch("/workflows/run", { method:"POST", headers:UI,
       body: JSON.stringify({ id: isExample ? "" : curId, name: nameInp.value, nodes, edges }) })
       .then(r=>r.json()).then(j=>{ if (j.run && j.run.id) watch(j.run.id); else plan.innerHTML = md(String(j.result || "—")); })
-      .catch(()=>{ plan.textContent=tr("รันไม่สำเร็จ ลองใหม่"); });
+      .catch(()=>{ plan.textContent=tr("Run failed — try again"); });
   }
   function loadRuns() {
     const box = document.getElementById("runsBox"); if (!box) return;
-    if (!curId || isExample) { box.textContent = tr("— บันทึก workflow ก่อน แล้วประวัติการรันจะอยู่ตรงนี้ —"); return; }
+    if (!curId || isExample) { box.textContent = tr("— save the workflow; its run history appears here —"); return; }
     fetch("/workflows/runs?id=" + encodeURIComponent(curId) + "&limit=20").then(r=>r.json()).then(list => {
-      if (!list.length) { box.textContent = tr("— ยังไม่เคยรัน —"); return; }
+      if (!list.length) { box.textContent = tr("— never run yet —"); return; }
       box.innerHTML = "";
       for (const r of list) {
         const d = document.createElement("div"); d.className = "runrow " + r.state;
@@ -551,8 +596,8 @@
     }).catch(()=>{});
   }
   // ---- triggers ----
-  const TRIG_FIELDS = { schedule:["ทุกกี่นาที (0 = ใช้เวลาแทน)","หรือทุกวันเวลา HH:MM"], webhook:["secret (ไม่บังคับ — ใช้ HMAC-SHA256 เช่นของ GitHub)",""],
-    event:["ชื่อเหตุการณ์ เช่น task.completed",""], file:["โฟลเดอร์ที่จะเฝ้า","รูปแบบไฟล์ เช่น *.pdf"], channel:["คีย์เวิร์ดขึ้นต้นข้อความ เช่น standup",""] };
+  const TRIG_FIELDS = { schedule:["Every N minutes (0 = use a time instead)","or daily at HH:MM"], webhook:["secret (optional — HMAC-SHA256, as GitHub sends)",""],
+    event:["event type, e.g. task.completed",""], file:["folder to watch","file pattern, e.g. *.pdf"], channel:["keyword the message starts with, e.g. standup",""] };
   function trigForm() {
     const k = document.getElementById("trigKind").value, f = TRIG_FIELDS[k] || ["",""];
     const a = document.getElementById("trigA"), b = document.getElementById("trigB");
@@ -576,7 +621,7 @@
   }
   function trigLabelBuiltin(t) {
     const c = t.cfg || {};
-    if (t.kind === "schedule") return c.everyMin ? tr("ทุก") + " " + c.everyMin + " " + tr("นาที") : tr("ทุกวัน") + " " + c.at;
+    if (t.kind === "schedule") return c.everyMin ? tr("every") + " " + c.everyMin + " " + tr("mins") : tr("daily at") + " " + c.at;
     if (t.kind === "webhook") return location.origin + "/hook/" + c.token;
     if (t.kind === "event") return c.type;
     if (t.kind === "file") return c.dir + " · " + c.glob;
@@ -601,41 +646,41 @@
     if (!curId || isExample) { box.innerHTML = ""; return; }
     fetch("/triggers").then(r=>r.json()).then(j => {
       const mine = (j.triggers||[]).filter(t => t.workflowId === curId);
-      box.innerHTML = mine.length ? "" : `<div class="muted">${tr("— ยังไม่มี trigger —")}</div>`;
+      box.innerHTML = mine.length ? "" : `<div class="muted">${tr("— no triggers yet —")}</div>`;
       for (const t of mine) {
         const d = document.createElement("div"); d.className = "trow" + (t.enabled ? "" : " off");
         d.innerHTML = `<span class="k">${TRIG_ICON[t.kind]||"🧩"}</span><span class="d" title="${esc(trigLabel(t))}">${esc(trigLabel(t))}</span>` +
-          `<button title="${tr("เปิด/ปิด")}">${t.enabled ? "⏸" : "▶"}</button><button title="${tr("ทดสอบยิงเลย")}">🔥</button><button title="${tr("ลบ")}">✕</button>`;
+          `<button title="${tr("enable / pause")}">${t.enabled ? "⏸" : "▶"}</button><button title="${tr("fire it now")}">🔥</button><button title="${tr("Delete")}">✕</button>`;
         const [tog, fire, del] = d.querySelectorAll("button");
         tog.onclick = () => fetch("/triggers", { method:"POST", headers:UI, body: JSON.stringify({ id: t.id, enabled: !t.enabled }) }).then(loadTriggers);
         fire.onclick = () => fetch("/triggers/fire", { method:"POST", headers:UI, body: JSON.stringify({ id: t.id }) }).then(r=>r.json()).then(j => { if (j.run) watch(j.run.id); });
-        del.onclick = () => askConfirm(tr("ลบ trigger นี้?")).then(ok => ok && fetch("/triggers/delete", { method:"POST", headers:UI, body: JSON.stringify({ id: t.id }) }).then(loadTriggers));
-        if (t.kind === "webhook") d.querySelector(".d").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(trigLabel(t)); flash("📋 คัดลอก URL แล้ว — เปิดออกอินเทอร์เน็ตด้วย cloudflared/ngrok"); };
+        del.onclick = () => askConfirm(tr("Delete this trigger?")).then(ok => ok && fetch("/triggers/delete", { method:"POST", headers:UI, body: JSON.stringify({ id: t.id }) }).then(loadTriggers));
+        if (t.kind === "webhook") d.querySelector(".d").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(trigLabel(t)); flash("📋 URL copied — expose it with cloudflared or ngrok"); };
         box.appendChild(d);
       }
     }).catch(()=>{});
   }
   function addTrigger() {
-    if (!curId || isExample) return flash("บันทึก workflow ก่อนนะ");
+    if (!curId || isExample) return flash("Save the workflow first");
     const k = document.getElementById("trigKind").value, a = document.getElementById("trigA").value.trim(), b = document.getElementById("trigB").value.trim();
     fetch("/triggers", { method:"POST", headers:UI, body: JSON.stringify({ kind: k, workflowId: curId, cfg: trigCfg(k, a, b) }) })
       .then(r => r.ok ? r.json() : r.text().then(t => Promise.reject(new Error(t))))
       .then(() => { document.getElementById("trigA").value = ""; document.getElementById("trigB").value = ""; loadTriggers(); })
-      .catch(e => flash(String(e.message || "เพิ่มไม่สำเร็จ")));
+      .catch(e => flash(String(e.message || "Couldn't add")));
   }
   function makeSkill() {
-    if (!nodes.length) return flash("เพิ่ม node ก่อนนะ");
+    if (!nodes.length) return flash("Add a node first");
     fetch("/workflows/skill", { method:"POST", headers:{"content-type":"application/json"},
       body: JSON.stringify({ name: nameInp.value, nodes, edges }) })
-      .then(r=>r.json()).then(j=>{ const n=j.name||""; flash(LANG==="th" ? ("🧠 สร้างสกิล “"+n+"” แล้ว — ไปติ๊กให้ agent ในหน้าตั้งค่า") : ("🧠 Created skill “"+n+"” — assign it to an agent in Settings")); }).catch(()=>flash("สร้าง skill ไม่สำเร็จ"));
+      .then(r=>r.json()).then(j=>{ const n=j.name||""; flash(tr("🧠 Created skill “") + n + tr("” — assign it to an agent in Settings")); }).catch(()=>flash("Couldn't create skill"));
   }
   function loadList() {
     fetch("/workflows").then(r=>r.json()).then(list=>{
       const ex = list.filter(w=>w.example), us = list.filter(w=>!w.example);
       const opt = w=>`<option value="${w.id}">${w.name} (${w.nodes})</option>`;
-      document.getElementById("wfopen").innerHTML = `<option value="">${tr("📂 เปิด…")}</option>`
-        + (ex.length?`<optgroup label="${tr("ตัวอย่าง (อ่านอย่างเดียว)")}">${ex.map(opt).join("")}</optgroup>`:"")
-        + (us.length?`<optgroup label="${tr("ของฉัน")}">${us.map(opt).join("")}</optgroup>`:"");
+      document.getElementById("wfopen").innerHTML = `<option value="">${tr("📂 Open…")}</option>`
+        + (ex.length?`<optgroup label="${tr("Examples (read-only)")}">${ex.map(opt).join("")}</optgroup>`:"")
+        + (us.length?`<optgroup label="${tr("Mine")}">${us.map(opt).join("")}</optgroup>`:"");
     });
   }
   function flash(t){ t=tr(t); const p=document.getElementById("plan"); const o=p.textContent; p.textContent=t; setTimeout(()=>{ if(p.textContent===t)p.textContent=o; },1500); }
@@ -646,8 +691,8 @@
       const wrap=document.createElement("div"); wrap.className="dlgwrap on";
       wrap.innerHTML=`<div class="dlg"><div class="msg"></div><div class="row"><button class="cancel"></button><button class="primary ok"></button></div></div>`;
       wrap.querySelector(".msg").textContent=message;
-      wrap.querySelector(".cancel").textContent=tr("ยกเลิก");
-      wrap.querySelector(".ok").textContent=tr("ตกลง");
+      wrap.querySelector(".cancel").textContent=tr("Cancel");
+      wrap.querySelector(".ok").textContent=tr("OK");
       const done=(v)=>{ wrap.remove(); document.removeEventListener("keydown",onKey); resolve(v); };
       wrap.querySelector(".ok").onclick=()=>done(true);
       wrap.querySelector(".cancel").onclick=()=>done(false);
