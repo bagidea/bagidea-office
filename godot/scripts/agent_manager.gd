@@ -19,7 +19,7 @@ var meeting_ghosts := {}  # agent id -> stand-in clone (owner too busy to attend
 # its members in a ring around a gather centre with a floating topic banner, so
 # several can run at once and the whole wallpaper stays monitorable.
 var collabs := {}          # task -> {members, center, center_name, is_primary, ghosts:{id:node}, banner}
-var collab_busy := {}      # agent id -> task it is attending IN PERSON (drives แยกร่าง stand-ins)
+var collab_busy := {}      # agent id -> task it is attending IN PERSON (drives the split-off stand-ins)
 var primary_collab := ""   # the one discussion that owns the meeting room + whiteboard
 var gather_centers: Array[String] = ["meeting_c", "rec_c", "cafe_c", "ops_c", "lobby_c"]
 var ghost_desks_free: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
@@ -36,7 +36,10 @@ var meeting_cycle: Array[String] = ["m_s1", "m_s2", "m_s3", "m_s4"]
 var bed_pool: Array[String] = ["bed1", "bed2", "b3", "b4", "b5", "b6", "b7", "b8"]
 var ceo: Sprite3D
 
-var _i18n := {}            # thai status plate -> translation for the chosen language
+# Language the ui("…") strings in this file are written in: no lookup is needed for it.
+# Every other language, Thai included, is a table keyed by the English plate (/i18n/all).
+const SOURCE_LANG := "en"
+var _i18n := {}            # English status plate -> translation for the chosen language
 var _lang := "en"
 var _i18n_req: HTTPRequest
 var _i18n_fetching := false   # guard: the _ready fetch + the set_connected fetch can overlap
@@ -122,7 +125,7 @@ func _read_lang() -> String:
 	return "en"
 
 func _fetch_i18n() -> void:
-	if _lang == "" or _lang == "th":
+	if _lang == "" or _lang == SOURCE_LANG:
 		_i18n = {}
 		return
 	# A Godot HTTPRequest rejects a second request while one is in-flight
@@ -141,7 +144,7 @@ func _on_i18n_loaded(_res: int, code: int, _h: PackedStringArray, body: PackedBy
 	if data is Dictionary and data.has("map") and data["map"] is Dictionary:
 		_i18n = data["map"]
 
-## Localize a Thai status plate; Thai mode + any unmapped string pass through.
+## Localize an English status plate; English mode + any unmapped string pass through.
 func ui(s: String) -> String:
 	return String(_i18n.get(s, s))
 
@@ -149,7 +152,7 @@ func set_connected(connected: bool) -> void:
 	world.set_totem(connected)
 	# The daemon is definitely up once the socket connects — (re)pull the status
 	# map now in case the _ready fetch raced an still-booting daemon.
-	if connected and _i18n.is_empty() and _lang != "" and _lang != "th":
+	if connected and _i18n.is_empty() and _lang != "" and _lang != SOURCE_LANG:
 		_fetch_i18n()
 
 ## Single place where an agent's state changes — body, plate, everything.
@@ -399,12 +402,12 @@ func handle(evt: Dictionary) -> void:
 				_maybe_focus(a.node, 0.7)
 				_focus_kick(a.node, 7.0)
 			_set_state(a, "working")
-			a.node.set_status(ui("รับคำสั่งจาก CEO 📋"))
+			a.node.set_status(ui("Getting CEO orders 📋"))
 			a["hold_at_ceo"] = Time.get_ticks_msec() / 1000.0 + 28.0
 			if is_instance_valid(ceo):
 				ceo_hold_until = Time.get_ticks_msec() / 1000.0 + 20.0
 				ceo.walk_to([ceo.position])  # boss stops mid-stride to give the order
-				ceo.set_status(ui("สั่งงาน 🗣"))
+				ceo.set_status(ui("Assigning tasks 🗣"))
 				Fx.spawn(ceo, "heart", Vector3(0, 1.3, 0))
 				_tail_ceo(a)
 		"task.delegated":
@@ -413,11 +416,11 @@ func handle(evt: Dictionary) -> void:
 			# Supervisor clones split off to shadow the rest.
 			a["hold_at_ceo"] = 0.0  # order taken — moving out
 			var tgt := str(evt.get("target", ""))
-			a.node.set_status(ui("มอบหมาย") + " → " + tgt + " 📋")
+			a.node.set_status(ui("Assigning") + " → " + tgt + " 📋")
 			if not theatrical:
 				Sfx.play("blip")
 			if agents.has(tgt) and not supervising.has(tgt):
-				agents[tgt].node.set_status(ui("รับงานใหม่ ✏"))
+				agents[tgt].node.set_status(ui("Getting new task ✏"))
 				awaiting_delivery[tgt] = true  # they'll walk the result back
 				# Head to the SHARED ops floor at once — never the Director's desk.
 				if tgt != "main":
@@ -432,7 +435,7 @@ func handle(evt: Dictionary) -> void:
 			if not theatrical:
 				Sfx.play("ding")
 				_maybe_focus(a.node, 0.8, 8.0)
-			a.node.set_status("🔔 " + str(evt.get("text", ui("เตือนนัด"))).left(24))
+			a.node.set_status("🔔 " + str(evt.get("text", ui("Reminding"))).left(24))
 			if is_instance_valid(ceo):
 				ceo_hold_until = Time.get_ticks_msec() / 1000.0 + 12.0
 				a.node.walk_to(world.path_between(a.node.position,
@@ -444,7 +447,7 @@ func handle(evt: Dictionary) -> void:
 			if not theatrical:
 				Sfx.play("chime")
 				_maybe_focus(a.node, 0.6, 8.0)
-			a.node.set_status(ui("ส่งสรุปงานให้ CEO 📋"))
+			a.node.set_status(ui("Reporting to CEO 📋"))
 			if is_instance_valid(ceo):
 				ceo_hold_until = Time.get_ticks_msec() / 1000.0 + 12.0
 				a.node.walk_to([ceo.position + Vector3(-1.15, 0, 0.6)])
@@ -454,7 +457,7 @@ func handle(evt: Dictionary) -> void:
 			# The parent stays at its desk awaiting its clones' reports.
 			_to_desk(a)
 			_maybe_focus(a.node, 0.55, 7.0)
-			a.node.set_status(ui("รอผล sub-agents 👻"))
+			a.node.set_status(ui("Waiting for sub-agents 👻"))
 		"voice.say":
 			# An agent spoke out loud — show what they said as a speech bubble too.
 			if not evt.get("replay", false):
@@ -896,7 +899,7 @@ func _deliver_to_main(a: Dictionary) -> void:
 	awaiting_delivery.erase(a.id)
 	_release_desk(a)
 	_set_state(a, "idle")
-	a.node.set_status(ui("เอางานไปส่ง 📦"))
+	a.node.set_status(ui("Delivering work 📦"))
 	if agents.has("main") and is_instance_valid(agents["main"].node):
 		var m: Sprite3D = agents["main"].node
 		var d: float = a.node.walk_to(world.path_between(a.node.position,
@@ -905,9 +908,9 @@ func _deliver_to_main(a: Dictionary) -> void:
 		if is_instance_valid(a.node):
 			Sfx.play("page")
 			Fx.spawn(a.node, "sparkle", Vector3(0, 0.5, 0), 0.035)
-			a.node.set_status(ui("ส่งงานแล้ว ✓"))
+			a.node.set_status(ui("Work submitted ✓"))
 			if is_instance_valid(m):
-				m.set_status(ui("รับงานจาก") + " " + str(a.node.agent_name) + " 📦")
+				m.set_status(ui("Receiving task from") + " " + str(a.node.agent_name) + " 📦")
 				_clear_status_later(agents["main"], 5.0)
 	await get_tree().create_timer(2.5).timeout
 	if a.state == "idle" and is_instance_valid(a.node):
@@ -1156,7 +1159,7 @@ func _main_wander_loop() -> void:
 		var r := randf()
 		if r < 0.30 and is_instance_valid(ceo):
 			_walk(a.node, ["exec_c", "ceo_desk", "pace_b"].pick_random())
-			a.node.set_status(ui("แวะหา CEO 👑"))
+			a.node.set_status(ui("Visiting CEO 👑"))
 			_clear_status_later(a, 5.0)
 		elif r < 0.60:
 			var mates: Array = []
@@ -1170,7 +1173,7 @@ func _main_wander_loop() -> void:
 				var mate: Dictionary = mates.pick_random()
 				a.node.walk_to(world.path_between(a.node.position,
 					mate.node.position + Vector3(0.6, 0, 0.35)))
-				a.node.set_status(ui("คุยกับทีม 💬"))
+				a.node.set_status(ui("Talking to team 💬"))
 				_clear_status_later(a, 6.0)
 		else:
 			_walk(a.node, rounds.pick_random())
@@ -1241,9 +1244,9 @@ func _supervise(tgt: String, follower: Sprite3D) -> void:
 	if g != null and is_instance_valid(g):
 		_dissolve_supervisor(g)
 	elif is_main and agents.has("main") and agents["main"].tasks.is_empty():
-		_finish(agents["main"], "มอบหมายแล้ว ✓")
+		_finish(agents["main"], ui("Assigned ✓"))
 
-## Too busy for the meeting? แยกร่างเข้าประชุมแทน — a translucent stand-in
+## Too busy for the meeting? Split off a ghost to attend in their place — a translucent stand-in
 ## walks to the table while the real one keeps working.
 func _spawn_meeting_ghost(id: String, seat: String) -> void:
 	if meeting_ghosts.has(id) or not agents.has(id):
@@ -1255,13 +1258,13 @@ func _spawn_meeting_ghost(id: String, seat: String) -> void:
 	g.hair_color = pnode.hair_color
 	g.skin_color = pnode.skin_color
 	g.rank = "ghost"
-	g.agent_name = str(pnode.agent_name) + " · ประชุม"
+	g.agent_name = str(pnode.agent_name) + " · " + ui("Meeting")
 	g.agent_role = "stand-in"
 	get_parent().add_child(g)
 	g.set_ghost()
 	g.position = pnode.position + Vector3(0.3, 0, 0.25)
 	g.set_state("meeting")
-	g.set_status(ui("ประชุมแทนตัวจริง 🗣"))
+	g.set_status(ui("Stand-in meeting 🗣"))
 	meeting_ghosts[id] = g
 	Burst.spawn(world, pnode.position, 0.65)
 	Sfx.play("split")
@@ -1285,7 +1288,7 @@ func _dissolve_meeting_ghost(id: String) -> void:
 ## A discussion becomes a visible HUDDLE: members walk together and ring a
 ## gather centre with a floating topic banner, so several can run at once and the
 ## whole wallpaper stays monitorable. Anyone already tied up (in another
-## discussion, or heads-down on a task) sends a translucent stand-in — แยกร่าง.
+## discussion, or heads-down on a task) sends a translucent stand-in (a split-off).
 func _start_collab(task: String, members: Array, topic: String, theatrical := false) -> void:
 	if collabs.has(task): return
 	var center_name := _free_gather_center()
@@ -1395,7 +1398,7 @@ func _spawn_collab_ghost(id: String, spot: Vector3) -> Sprite3D:
 	g.set_ghost()
 	g.position = pnode.position + Vector3(0.3, 0, 0.25)
 	g.set_state("meeting")
-	g.set_status(ui("ประชุมแทนตัวจริง 🗣"))
+	g.set_status(ui("Stand-in meeting 🗣"))
 	Burst.spawn(world, pnode.position, 0.65)
 	Sfx.play("split")
 	_walk_to_pos(g, spot)
@@ -1448,12 +1451,12 @@ func _spawn_supervisor(tgt: String) -> void:
 	g.hair_color = mnode.hair_color
 	g.skin_color = mnode.skin_color
 	g.rank = "ghost"
-	g.agent_name = str(mnode.agent_name) + " · " + ui("คุมงาน")
+	g.agent_name = str(mnode.agent_name) + " · " + ui("Supervising")
 	g.agent_role = "supervisor"
 	get_parent().add_child(g)
 	g.set_ghost()
 	g.position = mnode.position + Vector3(0.3, 0, 0.25)
-	g.set_status(ui("คุมงาน") + " → " + str(agents[tgt].node.agent_name) + " 👀")
+	g.set_status(ui("Supervising") + " → " + str(agents[tgt].node.agent_name) + " 👀")
 	Burst.spawn(world, mnode.position)
 	Sfx.play("split")
 	supervising[tgt] = {"ghost": g}
@@ -1521,7 +1524,7 @@ func _idle_life_loop() -> void:
 			_act_server_incident(a)  # 🔥 rare server-room emergency — agent rushes to fix
 
 func _act_tv(a: Dictionary) -> void:
-	a.node.set_status(ui("ดูทีวี 📺"))
+	a.node.set_status(ui("Watching TV 📺"))
 	var spot := Vector3(-7.25, 0.86, randf_range(7.6, 9.2))
 	var d: float = a.node.walk_to(world.path_to(a.node.position, "rec_s1") + [spot])
 	await get_tree().create_timer(d).timeout
@@ -1539,7 +1542,7 @@ func _act_tv(a: Dictionary) -> void:
 func _act_ball(a: Dictionary) -> void:
 	if not is_instance_valid(world.ball):
 		return
-	a.node.set_status(ui("เตะบอล ⚽"))
+	a.node.set_status(ui("Playing football ⚽"))
 	var bp: Vector3 = world.ball.position
 	var d: float = a.node.walk_to(world.path_to(a.node.position, "rec_s2") +
 		[Vector3(bp.x - 0.45, 0.86, bp.z + 0.3)])
@@ -1555,7 +1558,7 @@ func _act_ball(a: Dictionary) -> void:
 func _act_pet(a: Dictionary) -> void:
 	if not is_instance_valid(world.pet):
 		return
-	a.node.set_status(ui("เล่นกับแมว 🐱"))
+	a.node.set_status(ui("Playing with cat 🐱"))
 	var pp: Vector3 = world.pet.position
 	var d: float = a.node.walk_to(world.path_to(a.node.position, "rec_c") +
 		[Vector3(pp.x + 0.7, 0.86, pp.z + 0.35)])
@@ -1578,8 +1581,8 @@ func _act_chat(a: Dictionary, pool: Array) -> void:
 	if others.is_empty():
 		return
 	var b: Dictionary = others.pick_random()
-	a.node.set_status(ui("คุยเล่น 💬"))
-	b.node.set_status(ui("คุยเล่น 💬"))
+	a.node.set_status(ui("Chatting 💬"))
+	b.node.set_status(ui("Chatting 💬"))
 	var d: float = a.node.walk_to(world.path_between(a.node.position,
 		_exec_clear(a.node, b.node.position + Vector3(0.6, 0, 0.35))))
 	await get_tree().create_timer(d + 0.3).timeout
@@ -1592,7 +1595,7 @@ func _act_chat(a: Dictionary, pool: Array) -> void:
 ## Hang out in the cafeteria — given equal weight to the rec room so idle
 ## agents don't all pile into one corner.
 func _act_cafe(a: Dictionary) -> void:
-	a.node.set_status(ui("พักดื่มกาแฟ ☕"))
+	a.node.set_status(ui("Coffee break ☕"))
 	var seat: String = ["cafe_s1", "cafe_s2", "cafe_c"].pick_random()
 	var d: float = _walk(a.node, seat)
 	await get_tree().create_timer(d + randf_range(8.0, 16.0)).timeout
@@ -1603,7 +1606,7 @@ func _act_cafe(a: Dictionary) -> void:
 ## for a change of scene — deliberately rare so those rooms stay special.
 func _act_explore(a: Dictionary) -> void:
 	var spot: String = "server_c" if randf() < 0.5 else "meeting_c"
-	a.node.set_status(ui("เปลี่ยนบรรยากาศ 🚶"))
+	a.node.set_status(ui("Taking a walk 🚶"))
 	var d: float = _walk(a.node, spot)
 	await get_tree().create_timer(d + randf_range(6.0, 12.0)).timeout
 	if a.state == "idle":
@@ -1613,7 +1616,7 @@ func _act_explore(a: Dictionary) -> void:
 func _act_yawn(a: Dictionary) -> void:
 	if not is_instance_valid(a.node):
 		return
-	a.node.set_status(ui(["หาว... 🥱", "ง่วงจัง 😴", "ขอบิดขี้เกียจแป๊บ 🥱"].pick_random()))
+	a.node.set_status(ui(["Yawn... 🥱", "So sleepy 😴", "Just a quick stretch 🥱"].pick_random()))
 	Fx.spawn(a.node, "sparkle", Vector3(0, 1.2, 0), 0.02)
 	_clear_status_later(a, 4.0)
 
@@ -1621,7 +1624,7 @@ func _act_yawn(a: Dictionary) -> void:
 func _act_idea(a: Dictionary) -> void:
 	if not is_instance_valid(a.node):
 		return
-	a.node.set_status(ui(["ไอเดียเด็ด! 💡", "นึกออกแล้ว! 💡", "เจอทางแล้ว ✨"].pick_random()))
+	a.node.set_status(ui(["Great idea! 💡", "I've got it! 💡", "Found a way ✨"].pick_random()))
 	Fx.spawn(a.node, "light_burst", Vector3(0, 1.3, 0), 0.03)
 	Sfx.play("blip2")
 	_maybe_focus(a.node, 0.5, 5.0)
@@ -1636,8 +1639,8 @@ func _act_highfive(a: Dictionary, pool: Array) -> void:
 		_act_yawn(a)
 		return
 	var b: Dictionary = others.pick_random()
-	a.node.set_status(ui("ไฮไฟว์! ✋"))
-	b.node.set_status(ui("ไฮไฟว์! ✋"))
+	a.node.set_status(ui("High five! ✋"))
+	b.node.set_status(ui("High five! ✋"))
 	var d: float = a.node.walk_to(world.path_between(a.node.position,
 		_exec_clear(a.node, b.node.position + Vector3(0.6, 0, 0.3))))
 	await get_tree().create_timer(d + 0.2).timeout
@@ -1664,7 +1667,7 @@ func _act_selfie(a: Dictionary, pool: Array) -> void:
 		var m: Dictionary = crew[i]
 		if not is_instance_valid(m.node):
 			continue
-		m.node.set_status(ui("ยิ้ม! 📸"))
+		m.node.set_status(ui("Smile! 📸"))
 		var dd: float = m.node.walk_to(world.path_to(m.node.position, "lobby_c") + [spot + offs[i]])
 		dmax = maxf(dmax, dd)
 	await get_tree().create_timer(dmax + 0.4).timeout
@@ -1696,13 +1699,13 @@ func _act_chase(a: Dictionary, pool: Array) -> void:
 	if b.node.has_method("set_hurry"): b.node.set_hurry(true)
 	# A beat of anticipation — they spot each other, THEN bolt. (Re-targeting on a
 	# fixed short timer used to kill each walk mid-stride → a jittery shuffle.)
-	a.node.set_status(ui("เห็นแล้วนะ 👀"))
-	b.node.set_status(ui("จะหนีแล้ว! 😆"))
+	a.node.set_status(ui("I see you 👀"))
+	b.node.set_status(ui("Making a run for it! 😆"))
 	_maybe_focus(a.node, 0.85, 9.0)
 	await get_tree().create_timer(0.6).timeout
 	if a.state == "idle" and b.state == "idle" and is_instance_valid(a.node) and is_instance_valid(b.node):
-		a.node.set_status(ui("ไล่จับเพื่อน 🏃💨"))
-		b.node.set_status(ui("หนีสุดชีวิต 😆"))
+		a.node.set_status(ui("Chasing a friend 🏃💨"))
+		b.node.set_status(ui("Running for my life 😆"))
 	for i in range(5):
 		if a.state != "idle" or b.state != "idle" or not is_instance_valid(a.node) or not is_instance_valid(b.node):
 			break
@@ -1765,7 +1768,7 @@ func _act_server_incident(a: Dictionary) -> void:
 		Sfx.stop_loop("fire")
 		if is_instance_valid(mark): mark.queue_free()
 		return
-	a.node.set_status(ui("เซิร์ฟเวอร์ระเบิด! 🔥"))
+	a.node.set_status(ui("Server on fire! 🔥"))
 	if a.node.has_method("set_hurry"): a.node.set_hurry(true)
 	var d: float = a.node.walk_to(world.path_between(a.node.position, pos + Vector3(1.5, 0, 1.3)), a.node.DIR_UP)
 	await get_tree().create_timer(d + 0.1).timeout
@@ -1775,7 +1778,7 @@ func _act_server_incident(a: Dictionary) -> void:
 		Sfx.stop_loop("fire")
 		if is_instance_valid(mark): mark.queue_free()
 		return
-	a.node.set_status(ui("กำลังกู้เซิร์ฟเวอร์ 🧯"))
+	a.node.set_status(ui("Recovering the server 🧯"))
 	for _i in range(3):
 		if a.state != "idle" or not is_instance_valid(a.node):
 			break
@@ -1786,14 +1789,14 @@ func _act_server_incident(a: Dictionary) -> void:
 	if is_instance_valid(mark): mark.queue_free()
 	if is_instance_valid(a.node):
 		if a.node.has_method("set_hurry"): a.node.set_hurry(false)
-		a.node.set_status(ui("กู้เซิร์ฟเวอร์สำเร็จ ✓"))
+		a.node.set_status(ui("Server recovered ✓"))
 		_fx(a, "check")
 		Sfx.play("chime")
 	_clear_status_later(a, 5.0)
 
 ## A little spot-dance in the rec room.
 func _act_dance(a: Dictionary) -> void:
-	a.node.set_status(ui("เต้นเล่น 🎶"))
+	a.node.set_status(ui("Dancing around 🎶"))
 	var d: float = _walk(a.node, "rec_c")
 	await get_tree().create_timer(d).timeout
 	for _i in range(3):
@@ -1807,7 +1810,7 @@ func _act_dance(a: Dictionary) -> void:
 
 ## A quick stretch / yawn on the spot — small, cute, and cheap.
 func _act_stretch(a: Dictionary) -> void:
-	a.node.set_status(ui("ยืดเส้นยืดสาย 🙆"))
+	a.node.set_status(ui("Stretching 🙆"))
 	if is_instance_valid(a.node):
 		_fx(a, "sparkle")
 	await get_tree().create_timer(randf_range(3.0, 5.0)).timeout
@@ -1837,7 +1840,7 @@ func _nap_loop() -> void:
 func _take_nap(a: Dictionary) -> void:
 	a.bed = bed_pool.pop_front()
 	_set_state(a, "resting")
-	a.node.set_status(ui("งีบพักผ่อน 💤"))
+	a.node.set_status(ui("Napping 💤"))
 	_walk(a.node, a.bed)
 	await get_tree().create_timer(randf_range(60.0, 180.0)).timeout
 	# Wake on the alarm only if nothing else woke them first.
@@ -1846,7 +1849,7 @@ func _take_nap(a: Dictionary) -> void:
 			bed_pool.append(a.bed)
 			a.bed = ""
 		_set_state(a, "idle")
-		a.node.set_status(ui("ตื่นแล้ว ☀"))
+		a.node.set_status(ui("Awake ☀"))
 		_walk(a.node, _next_seat())
 		_clear_status_later(a, 4.0)
 
