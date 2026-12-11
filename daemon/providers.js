@@ -91,7 +91,7 @@ const PROVIDERS = {
   atlascloud: {
     label: "Atlas Cloud", format: "openai", needsProxy: true,
     baseUrl: "https://api.atlascloud.ai/v1",
-    models: ["openai/gpt-4.1-mini"],
+    models: ["deepseek-ai/deepseek-v4-flash", "openai/gpt-5.5"],
   },
   gemini: {
     label: "Gemini", format: "openai", needsProxy: true, baseUrl: null,

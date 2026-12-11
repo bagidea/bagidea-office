@@ -96,10 +96,10 @@ test("OpenRouter routes to the built-in proxy with a providerConfig token", () =
 
 test("Atlas Cloud routes to the built-in proxy", () => {
   const reg = { providerConfig: { atlascloud: { token: "atlas-key" } } };
-  const r = resolve("atlascloud", "openai/gpt-4.1-mini", reg, { proxyBase: "http://127.0.0.1:8787" });
+  const r = resolve("atlascloud", "deepseek-ai/deepseek-v4-flash", reg, { proxyBase: "http://127.0.0.1:8787" });
   assert.strictEqual(r.ok, true);
   assert.strictEqual(r.env.ANTHROPIC_BASE_URL, "http://127.0.0.1:8787/proxy/atlascloud");
-  assert.deepStrictEqual(r.modelArgs, ["--model", "openai/gpt-4.1-mini"]);
+  assert.deepStrictEqual(r.modelArgs, ["--model", "deepseek-ai/deepseek-v4-flash"]);
 });
 
 test("custom anthropic-kind provider routes direct from providerConfig", () => {
