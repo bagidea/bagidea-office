@@ -251,7 +251,7 @@ test("upstreamFor: Atlas Cloud uses its API endpoint and provider token", () => 
   assert.strictEqual(u.chat, "https://api.atlascloud.ai/v1/chat/completions");
   assert.strictEqual(u.models, "https://api.atlascloud.ai/v1/models");
   assert.strictEqual(u.key, "atlas-key");
-  assert.strictEqual(u.fallbackModel, "openai/gpt-4.1-mini");
+  assert.strictEqual(u.fallbackModel, "deepseek-ai/deepseek-v4-flash");
 });
 
 test("upstreamFor: custom provider uses providerConfig baseUrl + token", () => {
