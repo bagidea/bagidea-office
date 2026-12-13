@@ -16,7 +16,7 @@ const SERVER = fs.readFileSync(path.join(ROOT, "daemon", "server.js"), "utf8");
 const LIB = path.join(ROOT, "daemon", "plugin-library");
 const TEAMS = path.join(ROOT, "daemon", "teams");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "bagidea-lib-"));
-const THAI = /[฀-๿]/;
+const { THAI_RE: THAI } = require("../i18n-detect");
 
 const HOSTS = [];
 // A plugin's trigger may hold an interval or an fs.watch — release them all so the

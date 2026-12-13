@@ -10,7 +10,7 @@ const path = require("path");
 const ROOT = path.join(__dirname, "..", "..");
 const SERVER = fs.readFileSync(path.join(ROOT, "daemon", "server.js"), "utf8");
 const OVERLAY = fs.readFileSync(path.join(ROOT, "daemon", "overlay.html"), "utf8");
-const THAI = /[฀-๿]/;
+const { THAI_RE: THAI } = require("../i18n-detect");
 
 // ── #50: job ids collided inside one millisecond ────────────────────────────
 test("#50 job ids survive a burst of creations in the same millisecond", () => {

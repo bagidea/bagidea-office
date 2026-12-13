@@ -98,7 +98,7 @@ test("tasks: persisted, ordered by priority then due, summarised, and told to ag
   const note = tasks.agentNote("main");
   assert.match(note, /<office-tasks>/);
   assert.match(note, /Urgent/);
-  assert.ok(!/[฀-๿]/.test(note), "the agent note is English");
+  assert.ok(!require("../i18n-detect").hasThai(note), "the agent note is English");
   assert.match(note, /POST http:\/\/127\.0\.0\.1:8787\/tasks\/move/);
   assert.strictEqual(tasks.bySource("job", "x"), null);
   const j = tasks.create({ title: "fired", kind: "job", source: { kind: "job", ref: "j1" } });
