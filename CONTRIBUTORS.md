@@ -58,7 +58,9 @@ early macOS support, when the project was Windows-only:
 
 - **[@binyangzhu000-sudo](https://github.com/binyangzhu000-sudo)** (nb213) — **Atlas Cloud**, the 20th
   built-in model provider, routed through the built-in proxy
-  ([#54](https://github.com/bagidea/bagidea-office/pull/54), v1.6.2).
+  ([#54](https://github.com/bagidea/bagidea-office/pull/54), v1.6.2), and the swap of its retired default model for
+  `deepseek-ai/deepseek-v4-flash` + `openai/gpt-5.5` once `openai/gpt-4.1-mini` left the
+  catalog ([#90](https://github.com/bagidea/bagidea-office/pull/90)).
 - **[@sbrasesco](https://github.com/sbrasesco)** (Sergio Brasesco) — measured, against a running
   daemon, that a delegated result came back to the **wrong thread** (the delegate filter froze
   the session at build time) and first fixed it; the fix on `main` is his diagnosis
@@ -78,7 +80,10 @@ early macOS support, when the project was Windows-only:
   all 12 overlay languages supplied ([#69](https://github.com/bagidea/bagidea-office/pull/69), v1.10.0).
 - **[@PZminer85](https://github.com/PZminer85)** — **Italiano**, the 15th UI language: the full
   overlay seed (~880 strings, every key the other seeds carry), the Dev Mode dictionary and the
-  Godot editor's language list, checked by hand in a running office ([#71](https://github.com/bagidea/bagidea-office/pull/71), v1.11.0).
+  Godot editor's language list, checked by hand in a running office ([#71](https://github.com/bagidea/bagidea-office/pull/71), v1.11.0);
+  then, after living in it for a few days, 383 more strings from every panel, tab and dropdown
+  (Budget, Notify, Codex, Workflow Builder, both Hubs, Media Studio, the 3D status plates) and
+  the map editor's own Italian table ([#72](https://github.com/bagidea/bagidea-office/pull/72)).
 
 > Want to be on this list? Open a PR — see [docs/guide/plugin-hub.md](docs/guide/plugin-hub.md)
 > for plugins, or fix anything in the repo. Every merged contribution is credited here

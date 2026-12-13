@@ -4,6 +4,25 @@ All notable changes to BagIdea Office. A **release** is a deliberate `VERSION`
 bump on `main` (see [RELEASING.md](RELEASING.md)) — that's what triggers the
 in-app 🔄 update banner. Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+**Added**
+- **🇮🇹 383 more Italian strings, and the map editor in Italian.** After using the office in Italian for a
+  few days, [@PZminer85](https://github.com/PZminer85) went through every panel, tab and dropdown and
+  translated what still fell back — Budget, Notify, Codex, Run location, Semantic recall, calendar repeat
+  options, the mic/speaker pickers, Workflow Builder, Tools Hub, Plugins Hub, Media Studio, the copilot
+  error messages and the 3D status plates (the Italian seed is now ~1,260 strings, the largest of the 15).
+  The Godot map editor gets its own Italian table beside the Chinese and Japanese ones, so it no longer
+  shows English for Italian users ([#72](https://github.com/bagidea/bagidea-office/pull/72)).
+
+**Fixed**
+- **Atlas Cloud's default model had been retired.** `openai/gpt-4.1-mini` left the Atlas Cloud catalog,
+  so a fresh Atlas Cloud agent picked a model the upstream rejected. The default is now
+  `deepseek-ai/deepseek-v4-flash` (cheap, tool calls, 1M window — the context meter already resolves it
+  through the `deepseek-v4` entries), with `openai/gpt-5.5` as the OpenAI-family option; the proxy
+  fallback, the picker, the guide and the two tests moved with it — by
+  [@binyangzhu000-sudo](https://github.com/binyangzhu000-sudo) ([#90](https://github.com/bagidea/bagidea-office/pull/90)).
+
 ## [1.11.0] — 🇮🇹 Italiano
 
 **Added**
