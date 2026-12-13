@@ -4,6 +4,342 @@ All notable changes to BagIdea Office. A **release** is a deliberate `VERSION`
 bump on `main` (see [RELEASING.md](RELEASING.md)) — that's what triggers the
 in-app 🔄 update banner. Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+**Added**
+- **🇮🇹 383 more Italian strings, and the map editor in Italian.** After using the office in Italian for a
+  few days, [@PZminer85](https://github.com/PZminer85) went through every panel, tab and dropdown and
+  translated what still fell back — Budget, Notify, Codex, Run location, Semantic recall, calendar repeat
+  options, the mic/speaker pickers, Workflow Builder, Tools Hub, Plugins Hub, Media Studio, the copilot
+  error messages and the 3D status plates (the Italian seed is now ~1,260 strings, the largest of the 15).
+  The Godot map editor gets its own Italian table beside the Chinese and Japanese ones, so it no longer
+  shows English for Italian users ([#72](https://github.com/bagidea/bagidea-office/pull/72)).
+
+**Fixed**
+- **Atlas Cloud's default model had been retired.** `openai/gpt-4.1-mini` left the Atlas Cloud catalog,
+  so a fresh Atlas Cloud agent picked a model the upstream rejected. The default is now
+  `deepseek-ai/deepseek-v4-flash` (cheap, tool calls, 1M window — the context meter already resolves it
+  through the `deepseek-v4` entries), with `openai/gpt-5.5` as the OpenAI-family option; the proxy
+  fallback, the picker, the guide and the two tests moved with it — by
+  [@binyangzhu000-sudo](https://github.com/binyangzhu000-sudo) ([#90](https://github.com/bagidea/bagidea-office/pull/90)).
+
+## [1.11.0] — 🇮🇹 Italiano
+
+**Added**
+- **🇮🇹 Italian is the 15th language.** The office UI, the Dev Mode strings and the Godot map editor's
+  language list — about 880 strings, every key the other seeds carry, placeholders and markup intact —
+  by [@PZminer85](https://github.com/PZminer85) in [#71](https://github.com/bagidea/bagidea-office/pull/71).
+- **The website and both catalogs follow in the same release.** `web/assets/i18n/it.json` (407 strings),
+  the Tools Hub catalog (111) and the Plugins Hub catalog (7) are written, not left to fall back, so a
+  reader who picks Italiano on the site gets Italian end to end rather than English inside an Italian
+  layout — which the site tests treat as unsupported. Every "14 languages" on the README, the guides
+  and the website now says 15, in all 15 languages, and the tests that pin the count moved with it.
+
+## [1.10.0] — 🧭 Agents you can walk through, and a Director that thinks on any brain
+
+**Added**
+- **‹ › Walk the team inside Edit Agent.** Arrows on both sides of the panel (and Alt+←/→) open the next or
+  previous agent without closing the editor. A floating counter at the top shows who you're on
+  ("Shino 1 / 16"). Unsaved edits are saved before switching, and the field you were editing stays at the same
+  height, so one field can be edited across many agents in a row.
+- **🛡 Panels no longer close by accident.** If you have unsaved edits, ✕ / Cancel / Esc / a backdrop click ask
+  first: *Save · Discard · Keep editing*. Form panels shake instead of closing on a backdrop click. A drag
+  that ends on the backdrop no longer closes a modal. An unfinished ＋ Hire draft can be restored.
+- **🧠 The Director's copilot runs on the brain you pick.** One picker — "Director uses [provider] [model]" —
+  on every copilot page: the ✨ persona copilot in Edit Agent and 🪄 draft / 🔍 analyze in the Workflow Builder.
+  Pick it once and every page follows. Works with Claude, LM Studio, Ollama (showing whether each is running),
+  and any connected cloud or custom provider; the default is to follow the Director's own brain. Copilot jobs
+  are one-shot and never queue behind the Director's chats. Settings and job routes are owner-only.
+- **🐞 Report to the dev team.** A failure popup can prepare a problem report: office version, OS, Node, GPU,
+  the failed step, and the tail of `daemon.log`. Tokens, keys, user names and the machine name are redacted
+  first. It opens a prefilled GitHub issue; nothing is sent until you press Submit. A full copy is kept in
+  `daemon/reports/` (gitignored).
+- **🏛️ Mnemosyne OS on the Tools Hub.** A local-memory MCP server on the *Thinking & memory* shelf:
+  each declared folder is a vault the agent recalls from with vector + keyword search. Package, repository
+  and maintainer verified; all 12 overlay languages supplied. The catalog is 54 entries / 30 MCP servers.
+  By [@yaka0007](https://github.com/yaka0007) in [#69](https://github.com/bagidea/bagidea-office/pull/69).
+
+**Fixed**
+- **👥 HIRE A TEAM did nothing.** `askConfirm` was missing from the overlay, so the button (and deleting a
+  TASKS card) silently failed. Hiring now asks first, showing who will be hired and who is skipped because the
+  office is full, then shows the result.
+- **🛟 The fallback-brain picker was always empty.** An out-of-scope `pcAll` crashed it. It now lists LM Studio and
+  Ollama with live ● running / ○ not-running status, connected cloud providers by name, and a searchable
+  model list. `GET /registry/local-status` is new; `POST /registry/fallback` is owner-only.
+- **Model ids were silently cut at 60 characters.** They now go up to 160 and are validated.
+- Newly hired agents no longer show a meeting dot.
+
+**Under the hood**
+- Copilot error messages are English, following the v1.9.2 rule that the daemon speaks English.
+- Tests read source files with line endings normalised, so they pass on a Windows (`core.autocrlf`) checkout.
+- New tests: `copilot`, `copilot-ui`, `edit-agent-nav`, `fallback`, `report`.
+- CI and the release build make the macOS shell on the macOS 15 runner — GitHub retires the macOS 14 image on 2026-11-02 and was already browning it out.
+
+**Follow-ups landed by the maintainer in the same release (review of #68)**
+- The 🐞 report button opened GitHub with the title only on Windows: `POST /open` ran
+  `cmd /c start <url>`, and cmd.exe splits an unquoted URL at the first `&` — the whole
+  `?body=` was lost. The launcher is now PowerShell `Start-Process` with the URL passed
+  through the environment, which no quoting rule can touch.
+- The report's `daemon.log` tail leaves out broadcast lines that carry conversation text
+  (chat bubbles, spoken lines, meeting turns); the tail notes how many it dropped. The dialog
+  now says when the text reaches GitHub (on *Open GitHub Issue*), not just when it is posted.
+  Reports are saved under the office's state dir (`reports/`), so an isolated office keeps
+  its own.
+- A copilot call on LM Studio takes a local-model slot like every other run (it could be the
+  request that overflowed the shared KV cache while four delegates held the slots), and its
+  tokens land in the per-brain cost stats. A timed-out copilot call now kills its `claude -p`
+  child instead of letting it run on unseen; `claudeText` takes an `AbortSignal`.
+- The copilot, fallback and report integration tests boot the daemon on `OEP_STATE_DIR` /
+  `OEP_WORKSPACE` temp dirs. Before, one of them overwrote the checkout's live
+  `registry.json` with a stub and the others copied the whole `daemon/` dir — a test runner
+  killed mid-way could cost a real office its agents. A fixture path that contained the
+  maintainer's own user name made the report test fail on his machine; the fixture no longer
+  depends on who runs it.
+- `README` documents the copilot and report routes as owner-UI only; the troubleshooting
+  guide has a section on the 🐞 report and what it contains.
+
+**Not included**
+- No vLLM: the vLLM provider, the ⚡ vLLM manager card in ⚙ CONNECT, its routes and its files stay out of this
+  change.
+
+## [1.9.2] — 🌐 The daemon speaks English
+
+**Fixed**
+- **🌐 The daemon's own voice is English everywhere** ([#67](https://github.com/bagidea/bagidea-office/issues/67)).
+  v1.0.5 made the persona and preamble English, but the rest of what the daemon
+  says *on its own* was still Thai: the memory block injected into every prompt
+  (`<office-memory>`), the Builder's workflow-analysis prompt, the thread-summary
+  prompt used by auto-compact, the wrapper around a message arriving from a chat
+  channel, the meeting "look it up yourself" nudge, the image-transcription
+  wrapper, the tool menu in the persona draft, every system notice pushed into
+  the chat (limits, brain fail-over, auto-compact, AUTO rounds, hook approval,
+  proposals, sub-agent fan-out), every log label (`logPrompt`), the `/help`,
+  `/status`, `/agents`, `/projects`, `/who` replies on Telegram & co., the
+  channel fallback reply, the `notes.md` / memory-file headers, and the HTTP /
+  provider-probe / plugin-install error strings. An English office was still
+  being nudged toward Thai; agents in any language now get English scaffolding
+  and the office language note decides the reply language, as designed. The
+  canned break-room banter joins the mood lines as a th/en table picked by the
+  office language. In the overlay, the feed and chat-log lines the UI writes
+  itself (👻 ghost spawned, 📋 delegated, 🛡 hook approval, 🔄 new version, 🤝
+  meeting started/ended, …) now go through the translator with pre-seeded
+  strings in all 14 languages — they live in the subtrees the runtime translator
+  skips, so an English office saw them in Thai. Six new tests pin all of it;
+  the first alone flags 85 lines of the previous `server.js`.
+
+## [1.9.1] — 🖼️ Under the icons again
+
+**Fixed**
+- **The office covered the desktop instead of being its wallpaper** (Windows 11
+  build 26200 after the 14 Oct 2026 update, reported 15 Oct). Two things lined
+  up: on this build Progman creates the WorkerW behind the icons as its own
+  *child*, beside the icon view, and a window put into Progman later lands on
+  top of its siblings; and when the office auto-starts at login, Explorer may
+  not have built the desktop yet, so the embed fell back to Progman itself —
+  the world ended up above the icons (or as a plain window over everything)
+  and the supervisor, which accepted Progman as a valid parent, left it there.
+  Now the shell waits for the desktop before embedding (the world stays
+  invisible meanwhile), asks Progman for a WorkerW a few times before settling,
+  validates the WorkerW it picks (never one of Explorer's tiny tray workers),
+  always sinks the world — and a Progman-child WorkerW — to the bottom of the
+  stack under the icon view, and treats a Progman parent as a state to leave:
+  every 2 s it re-sinks the world and moves it into a real WorkerW as soon as
+  one exists. Verified on the live desktop: the failure state, reproduced by
+  hand, is corrected within one tick. `tools/wallpaper.ps1` gets the same
+  bottom-of-stack rule. Needs the shell rebuilt (a release, or `bagidea update`).
+
+## [1.9.0] — 🐦 A seventh channel: Feishu / Lark
+
+**Added**
+- **🐦 Feishu / Lark channel (飞书)** — the seventh. A custom app with the Bot
+  capability subscribes to `im.message.receive_v1` and posts to
+  `/channels/feishu/webhook`; a message becomes an order to the Director and
+  the answer goes back to the same chat. Approvals (typed replies), workflow
+  keywords, slash commands and work updates all reach it like any other
+  channel. Feishu (open.feishu.cn) and Lark (open.larksuite.com) are one
+  picker apart. Encrypted events (Encrypt Key) are decrypted and their
+  signature checked; a webhook with neither a Verification Token nor an
+  Encrypt Key is refused; an optional `open_id` / `chat_id` allowlist pins the
+  office to one sender or chat and gives notifications a target after a
+  restart. The tenant token is cached and renewed; saving the card checks the
+  credentials at once. Card in ⚙ → 📡 CHANNELS, pre-translated in 14 languages;
+  guide in `docs/guide/channels.md`. Requested in
+  [#65](https://github.com/bagidea/bagidea-office/issues/65). Built from the
+  platform documentation and checked against the live token endpoints — not
+  yet against a real published app.
+
+## [1.8.1] — 📋 A task board you can read
+
+**Changed**
+- **📋 The task board is no longer four equal ribbons.** In the 470px card
+  each column got about 95px — two of them usually empty — and a title
+  wrapped into a ten-line strip. The card now widens for this tab, an empty
+  column folds to a narrow strip (still a drop target; it opens under a
+  dragged card), a card's title is clamped to three lines with the whole
+  text in the tooltip and the editor, DONE lists the six most recent with a
+  `▾ +N` toggle, and a column never gets narrower than 200px — when more
+  columns have cards than fit, the board scrolls sideways instead of
+  squeezing. The add row fits on one line.
+
+## [1.8.0] — 🧠 Local models that don't fall over
+
+**Added**
+- **A queue for LM Studio.** A local model serves a fixed number of KV-cache
+  slots; when the Director fanned out more long prompts than fit, llama.cpp
+  logged `failed to decode` and every run died. The office now runs **at most
+  4 LM Studio agents at once** (delegates, ghost clones and plain turns alike);
+  extra runs wait in line — the thread says *"⏳ waiting for a local-model
+  slot"* — and start by themselves as a slot frees. A queued task keeps the id
+  `/chat` returned, so ⏹ works before and after admission. Tune with
+  `providerConfig.lmstudio.maxConcurrent` (read live) or
+  `LMSTUDIO_MAX_CONCURRENT` (`0` = no cap).
+- **Timeouts that agree.** A slow local answer used to be cut early by
+  whichever of the proxy, the client or the watchdog gave up first; the
+  request, the client and the watchdog now share one local cap (custom
+  providers on 127.0.0.1 / localhost included), and a reasoning-only or
+  empty upstream reply no longer stalls the turn.
+- **Per-chat knobs** on `POST /chat`: `textOnly: true` runs one turn with no
+  tools, no MCP and no skills dir (not for the Director or the CEO), and
+  `maxOutputTokens` (256–16384) caps that run's output — neither changes the
+  agent's saved settings.
+- **Task details have a limit.** A detail over 4,000 characters is refused
+  before anything is written (the editor shows the count and keeps your text);
+  details the office writes itself are trimmed and marked ✂️.
+- **Isolated daemons.** `OEP_STATE_DIR` / `OEP_WORKSPACE` boot a daemon
+  against a throwaway state folder and workspace — every file the daemon
+  writes moves with it, plugins included — so tests and a second office never
+  touch the real one; `npm test` works on Windows.
+  Contributed by @f2dac in [#63](https://github.com/bagidea/bagidea-office/pull/63).
+
+**Fixed** (review follow-ups)
+- The tool-detail boot sweep was skipped on any port but 8787, so an office
+  moved to `OEP_PORT=8790` never pruned again; every port sweeps (the one-day
+  age gate is the isolation).
+- A throw in the spawn setup after a local-model slot was taken (an EACCES on
+  the mcp config, say) stranded the slot until restart — four such failures
+  and every LM Studio run parked forever. The slot is handed back before the
+  error propagates. Regression test on the real `runClaude`.
+
+## [1.7.0] — 📦🛠 A team you can hand over, and an office you can see inside
+
+**Added**
+- **📦 Export / Import BAGIDEA OFFICE** — move an office's reusable
+  configuration to another installation as one ZIP: agents, skills, MCP
+  tools, workflows + triggers, portable settings and Markdown, chosen by
+  category or item by item (with dependency notes). The import **previews
+  first** — destinations, conflicts, protected items — then applies
+  transactionally with rollback; credentials, sessions, history and project
+  files never travel, imported triggers arrive disabled, and the hand-written
+  ZIP decoder refuses traversal, bombs, links and reserved names. ⚙ → AGENTS →
+  📦 EXPORT / IMPORT. Guide: `docs/guide/export-import.md`; the docs page
+  links it in all 14 languages. Contributed by @f2dac in
+  [#61](https://github.com/bagidea/bagidea-office/pull/61).
+- **🛠 Dev Mode** (⚙ → TOOLS) — see inside a run: every tool call's row in
+  the chat opens to show a **redacted, capped summary** of what it was called
+  with, bounded debug panels for the event stream, tool calls, agent messages
+  and performance, clear/export, and live tool details for main agents and
+  ghosts. Summaries are kept per thread (`daemon/tooldetail/`) whatever the
+  setting, so a history row can show its detail after a reload, a thread
+  switch or a restart; raw tool input is never written to the journal,
+  `sessions.json` or stdout. Chat-pane loads are now race-free: a newer load
+  supersedes an older one and live events for the loading thread are held and
+  re-added once. Contributed by @f2dac in
+  [#60](https://github.com/bagidea/bagidea-office/pull/60) and
+  [#62](https://github.com/bagidea/bagidea-office/pull/62), in 14 languages.
+
+**Fixed** (review follow-ups on both)
+- Export / Import: an install under a symlink or junction (`/home` on NFS,
+  macOS `/var` → `/private/var`, a dev-drive junction) failed every summary and
+  import with "destination contains a symlink or junction" — only links
+  *below* the roots are refused now. Replacing an existing webhook trigger
+  dropped the destination's token and secret; they are kept.
+- Dev Mode redaction: `AWS_SECRET_ACCESS_KEY=…`, `DB_PASS=…`, `MYSQL_PWD=…`,
+  the attached `mysql -phunter2`, short or quoted values, PEM private-key
+  blocks, `aws configure set`, `redis-cli -a` and `vault login` were written to
+  the tool-detail store in the clear; all masked now (client and daemon rules
+  agree, guarded by tests). The boot sweep of that store no longer depends on
+  a state-dir switch that nothing implemented: it skips files younger than a
+  day and never compacts, so a test daemon booted from the same folder cannot
+  delete or truncate the live office's details.
+
+## [1.6.7] — 🎤 The pitch deck catches up
+
+**Changed**
+- **The pitch deck now describes the whole office.** It had 14 slides and
+  one 19-card wall for everything since v1.0; it has 25 slides now, one per
+  capability — the living world, the chain of command, spatialized security
+  and run location, the 20 swappable brains, memory and learning (three-tier
+  memory, semantic recall, auto-learned and self-correcting skills, skill
+  regression, the 15 skill packs, the File & Media Toolkit), work that
+  doesn't wait (AUTO, standing jobs, heartbeat, the inbox, notification
+  rules, budgets), the workflow engine, the task board and calendar, Codex,
+  voice / channels / media, plugins and tools, the eight official plugins
+  and five teams, who it's for, an everything-at-a-glance checklist, the
+  developer surface, and a status slide whose version and star count are
+  fetched live. Every figure was re-checked against the code (20 providers,
+  53 tools, 7 Hub entries, 8 library plugins, 376 tests). Also fixed the
+  README roadmap's "43 verified entries" for the Tools Hub (it's 53).
+
+## [1.6.6] — 🙏 Every contributor, everywhere
+
+**Fixed**
+- **Contributors were credited in one place and missing from the other two.**
+  The README's contributor table and the website's contributor grid had not
+  been updated since v1.0; @kmmao, @sbrasesco, @binyangzhu000-sudo and @f2dac
+  appear on both now, and CONTRIBUTORS.md lists them under *Community
+  contributors* (three had been filed under *Plugin authors*). Also the reason
+  a contributor can be missing from GitHub's own graph: #56's commit was
+  authored by an AI tool, so the graph credited "codex" instead of the person —
+  the crediting commit carries `Co-authored-by` trailers for @f2dac, @sbrasesco,
+  @kmmao and @bmdy5 so they show up there too, and the maintainer notes in
+  CONTRIBUTORS.md say to check the commit author before merging.
+
+## [1.6.5] — 🕊️ The Hub's first official companion
+
+**Added**
+- **🕊️ Emmaus on the Plugins Hub** — the first *official* companion plugin:
+  a Bible-counsel companion (tell Selah, a 3D counselor, what you're going
+  through; Scripture-grounded guidance, practical steps and a prayer, spoken
+  aloud in Thai or English; every quoted verse checked against the bundled
+  corpus). Catalog entry in `web/plugins.json` with the description in all 14
+  languages; the Hub page and the office's 🧩 Plugins Hub read the catalog live
+  ([#58](https://github.com/bagidea/bagidea-office/pull/58);
+  repo: [bagidea/emmaus](https://github.com/bagidea/emmaus), MIT — the bundled
+  Bible texts keep their own terms).
+
+## [1.6.4] — 🎨 Every dropdown wears the theme
+
+**Fixed**
+- **A dropdown outside a `.field` rendered as the browser's white control.**
+  The theme rules covered `.field` controls and `.assistrow` inputs and
+  textareas — not `.assistrow` selects. The 📋 TASKS owner picker (and the
+  CONNECT tab's custom-provider kind picker, which sits in a bare row) fell
+  back to the native white select. Selects now join the assistrow rules, and
+  every select inside the modal gets the theme as a floor, so no future row
+  can regress. Guarded by `ui-select-theme.test.js`.
+
+## [1.6.3] — 🧱 Local models survive the first tool call
+
+**Fixed**
+- **Local models died on the first tool call.** Claude Code (≥ 2.1.2xx) puts
+  reminder entries with `role: "system"` inside `messages[]` (the agent-type
+  list, `<total_tokens>`, …). The proxy forwarded them as mid-conversation
+  system messages — and turned block-form ones into *assistant* turns. OpenAI
+  tolerates that; strict chat templates (Qwen3.5 and friends on LM Studio /
+  llama.cpp / Ollama / vLLM) answer "System message must be at the beginning"
+  with a hard 500 on every turn after the first tool call. `toOpenAI` now
+  emits at most one system message, at index 0: leading entries join the top
+  system prompt, later ones fold into the adjacent user turn as a
+  `<system-reminder>` (or the next user turn, or a final one after tool
+  replies), message order and tool-call ids untouched, the input never mutated.
+  Nine new tests. Contributed by @f2dac
+  ([#56](https://github.com/bagidea/bagidea-office/pull/56)).
+
+**Changed**
+- `docs/guide/updates.md` describes the release plan as it actually is:
+  releases are cut from `main`; `dev` is kept in sync
+  ([#55](https://github.com/bagidea/bagidea-office/pull/55), @f2dac).
+
 ## [1.6.2] — 🌐 A twentieth brain, and reports that come home
 
 **Added**

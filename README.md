@@ -89,6 +89,19 @@ interesting part of building it.
 ### 🆕 Recently shipped
 BagIdea Office is updated **constantly** — every office gets a 🔄 banner and one-click `bagidea update`. The latest:
 
+- **v1.11.0 — 🇮🇹 Italiano, the 15th language:** the whole office UI, the Dev Mode strings and the Godot editor's language list in Italian — about 880 strings, every key the other seeds carry — by [@PZminer85](https://github.com/PZminer85) in [#71](https://github.com/bagidea/bagidea-office/pull/71). The website, the Tools Hub catalog and the Plugins Hub catalog follow in the same release (written, not left to fall back), so picking Italiano anywhere gives Italian end to end; every "14 languages" across the README, the guides and the site now says 15, in all 15 languages.
+- **v1.10.0 — 🧭 walk the team, a Director copilot on any brain, a 🐞 report button:** ‹ › arrows (and Alt+←/→) step through the agents *inside* Edit Agent without closing it, unsaved edits are saved first, and every form panel now asks *Save · Discard · Keep editing* instead of closing on a stray click. The Director's copilot — ✨ persona, 🪄 workflow draft, 🔍 analysis — runs on the brain you pick (Claude, LM Studio, Ollama with live running-status, or any connected provider), one-shot and never queued behind the Director's chats. A failure popup can prepare a **redacted** problem report (keys, tokens, user and machine names stripped, conversation lines left out of the log tail) and open it as a prefilled GitHub issue — nothing leaves the machine until you press Submit. HIRE A TEAM works again, the fallback-brain picker lists local and cloud brains with live status, model ids up to 160 characters pass validation. By [@f2dac](https://github.com/f2dac) in [#68](https://github.com/bagidea/bagidea-office/pull/68), with maintainer follow-ups (tests isolated from the live office, a Windows launcher that keeps the whole URL, copilot calls behind the local-model slot gate). 🏛️ **Mnemosyne OS** joins the Tools Hub catalog (54 entries) by [@yaka0007](https://github.com/yaka0007) in [#69](https://github.com/bagidea/bagidea-office/pull/69).
+- **v1.9.2 — 🌐 the daemon speaks English:** an English office was still being nudged toward Thai by the daemon's *own* voice — the memory block in every prompt, the workflow-analysis and auto-compact summary prompts, the wrapper around a Telegram/Discord/… message, the meeting nudge, the image-transcription wrapper, every system notice in the chat (limits, brain fail-over, AUTO rounds, hook approvals), every log label, the `/help` `/status` `/agents` replies on channels, and the provider / plugin error strings. All English now, the office language decides only how the *agents* reply, the break-room banter is a th/en table like the mood lines, and the overlay's own feed/log lines (👻 ghost spawned, 📋 delegated, 🔄 new version, 🤝 meeting) are translated in all 14 languages. Six new tests keep it that way ([#67](https://github.com/bagidea/bagidea-office/issues/67)).
+- **v1.9.1 — 🖼️ under the icons again:** on Windows 11 build 26200 (the 14 Oct 2026 update) the office could come up **over** the desktop instead of behind it — Progman now creates the wallpaper layer as its own child beside the icon view, and an office auto-started at login embedded before Explorer had built the desktop. The shell now waits for the desktop, validates the layer it picks, keeps the world at the bottom of the stack under the icons, and moves it out of Progman the moment a real layer exists. Verified on the live desktop.
+- **v1.9.0 — 🐦 a seventh channel, Feishu / Lark (飞书):** message a Feishu or Lark bot and the Director takes the order and answers in the same chat — approvals by typed reply, workflow keywords and work updates included. Encrypted events are decrypted and their signature checked; a webhook with neither a Verification Token nor an Encrypt Key is refused; an optional allowlist pins the office to one sender or chat. Card in ⚙ → 📡 CHANNELS, in 14 languages; [setup guide](docs/guide/channels.md). Requested in [#65](https://github.com/bagidea/bagidea-office/issues/65). 🧪 Built from the platform's documentation and not yet confirmed against a real published app — reports welcome.
+- **v1.8.1 — 📋 a task board you can read:** in the chat window the board's four equal columns got about 95px each and a card title wrapped into a ten-line ribbon. Now the card widens for the board, an empty column folds to a strip (still a drop target), titles clamp to three lines with the whole text in the tooltip and editor, DONE shows the six most recent behind a `▾ +N` toggle, and a column never drops below 200px — the board scrolls sideways instead.
+- **v1.8.0 — 🧠 local models that don't fall over:** LM Studio gets a **queue** (at most 4 agents at once, the rest wait in line and start by themselves; `providerConfig.lmstudio.maxConcurrent`), the proxy / client / watchdog **timeouts agree** so a slow local answer isn't cut early, reasoning-only replies no longer stall a turn, `POST /chat` gains per-run `textOnly` and `maxOutputTokens`, task details are capped at 4,000 characters before anything is written, and `OEP_STATE_DIR` / `OEP_WORKSPACE` boot a fully isolated daemon (so the test suite is green on Windows too). By @f2dac ([#63](https://github.com/bagidea/bagidea-office/pull/63)); review fixes: the sweep runs on every port, a failed spawn setup hands its slot back.
+- **v1.7.0 — 📦🛠 a team you can hand over, and an office you can see inside:** **📦 Export / Import BAGIDEA OFFICE** (⚙ → AGENTS) moves agents, skills, MCP tools, workflows and Markdown to another office as one ZIP — pick items, preview before apply, rollback on failure, no credentials inside ([guide](docs/guide/export-import.md)). **🛠 Dev Mode** (⚙ → TOOLS) opens every tool row in the chat to a redacted summary of the call, with debug panels and race-free pane loads. Both by @f2dac ([#61](https://github.com/bagidea/bagidea-office/pull/61), [#60](https://github.com/bagidea/bagidea-office/pull/60), [#62](https://github.com/bagidea/bagidea-office/pull/62)), plus review fixes: linked install roots, webhook tokens kept on replace, env-style / PEM secrets masked.
+- **v1.6.7 — 🎤 the pitch deck catches up:** the [pitch deck](https://bagidea.github.io/bagidea-office/pitch/) had 14 slides and one 19-card wall for everything since v1.0; it's 25 slides now, one per capability — world, chain of command, security, brains, memory & learning, autonomy, the engine, the board, Codex, voice & channels, plugins & tools, the library and teams, who it's for, an at-a-glance checklist, the developer surface — with every figure re-checked against the code and a status slide that fetches the version and star count live.
+- **v1.6.6 — 🙏 every contributor, everywhere:** the README's contributor table and the website's contributor grid had stopped at v1.0; @kmmao, @sbrasesco, @binyangzhu000-sudo and @f2dac are on both now, CONTRIBUTORS.md files them correctly, and a `Co-authored-by` commit puts the people whose PR commits were authored by an AI tool onto GitHub's Contributors graph as well.
+- **v1.6.5 — 🕊️ the Hub's first official companion:** **Emmaus** is on the Plugins Hub — a Bible-counsel companion: tell Selah, a 3D counselor, what you're going through and get Scripture-grounded guidance, practical steps and a prayer, spoken aloud in Thai or English; every quoted verse is checked against the bundled corpus ([bagidea/emmaus](https://github.com/bagidea/emmaus), MIT; the Bible texts keep their own terms). Described in all 14 languages; the Hub guide now lists what's on the Hub and how it differs from the built-in library.
+- **v1.6.4 — 🎨 every dropdown wears the theme:** the 📋 TASKS owner picker (and the CONNECT tab's custom-provider kind picker) rendered as the browser's white select — the theme rules covered `.field` controls and `.assistrow` inputs, not `.assistrow` selects. Selects join the rules, and every select inside the modal gets the theme as a floor.
+- **v1.6.3 — 🧱 local models survive the first tool call:** Claude Code now puts reminder entries with `role: "system"` inside the message list (the agent-type list, `<total_tokens>`), and the proxy forwarded them mid-conversation — block-form ones even became *assistant* turns. Cloud APIs shrugged; strict chat templates (Qwen3.5 and friends on LM Studio / llama.cpp / Ollama / vLLM) answered "System message must be at the beginning" with a hard 500 on every turn after the first tool call. The proxy now emits one system message at index 0 and folds the rest into the adjacent user turn as a `<system-reminder>`, order and tool ids untouched. Contributed by @f2dac in [#56](https://github.com/bagidea/bagidea-office/pull/56). Also: the release-plan doc now says what actually happens (releases are cut from `main` on a `VERSION` bump).
 - **v1.6.2 — 🌐 a twentieth brain, and reports that come home:** **Atlas Cloud** joins the built-in providers (an OpenAI-compatible aggregator, 400+ models behind one key, routed through the built-in proxy; contributed by @binyangzhu000-sudo in [#54](https://github.com/bagidea/bagidea-office/pull/54)) — the count is 20 everywhere, in 14 languages. And a real bug from [#41](https://github.com/bagidea/bagidea-office/pull/41) (@sbrasesco): a **delegated result could come back to the wrong thread** — the delegate filter froze the session at build time, when a fresh thread has no key yet, so the report-back resolved "the latest thread" 4.5 s later, which a job or a heartbeat may have moved. It now resolves the thread at dispatch time, so the result lands where the order was given.
 - **v1.6.1 — 🧾 a run that dies says so:** a run killed by the watchdog, an adapter error, a dead API key or a run that ended with no result was broadcast to a live viewer only — the persistent session history showed a trail that just stopped ([#52](https://github.com/bagidea/bagidea-office/issues/52)). Each abnormal end now writes one visible `⚠ Run ended abnormally — …` line with the reason into the history, so a later reader (the API, another session, a dispatcher) sees why.
 - **v1.6.0 — 🧪 it learns, carefully:** the last piece of the v2 plan, and the sweep that tells the world about all of it. **Skill regression**: a skill that corrects itself can correct itself wrong, so a skill can now carry **test cases** (a task, and what the answer must or must not match); when the office proposes a correction to one of its own skills, every case runs against the new text first, and a correction that breaks a case is **refused** — visibly, with a notification saying why. The 🧪 **Skill Regression** plugin (eighth in the library) is where you write the cases and see the runs; `GET/POST /skills/tests` for scripts. And the **website, the docs site and the pitch deck** now describe everything v1.1–v1.5 added — seven new feature cards and six new guide links, in all 14 languages, guarded by a test.
@@ -195,7 +208,7 @@ breaks down **estimated spend per provider**.
 
 ---
 
-> ✅ **Status: working product — Windows 11 (stable) · macOS 13+ (beta) · Linux (experimental 🧪).** The full pipeline works end-to-end: wallpaper → daemon → real Claude Code sessions working *inside real project folders* → spatialized approvals → agent management UI → Telegram / Discord / LINE / Slack / WhatsApp / Messenger channels → CLI → self-updater. All visuals and sounds **ship in the repo** (free / CC0 art — see [Art assets](#art-assets)), so a fresh install and `bagidea update` carry the full look out of the box.
+> ✅ **Status: working product — Windows 11 (stable) · macOS 13+ (beta) · Linux (experimental 🧪).** The full pipeline works end-to-end: wallpaper → daemon → real Claude Code sessions working *inside real project folders* → spatialized approvals → agent management UI → Telegram / Discord / LINE / Slack / WhatsApp / Messenger / Feishu-Lark channels → CLI → self-updater. All visuals and sounds **ship in the repo** (free / CC0 art — see [Art assets](#art-assets)), so a fresh install and `bagidea update` carry the full look out of the box.
 
 ---
 
@@ -287,12 +300,12 @@ Sponsorship is a **recurring monthly subscription handled entirely by GitHub Spo
 - **🎨 Office Editor**: rearrange the **room grid** (click two rooms to swap), place furniture / walls / decor on a top-down grid, and **import your own models (.glb/.gltf/.fbx) and images** — spawned on top of the world, atmosphere intact
 - **Agent skill library**: every office ships with **15 builtin capability packs** you can assign from the editor — deep-research, web-automation, office-control, office-ops, plugin-builder, code-review, doc-writer, debug-detective, data-wrangler, project-kickoff, diagram-maker, archive-search, build-workflow, **file-media-toolkit**, and **schedule-via-office-job** — plus Hermes-style auto-learned skills that grow at runtime. Four of them (**file-media-toolkit, archive-search, doc-writer, schedule-via-office-job**) are carried by *every* agent by default. Skills are delivered **natively & on demand** (Claude Code progressive disclosure) so a skill's instructions load only when it's actually relevant, never bloating every prompt
 - **📄 File & Media Toolkit** (built into every agent): the office can actually *work with your files*, not just talk about them. Any agent can **read and convert PDFs**, turn **Excel / Word / PowerPoint** into data or the other way around (via LibreOffice), **author documents and slide decks** (via `pandoc`), **transcribe a YouTube link or a local video** (via `yt-dlp` + `ffmpeg`), edit and convert images (ImageMagick), and slice JSON (`jq`) — so "summarize this PDF", "make a deck from these notes", or "get me the transcript of that video" are one message, no setup. It degrades gracefully: whichever helper binaries are present are used, and the agent tells you if one is missing
-- **🌐 Multi-language UI — 14 languages**: English default + ไทย/中文/Español/हिन्दी/العربية/Português/Русский/日本語/Deutsch/Français/한국어/Indonesia/Tiếng Việt. Now **ships fully pre-translated** — switching is instant and works even **without a Gemini key**; picker in settings (office-wide, per-machine default)
+- **🌐 Multi-language UI — 15 languages**: English default + ไทย/中文/Español/हिन्दी/العربية/Português/Русский/日本語/Deutsch/Français/한국어/Indonesia/Tiếng Việt/Italiano. Now **ships fully pre-translated** — switching is instant and works even **without a Gemini key**; picker in settings (office-wide, per-machine default)
 - **🌍 Official website** in [`web/`](web/) — landing page + browsable docs, deployable to any static host
 
 ### 🎤 Voice, channels, memory & media (2026-06)
 - **Voice in / out**: hold-to-record in the webview → **OpenAI Whisper / Gemini** transcription (no Windows dictation panel); **Right Ctrl** speaks a command straight to the CEO; agents can be given **Gemini TTS voices** — **16 presets split clearly ♀ / ♂** (8 each), each its own emotion/style, per-agent, gimmick `SPEAK:` announcements; **📞 realtime voice chat** (the **main agent only**) bridges your mic to **Gemini Live** in the main agent's assigned voice (or a sensible default), with the office's own knowledge in context
-- **Channels**: connect **Telegram · Discord · LINE · Slack · WhatsApp · Messenger** — messages enter the CEO flow, the Director answers back on the same channel
+- **Channels**: connect **Telegram · Discord · LINE · Slack · WhatsApp · Messenger · Feishu / Lark** — messages enter the CEO flow, the Director answers back on the same channel
 - **Hermes-style memory** (token-lean, relevance-retrieved): shared `workspace/OFFICE.md` (owner) + per-agent `workspace/memory/<id>.md` + per-project `workspace/projects/<id>/MEMORY.md`, distilled automatically after real work. A pure on-device keyword index (BM25, zero deps, works in Thai too) injects only the memories **relevant to the task at hand** — not a blind dump — with full recall on demand via `GET /recall` + the `archive-search` skill
 - **Main API keys + feature gates**: `OPENAI_API_KEY` / `GEMINI_API_KEY` are first-class — voice/TTS/image/realtime grey out with guidance until set; an extra-key vault feeds agents' own env
 - **Attachments & media**: paperclip / drag-drop upload; chat renders images, video, audio inline (**click any image to view it full-size**); every message is **timestamped**; agents produce images via the `/gen/image` **system tool** and they appear automatically
@@ -329,6 +342,9 @@ Sponsorship is a **recurring monthly subscription handled entirely by GitHub Spo
 - **🧪 Skill regression** *(v1.6)*: test cases per skill; the office refuses its own correction when a case breaks — self-improvement that cannot quietly get worse
 - **📦 Eight official plugins** *(v1.5–1.6)*: Campaign Board · Content Pipeline · GitHub Triage · Inbox Agent · Weekly Report · Client Folders · Decision Log · Skill Regression — real uses of the engine, one click away, every outward step behind an approval
 - **👥 Team templates** *(v1.5)*: a whole team — personas, skills, voices — in one click; `bagidea hire --team dev-shop`
+- **📦 Export / Import BAGIDEA OFFICE** *(v1.7)*: move an office's reusable configuration to another installation as one ZIP — agents, skills, MCP tools, workflows + triggers, portable settings and Markdown — choosing whole categories or individual items; the import **previews first** (destinations, conflicts, protected items) and applies transactionally with rollback. Credentials, sessions, history and project files never travel; imported triggers arrive disabled. ⚙ → AGENTS → 📦 EXPORT / IMPORT. (`bagidea export` is the other thing: a full machine backup, keys included.) Contributed by @f2dac in [#61](https://github.com/bagidea/bagidea-office/pull/61)
+- **🧠 Local models that don't fall over** *(v1.8)*: LM Studio runs are **queued** past a concurrency cap (default 4 — a local model has a fixed number of KV-cache slots, and over-fanning made every run die with `failed to decode`); a queued thread says so and starts by itself, ⏹ works while it waits. Proxy, client and watchdog timeouts share one local cap; a reasoning-only or empty reply doesn't stall the turn. `POST /chat` takes `textOnly` and `maxOutputTokens` per run; task details are capped at 4,000 characters. Contributed by @f2dac in [#63](https://github.com/bagidea/bagidea-office/pull/63)
+- **🛠 Dev Mode** *(v1.7)*: see inside a run. Switch it on in ⚙ → TOOLS and every tool row in the chat opens to a **redacted, capped summary** of what the tool was called with (secrets masked, raw input never written to disk), plus bounded debug panels — event stream, tool calls, agent messages, performance — with clear and export. Summaries are kept per thread, so a history row still shows its detail after a reload or restart. Contributed by @f2dac in [#60](https://github.com/bagidea/bagidea-office/pull/60) / [#62](https://github.com/bagidea/bagidea-office/pull/62)
 - **📋 A task board and a real calendar** *(v1.4)*: todo / doing / waiting / done · due dates through your rules · dependencies that release themselves · repeat · every delegation, job, action item and workflow run is a card · agents move their own · calendar recurrence, all-day, .ics export/import
 - **🧑‍💻 Codex as a system tool** *(v1.4)*: `POST /codex/exec`, `DELEGATE: codex @ project :: task`, a workflow node, `bagidea codex` — sandboxed inside registered projects, diff summarised, cost estimated on the caller; `codex exec review` as a second opinion
 - **🧩 Plugin hooks** *(v1.4)*: `onEvent`, `ctx.notify`, `ctx.approvals.ask`, `ctx.tasks` / `ctx.calendar`, `ctx.schedule`, a plugin's own trigger kind and workflow node, and a per-agent memory provider
@@ -336,7 +352,7 @@ Sponsorship is a **recurring monthly subscription handled entirely by GitHub Spo
 - **💸 Budgets in money** *(v1.2)*: caps per day (office, agent) and per project (lifetime) over the spend the office already records — Claude's real bill, estimates labelled ≈ for swapped-in brains and tools; one warning at 80 %, **new turns refused at 100 %** (running ones finish), attributed per agent and project; a 🌅 morning digest. ⚙ → 💸 BUDGET / `bagidea budget`
 - **🔔 Notifications with rules** *(v1.1)*: one `notify()` behind every "tell the owner" — per kind, route to the sidebar's 🔔 list, an in-app toast, your channels, and a sound; *always*, *outside quiet hours*, or *only when you're away from the keyboard*. ⚙ → 🔔 NOTIFY
 - **📁 Projects**: register real folders as projects (with PLACE shorthands like `"classroom" → D:\Learning`); the Director creates new ones himself via a `PROJECT:` protocol line and routes work with `DELEGATE: <agent> @ <project> :: <job>` — the assignee's claude session lives **inside** that directory and is resumable by you. One window per project: ▶ opens (or surfaces) *the* window. **One occupant at a time** — while an agent works the project you can't open it (the row shows a **⏹ stop agent** button with a two-click confirm to take over), and while you have it open an agent won't be dispatched into it. Removing/deleting a project also closes its window; disk-deletes sweep leftover dev servers first
-- **📨 Channels (6)**: Telegram (long-poll), Discord (native gateway), LINE, Slack (Events API), WhatsApp (Meta Cloud API) and Messenger (Meta Graph) feed straight into the Director — order your office from your phone, the reply comes back on the same channel
+- **📨 Channels (7)**: Telegram (long-poll), Discord (native gateway), LINE, Slack (Events API), WhatsApp (Meta Cloud API), Messenger (Meta Graph) and **Feishu / Lark** (飞书 — event subscription, encrypted events supported) feed straight into the Director — order your office from your phone, the reply comes back on the same channel
 - **🔑 API key vault**: store `OPENAI_API_KEY` & friends once; they're injected into every agent run's environment, and agents are told which names exist
 - **♻️ Self-healing daemon**: a watchdog respawns the daemon if it ever dies, and `bagidea restart` is more resilient — the office stays up on its own
 - **🔄 Self-updating (version-gated)**: a `VERSION` file marks releases. The daemon compares the local `VERSION` with the one on `main` and only raises the in-app banner on a real version bump — routine commits and dev-branch work never nag users. The banner (or `bagidea update`) pulls, rebuilds what changed, and relaunches. `bagidea version` shows the current build and whether an update is out (release flow: [`RELEASING.md`](RELEASING.md))
@@ -375,7 +391,7 @@ Served by the daemon at `http://127.0.0.1:8787/` — best experienced through th
 - **🗣 Discussions**: launch agent-to-agent meetings
 - **🗂 OFFICE OPS**: projects (create / register / open / stop-agent-to-take-over / hide / delete, with an in-house Blender-style folder picker), standing tasks, calendar, the shared note board, and the org chart by tier
 - **🔵 NOW WORKING strip**: one calm line under the header — "working on N tasks · latest…" — expandable into the full live task list; visible in feed mode too
-- **🔗 CONNECT tab**: API key vault (masked) + Telegram / Discord / LINE / Slack / WhatsApp / Messenger channel setup with live status dots
+- **🔗 CONNECT tab**: API key vault (masked) + Telegram / Discord / LINE / Slack / WhatsApp / Messenger / Feishu-Lark channel setup with live status dots
 - **📡 Feed mode**: right-click the chat head — the panel becomes a translucent right-edge activity stream (scrollback, hover-to-focus, 🧹 clear, actionable permission cards); the wallpaper stays clean for streaming/recording
 - **🎤 Push-to-talk**: hold **Right Ctrl** anywhere in Windows, speak (Windows Voice Typing — Thai works), release; a pulsing live pill shows what was heard; feed mode auto-sends to the Director (the Right Ctrl global hotkey is Windows-only for now — on macOS/Linux use the in-overlay mic button)
 - **🌗 Atmosphere picker**, slide-over **🛡 Security/Mission/Office-Log sidebar** (edge handle pulses when an approval is waiting; pops open on arrival)
@@ -672,7 +688,7 @@ bagidea proposal show <id>        read a pitch in full
 bagidea proposal approve|reject <id> [note]   decide (+ optional note to the team)
 bagidea plugins                   list installed plugins
 bagidea plugin install <git-url>  add a plugin · plugin remove <id>
-bagidea lang [code]               show / set the office language (14 languages)
+bagidea lang [code]               show / set the office language (15 languages)
 bagidea say "<text>" | voices     speak via TTS / list voice presets
 bagidea image "<prompt>"          generate an image into the office
 bagidea channels | keys           channel + API-key status
@@ -699,7 +715,8 @@ Full reference: [`docs/guide/cli.md`](docs/guide/cli.md).
 | `GET /sessions?agent=` · `GET /sessions/log?agent=&key=` · `POST /sessions/delete` | threads |
 | `GET /registry` · `POST /registry/agent` · `POST /registry/agent/delete` | staff CRUD |
 | `POST /registry/role` · `/registry/skill` · `/registry/mcp` · `/registry/autoskills` | libraries |
-| `POST /assist/prompt` `{name, role, brief}` | ✨ persona copilot (fills every field + picks fitting skills/tools) |
+| `POST /assist/prompt` `{name, role, brief}` · `POST /workflows/draft` · `POST /workflows/analyze` | 🧠 Director copilot — ✨ persona draft, 🪄 workflow draft, 🔍 workflow analysis, one-shot on the brain picked in `GET/POST /copilot/settings` (owner UI only) |
+| `POST /reports/prepare` `{source, step, error, context}` | 🐞 a redacted problem report + prefilled GitHub issue link (owner UI only; full copy under the office's `reports/`) |
 | `GET/POST /jobs` · `POST /jobs/update` | standing work orders (now / at / every) |
 | `GET/POST /notes` | shared note board (mirrors `workspace/notes.md`) |
 | `GET/POST /calendar` | appointments + Director reminders |
@@ -716,9 +733,10 @@ Full reference: [`docs/guide/cli.md`](docs/guide/cli.md).
 | `GET /fs?dir=` · `POST /fs/mkdir` | in-house folder picker |
 | `POST /places` `{name, folder \| remove}` | PLACE shorthands |
 | `POST /registry/key` `{name, value \| remove}` | API key vault (env injection) |
-| `POST /registry/channel` `{kind, config}` · `GET /channels/status` | Telegram / Discord / LINE / Slack / WhatsApp / Messenger |
+| `POST /registry/channel` `{kind, config}` · `GET /channels/status` | Telegram / Discord / LINE / Slack / WhatsApp / Messenger / Feishu-Lark |
 | `POST /channels/line/webhook` | LINE Messaging API webhook target |
 | `POST /chat` with `wait: true` | hold the response until the run finishes (the CLI's `ask`) |
+| `POST /chat` with `textOnly: true` · `maxOutputTokens: n` | one run with no tools / MCP / skills (not main or ceo) · cap that run's output (256–16384) — the agent's settings are untouched |
 | `POST /update` | run the updater (human-UI-only) |
 | `GET /version` | local + latest-released version + updateAvailable |
 | `GET/POST /startup` | read / toggle launch-with-Windows (HKCU Run key) |
@@ -773,7 +791,7 @@ One JSON event per WebSocket message / journal line: `{type, agent, task?, tool?
 | `roster.sync` / `roster.removed` | registry → world (spawn/update/despawn) |
 | `reminder` | the Director walks over and tells you in person 🔔 |
 | `ceo.report` | the Director walks the final summary to the boss 📨 |
-| `channel.message` | a message arrived from Telegram / Discord / LINE / Slack / WhatsApp / Messenger 📨 |
+| `channel.message` | a message arrived from Telegram / Discord / LINE / Slack / WhatsApp / Messenger / Feishu-Lark 📨 |
 | `projects.changed` | project list/status flipped (live UI refresh) |
 | `update.available` | main's `VERSION` is newer than local — the 🔄 banner appears |
 | `ui.daylight` | atmosphere override |
@@ -811,20 +829,21 @@ The full step-by-step guides, with screenshots:
 | [Workflow Builder](docs/guide/workflows.md) | a real engine: approval / notify / delay nodes · branches and joins · runs that survive restarts · ⚡ triggers (schedule · webhook · event · file · keyword) |
 | [Official plugin library](docs/guide/library.md) | 📦 Campaign Board · Content Pipeline · GitHub Triage · Inbox Agent · Weekly Report · Client Folders · Decision Log · Skill Regression — one click each |
 | [Team templates](docs/guide/teams.md) | 👥 dev shop · research lab · content studio · customer support · solo assistant |
+| [Export / Import](docs/guide/export-import.md) | 📦 move a team, skills, MCP tools, workflows and Markdown to another office as one ZIP · pick items · preview before apply · credentials never travel |
 | [Tasks & Calendar](docs/guide/tasks.md) | 📋 one board for everything the office does · dependencies · repeat · due-date reminders · 📅 recurrence · .ics both ways |
 | [Codex](docs/guide/codex.md) | 🧑‍💻 a colleague you can call in — `DELEGATE: codex`, the workflow node, `bagidea codex`, a second-opinion review |
 | [Inbox](docs/guide/inbox.md) | 🔔 notifications with rules · 📥 one approvals queue · answer from your phone · quiet hours |
 | [Budgets](docs/guide/budget.md) | 💸 caps in money per day / agent / project · warn at 80 %, stop at 100 % · the morning digest |
-| [Tools Hub](docs/guide/tools-hub.md) | the 53-entry catalog · MCP servers · Blender/Godot/Unity/Unreal/Roblox · Codex · submitting one |
+| [Tools Hub](docs/guide/tools-hub.md) | the 54-entry catalog · MCP servers · Blender/Godot/Unity/Unreal/Roblox · Codex · submitting one |
 | [Plugins](docs/guide/plugins.md) | the extension system · music player · writing your own |
-| [Plugin Hub](docs/guide/plugin-hub.md) | browse, install and publish community plugins |
+| [Plugin Hub](docs/guide/plugin-hub.md) | browse, install and publish community plugins · 🕊️ **Emmaus**, the first official companion plugin (Bible counsel, 3D, voice) |
 | [Showcase](docs/guide/showcase.md) | get your office, project or plugin featured |
 | [Office Editor](docs/guide/editor.md) | furniture/walls · swap rooms · import your own models & images |
-| [Channels](docs/guide/channels.md) | connect Telegram / Discord / LINE / Slack / WhatsApp / Messenger |
+| [Channels](docs/guide/channels.md) | connect Telegram / Discord / LINE / Slack / WhatsApp / Messenger / Feishu-Lark |
 | [CLI](docs/guide/cli.md) | every `bagidea` command with examples |
 | [Updates](docs/guide/updates.md) | the update system + the installer |
 | [Sponsoring](docs/guide/sponsors.md) | tiers, how logos appear, how the wall updates |
-| [Troubleshooting](docs/guide/troubleshooting.md) | common problems and how to fix them |
+| [Troubleshooting](docs/guide/troubleshooting.md) | common problems and how to fix them · 🛠 Dev Mode |
 
 ## Design documents
 
@@ -856,6 +875,7 @@ this makes them employable"*).
 - [x] API key vault, `bagidea` CLI, one-shot installer + self-updater
 - [x] Voice engine v2 (Whisper/Gemini), agent TTS voices, **realtime voice** (Gemini Live)
 - [x] Channels (Telegram / Discord / LINE / Slack / WhatsApp / Messenger) → CEO flow
+- [x] **Feishu / Lark** channel (飞书) — the seventh; encrypted events, sender allowlist
 - [x] Hermes-style memory (OFFICE.md + per-agent), main keys + feature gates
 - [x] Attachments & inline media, AI image generation system tool
 - [x] Social office + project proposals, dashboard, CLI v2
@@ -874,7 +894,7 @@ this makes them employable"*).
       runs after failures; never a built-in, never one you edited, previous version kept
 - [x] **🎨 Media Studio** — make / change / animate in one window; an edit never
       overwrites its input
-- [x] **🧰 Tools Hub rebuilt** — 43 verified entries incl. Blender, Godot, Unity, Unreal
+- [x] **🧰 Tools Hub rebuilt** — 53 verified entries incl. Blender, Godot, Unity, Unreal
       and Roblox Studio; the catalog is fetched live
 - [x] **🌐 Fourteen languages, end to end** — the tool catalog translated in all of them,
       guarded by tests that fail when a "translation" is the English copied through
@@ -905,6 +925,28 @@ platform we couldn't reach.
     </td>
     <td align="center" valign="top" width="120">
       <a href="https://github.com/bmdy5"><img src="https://github.com/bmdy5.png?size=100" width="72" alt="@bmdy5"><br><sub><b>@bmdy5</b></sub></a><br><sub>Markdown rendering</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="120">
+      <a href="https://github.com/kmmao"><img src="https://github.com/kmmao.png?size=100" width="72" alt="@kmmao"><br><sub><b>@kmmao</b></sub></a><br><sub>macOS occlusion fix</sub>
+    </td>
+    <td align="center" valign="top" width="120">
+      <a href="https://github.com/sbrasesco"><img src="https://github.com/sbrasesco.png?size=100" width="72" alt="@sbrasesco"><br><sub><b>@sbrasesco</b></sub></a><br><sub>Report-back thread fix</sub>
+    </td>
+    <td align="center" valign="top" width="120">
+      <a href="https://github.com/binyangzhu000-sudo"><img src="https://github.com/binyangzhu000-sudo.png?size=100" width="72" alt="@binyangzhu000-sudo"><br><sub><b>@binyangzhu000-sudo</b></sub></a><br><sub>Atlas Cloud provider</sub>
+    </td>
+    <td align="center" valign="top" width="120">
+      <a href="https://github.com/f2dac"><img src="https://github.com/f2dac.png?size=100" width="72" alt="@f2dac"><br><sub><b>@f2dac</b></sub></a><br><sub>Local-model proxy fix</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="120">
+      <a href="https://github.com/yaka0007"><img src="https://github.com/yaka0007.png?size=100" width="72" alt="@yaka0007"><br><sub><b>@yaka0007</b></sub></a><br><sub>Mnemosyne OS tool</sub>
+    </td>
+    <td align="center" valign="top" width="120">
+      <a href="https://github.com/PZminer85"><img src="https://github.com/PZminer85.png?size=100" width="72" alt="@PZminer85"><br><sub><b>@PZminer85</b></sub></a><br><sub>Italian language</sub>
     </td>
   </tr>
 </table>

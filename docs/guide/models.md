@@ -84,7 +84,7 @@ The office ships a **built-in, zero-dependency proxy that translates Anthropic �
 | Provider | Recommended model | Model name format |
 |---|---|---|
 | **OpenAI** | `gpt-4o` | bare name |
-| **Atlas Cloud** | `openai/gpt-4.1-mini` | **`vendor/model`** |
+| **Atlas Cloud** | `deepseek-ai/deepseek-v4-flash`, `openai/gpt-5.5` | **`vendor/model`** |
 | **Gemini** (Google) | `gemini-2.5-flash` | bare name |
 | **OpenRouter** | `openai/gpt-4o`, `anthropic/claude-…` | **`vendor/model`** |
 | **NVIDIA build** | `meta/llama-3.3-70b-instruct` | **`vendor/model`** |
@@ -107,6 +107,14 @@ Run models locally through an OpenAI-compatible server — **no API key to paste
 | **LM Studio** | `http://127.0.0.1:1234/v1` | the models loaded in LM Studio |
 
 > Non-default port → use a **Custom provider** and set the Base URL yourself (OpenAI-compatible)
+
+> **LM Studio concurrency cap.** A local model serves a fixed number of KV-cache slots; when the
+> Director fans out more long first prompts than fit, llama.cpp logs `failed to decode` and every run
+> dies. The office therefore runs **at most 4 LM Studio agents at once** (delegates, ghost clones and
+> plain turns alike). Extra runs wait in line — their thread shows *"⏳ waiting for a local-model slot"* —
+> and start by themselves as soon as a slot frees. Tune it with `providerConfig.lmstudio.maxConcurrent`
+> in the registry or the `LMSTUDIO_MAX_CONCURRENT` environment variable (`0` = no cap). The registry
+> value is read live, so no restart is needed after changing it.
 
 > The daemon takes a request from claude (in Anthropic format) → translates it to OpenAI → sends it on with the key from CONNECT
 > (the real key never enters the sandbox) · no key → it falls back to Claude (never hangs)
@@ -182,6 +190,21 @@ Tool-use accuracy matters for "money wasted on failed/redone work" — choose by
 | **Assistant / social agents** | Qwen / MiniMax / Gemini | light work, accuracy not critical, cheapest |
 
 > Cheap models suit assistant/chat work (someone's watching, can fix it on the spot) more than long autonomous loops
+
+## Per-run knobs (any brain)
+
+Two options on `POST /chat` change **one run only** — the agent's saved settings
+stay as they are:
+
+| option | what it does |
+|---|---|
+| `textOnly: true` | no built-in tools, no MCP servers, no skills directory — a plain answer. Refused for the Director (`main`) and the CEO. |
+| `maxOutputTokens: n` | caps that run's output (256–16384). Handy on a small local model that otherwise rambles past its context. |
+
+```bash
+curl -s -X POST http://127.0.0.1:8787/chat -H 'content-type: application/json' \
+  -d '{"agent":"alice","prompt":"Summarize this in three lines","textOnly":true,"maxOutputTokens":512}'
+```
 
 ## Model identity
 
