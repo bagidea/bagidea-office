@@ -94,7 +94,7 @@ test("codex: review uses `exec review` and settings pick the model / local provi
   assert.strictEqual(a.args[a.args.indexOf("-m") + 1], "gpt-5-codex");
   assert.ok(!a.args.includes("--ephemeral"), "review has no sandbox/ephemeral flags");
   assert.strictEqual(a.input, "look for races");
-  assert.ok(!/[฀-๿]/.test(codex.agentNote()), "the agent note is English (or empty)");
+  assert.ok(!require("../i18n-detect").hasThai(codex.agentNote()), "the agent note is English (or empty)");
   assert.deepStrictEqual(codex.SANDBOXES, ["read-only", "workspace-write", "danger-full-access"]);
   assert.strictEqual(codex.setSettings({ sandbox: "danger-full-access" }).sandbox, "danger-full-access");
   assert.strictEqual(codex.setSettings({ sandbox: "nonsense" }).sandbox, "danger-full-access", "an unknown sandbox keeps the old one");
