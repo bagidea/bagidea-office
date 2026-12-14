@@ -1,11 +1,11 @@
 /* BagIdea Office — site i18n. English is the canonical source (I18N.en).
    Other languages override per key; any missing key falls back to English.
-   The 14 languages mirror the ones the app itself supports. */
+   The 15 languages mirror the ones the app itself supports. */
 const LANGS = [
   ["en","🇬🇧 English"],["zh","🇨🇳 中文"],["es","🇪🇸 Español"],["hi","🇮🇳 हिन्दी"],
   ["ar","🇸🇦 العربية"],["pt","🇧🇷 Português"],["ru","🇷🇺 Русский"],["ja","🇯🇵 日本語"],
   ["de","🇩🇪 Deutsch"],["fr","🇫🇷 Français"],["ko","🇰🇷 한국어"],["id","🇮🇩 Indonesia"],
-  ["vi","🇻🇳 Tiếng Việt"],["th","🇹🇭 ไทย"],
+  ["vi","🇻🇳 Tiếng Việt"],["it","🇮🇹 Italiano"],["th","🇹🇭 ไทย"],
 ];
 const RTL = new Set(["ar"]);
 
@@ -51,7 +51,7 @@ const I18N = {
     hero_title:'Your wallpaper <span class="grad">goes to work</span>.',
     hero_sub:"BagIdea Office turns your desktop into a living HD-2D office where every AI agent is a real Claude that walks to its desk, asks permission, holds meetings, and gets work done — behind your icons.",
     badge_win:"Windows · macOS (beta) · Linux (experimental)", badge_open:"Open source", badge_free:"Free to run",
-    badge_langs:"14 languages",
+    badge_langs:"15 languages",
     shot_cap:"A real desktop, captured live — agents at their desks, the brand billboard, the day/night cycle following your local time.",
 
     what_eyebrow:"What is it", what_title:"Not a dashboard. A world.",
@@ -76,7 +76,7 @@ const I18N = {
     f_ceo_t:"CEO chain of command", f_ceo_d:"You are the CEO. Give an order and the Director walks over, takes it, plans, and delegates real work to the team — every hand-off acted out on the wallpaper, then the summary walked back to you.",
     f_ghost_t:"Self-splitting ghosts", f_ghost_d:"When work parallelizes, an agent splits into translucent ghost clones that hurry up the glass staircase to the floating Ghost Deck, work in parallel, then merge back with a synthesis. Switch on ghost isolation and each one gets its own git worktree, so two ghosts editing the same file both succeed and their work comes back as branches to review.",
     f_grid_t:"Swappable 3×3 office", f_grid_d:"Rearrange the whole floor in the 3D Editor — click two rooms to swap. Furniture, agent seats, navigation and even the cat and dogs follow their room.",
-    f_voice_t:"Voice, channels & memory", f_voice_d:"Talk by voice (Right Ctrl push-to-talk), call the office (realtime Gemini Live), give agents one of 16 ♀/♂ voices, and run it from Telegram, Discord, LINE, Slack, WhatsApp or Messenger. Hermes-style memory grows token-lean.",
+    f_voice_t:"Voice, channels & memory", f_voice_d:"Talk by voice (Right Ctrl push-to-talk), call the office (realtime Gemini Live), give agents one of 16 ♀/♂ voices, and run it from Telegram, Discord, LINE, Slack, Feishu/Lark, WhatsApp or Messenger. Hermes-style memory grows token-lean.",
     f_plugin_t:"Plugins, skills & tools", f_plugin_d:"Extend the office with plugins (install from any GitHub repo), assign agents from a library of builtin skills, and add new capability via MCP servers — humans and agents can build plugins.",
     f_web_t:"Agents browse the web", f_web_d:"Tick one skill and an agent drives a real browser — open pages, click, type, fill forms and screenshot — to run tasks on the web for you. Watch it live or let it work quietly in the background; it uses an isolated profile (not logged in) and every action still passes the Security Center.",
     f_brain_t:"Swappable brains", f_brain_d:"Run each agent on its own model — 20 providers built in: Claude/GLM/DeepSeek/Qwen/MiniMax/Kimi/Kimi Code direct, OpenAI/Atlas Cloud/Gemini/OpenRouter/NVIDIA/Groq/Cerebras/xAI/Mistral/Together/Fireworks via a built-in zero-dependency proxy (no LiteLLM), and local Ollama/LM Studio with no API key. Pickers fetch live model lists; auto-compact keeps long chats from clogging on any model.",
@@ -84,7 +84,7 @@ const I18N = {
     f_security_t:"Spatialized security", f_security_d:"When an agent needs a tool you haven't granted, it physically walks to the Security Center and waits. You Allow / ✓✓ Forever / Deny. Granted tools run silently and never leave the desk. A project that ships its own .claude hooks is a separate question: the card shows the literal commands, and the work waits until you answer.",
     f_auto_t:"Work that doesn't wait for you", f_auto_d:"Switch on AUTO and the team stops parking jobs on questions: each agent decides within its remit and opens its own next turn until the work is genuinely finished — up to 8 rounds, every one announced in chat. It still stops for a credential it can't get or an action that can't be undone. Scheduled orders run the same way, whether or not you're at the desk.",
     f_projects_t:"Real projects", f_projects_d:"Register real folders as projects; the Director creates and routes work into them. Each assignee's Claude session lives inside the directory and is resumable by you — one window per project.",
-    f_i18n_t:"14 languages", f_i18n_d:"The whole UI speaks 14 languages — English, ไทย, 中文, Español, हिन्दी, العربية, Português, Русский, 日本語, Deutsch, Français, 한국어, Indonesia, Tiếng Việt — auto-translated and switchable office-wide.",
+    f_i18n_t:"15 languages", f_i18n_d:"The whole UI speaks 15 languages — English, ไทย, 中文, Español, हिन्दी, العربية, Português, Русский, 日本語, Deutsch, Français, 한국어, Indonesia, Tiếng Việt, Italiano — auto-translated and switchable office-wide.",
     f_inbox_t:"One inbox, on your phone",
     f_inbox_d:"Everything the office needs from you — a tool permission, a project's hooks, a team pitch, a blocked agent, a workflow's approval — lands in one queue, and reaches you where you are: the sidebar, a pop-up, Telegram or Discord, a sound. Answer with a tap. Rules per kind, quiet hours, and a presence-aware 'only when I'm away'.",
     f_budget_t:"Budgets in money",
@@ -105,6 +105,7 @@ const I18N = {
     dn_codex:"Codex",
     dn_library:"Official plugins",
     dn_teams:"Team templates",
+    dn_export:"Export / Import",
 
     tour_eyebrow:"A look around", tour_title:"See it in action",
     tour_brain_h:"Any model, per agent", tour_brain_p:"Pick the provider and model for each agent in ⚙ CONNECT → 🧠 MODELS/PROVIDERS. Every message is tagged with its model and the thread bar shows a live context-usage meter — and auto-compact keeps even small models running long sessions, hands-free.",
@@ -208,7 +209,7 @@ const I18N = {
     d_trust_p:"A project can also carry its own .claude hooks — commands that run the moment a session opens in that folder, before the model acts. So registering a folder is not consent to run the code it ships: a project with its own hooks raises a card listing the literal commands, and the work is parked until you answer. Approval is bound to that exact setup, so editing the settings file or the script a hook calls asks again. From the terminal: bagidea trust.",
     d_auto_h:"Keep going without you (AUTO)", d_auto_p:"By default, an agent that reaches a fork stops to ask your opinion and the job waits until you answer. Turn AUTO on (⚙ → TOOLS, or bagidea auto on) and it decides for itself and opens its own next turn until the work is genuinely finished — at most 8 self-driven rounds per job, each announced in chat. It still stops for a credential it cannot get, or an action that cannot be undone (push, deploy, delete, spend), and that block is pushed to your channels. Scheduled jobs run as real orders too. AUTO removes the wait for an opinion; what an agent may do is still the separate 🔓 auto-approve switch.",
     d_editor_h:"The 3D Editor", d_editor_p:"Open the editor (the 🎨 button or bagidea editor) to rearrange the office in true 3D: click two rooms to swap them on the 3×3 grid, move the Ghost Deck, place furniture and decor, and import your own .glb/.gltf/.fbx models and images. Save and the wallpaper updates instantly — furniture, agent seats, navigation and pets all follow.",
-    d_voice_h:"Voice & channels", d_voice_p:"Hold Right Ctrl anywhere to speak a command to the office. Give agents one of 16 TTS voices (split clearly ♀/♂) — the ▶ preview introduces itself by the right gender and the office language. Voiced agents speak short lines on their own for flavour (long read-aloud only when you ask). Call the main agent for a realtime voice conversation (Gemini Live) in its assigned voice. Connect Telegram, Discord, LINE, Slack, WhatsApp or Messenger and command your office from your phone — replies come back on the same channel. Voice features need a Gemini key and switch off cleanly when one isn't set.",
+    d_voice_h:"Voice & channels", d_voice_p:"Hold Right Ctrl anywhere to speak a command to the office. Give agents one of 16 TTS voices (split clearly ♀/♂) — the ▶ preview introduces itself by the right gender and the office language. Voiced agents speak short lines on their own for flavour (long read-aloud only when you ask). Call the main agent for a realtime voice conversation (Gemini Live) in its assigned voice. Connect Telegram, Discord, LINE, Slack, Feishu/Lark, WhatsApp or Messenger and command your office from your phone — replies come back on the same channel. Voice features need a Gemini key and switch off cleanly when one isn't set.",
     d_updates_h:"Updates & start-up", d_updates_p:"A VERSION file marks real releases: the office only shows the 🔄 update banner when main's version is newer than yours, so routine commits never nag you. Click the banner or run bagidea update to pull, rebuild and relaunch (your data is kept). Set it to launch with Windows from the tray, settings, or bagidea startup on.",
 
     d_brain_h:"Swappable brains (any model)",
@@ -223,7 +224,7 @@ const I18N = {
     d_plugins_h:"Plugins, skills & tools",
     d_plugins_p:"Plugins extend the office for real — a folder with a manifest can add UI panels, HTTP routes, and commands agents can drive, with ctx access to the registry, feed, broadcasting and even running Claude turns. Two core plugins ship in the box (🎵 Music Player, 🧮 Calculator); install more from any GitHub repo. Start from the official template, or read the worked example repos.",
     d_skills_p:"Every office ships with 15 builtin skill packs — deep research, web automation, office control, office operations, plugin building, code review, doc writing, debugging, data wrangling, project kickoff, diagram making, archive recall, workflow building, a file & media toolkit (read/convert PDF·Excel·Word·PowerPoint, build slide decks, transcribe video, edit images), and office-scheduled jobs — that you can assign to any agent, plus Hermes-style skills the office learns automatically after real work. Add new raw capability via MCP servers.",
-    d_lang_h:"Languages", d_lang_p:"The whole interface supports 14 languages. English is the default; pick another in settings and the office translates office-wide (and remembers your choice per machine). This website speaks the same 14 languages — use the picker in the top bar.",
+    d_lang_h:"Languages", d_lang_p:"The whole interface supports 15 languages. English is the default; pick another in settings and the office translates office-wide (and remembers your choice per machine). This website speaks the same 15 languages — use the picker in the top bar.",
     d_wf_h:"Workflow Builder",
     d_wf_p:"Plan work as plain-language nodes on a drag-drop canvas (⋯ menu → Workflow Builder) — each node is a step (trigger / fetch / action / decision / output) and the flow reads top to bottom. Press Analyze and the Director reads your plan and tells you which skills and tools it needs, what permissions or extra agents to add, and what's still undecided — so you can plan work even if you don't know how to instruct it, and let the team work out the execution.",
     d_wf_1:"<b>Add nodes & write in plain language.</b> e.g. “every morning summarize AI news, then send it to Telegram”. Drag cards to order the flow top→bottom.",
@@ -294,7 +295,7 @@ const I18N = {
     hero_title:'Ihr Hintergrundbild <span class="grad">geht arbeiten</span>.',
     hero_sub:"BagIdea Office verwandelt deinen Desktop in ein lebendiges HD-2D-Büro, in dem jeder KI-Agent ein echter Claude ist, der an seinen Schreibtisch geht, um Erlaubnis bittet, Meetings abhält und Arbeit erledigt – hinter deinen Icons.",
     badge_win:"Windows · macOS (beta) · Linux (experimental)", badge_open:"Open Source", badge_free:"Kostenlos nutzbar",
-    badge_langs:"14 Sprachen",
+    badge_langs:"15 Sprachen",
     shot_cap:"Ein echter Desktop, live aufgenommen — Agents an ihren Schreibtischen, das Marken-Billboard, der Tag-Nacht-Zyklus nach Ihrer lokalen Zeit.",
 
     what_eyebrow:"Was ist das", what_title:"Kein Dashboard. Eine Welt.",
@@ -319,13 +320,13 @@ const I18N = {
     f_ceo_t:"CEO-Befehlskette", f_ceo_d:"Sie sind der CEO. Geben Sie einen Befehl, und der Director kommt, nimmt ihn entgegen, plant und delegiert echte Arbeit an das Team — jede Übergabe wird auf dem Hintergrundbild ausgespielt, dann wird die Zusammenfassung zu Ihnen zurückgebracht.",
     f_ghost_t:"Sich selbst teilende Geister", f_ghost_d:"Wenn Arbeit parallelisiert wird, teilt sich ein Agent in durchscheinende Geistklone auf, die die Glastreppe zum schwebenden Ghost Deck hinaufeilen, parallel arbeiten und dann mit einer Synthese wieder zusammengeführt werden. Schalten Sie die Geist-Isolation ein, und jeder bekommt sein eigenes git worktree: Zwei Geister, die dieselbe Datei bearbeiten, haben beide Erfolg, und ihre Arbeit kommt als Branches zur Durchsicht zurück.",
     f_grid_t:"Austauschbares 3×3-Büro", f_grid_d:"Ordnen Sie den gesamten Grundriss im 3D-Editor um — klicken Sie zwei Räume an, um sie zu tauschen. Möbel, Agent-Plätze, Navigation und sogar die Katze und die Hunde folgen ihrem Raum.",
-    f_voice_t:"Sprache, Kanäle und Gedächtnis", f_voice_d:"Sprechen Sie per Sprache (Right Ctrl Push-to-Talk), rufen Sie das Büro an (Echtzeit-Gemini Live), geben Sie Agents eine von 16 · Stimmen, und betreiben Sie es über Telegram, Discord, LINE, Slack, WhatsApp oder Messenger. Das Hermes-artige Gedächtnis wächst token-sparsam.",
+    f_voice_t:"Sprache, Kanäle und Gedächtnis", f_voice_d:"Sprechen Sie per Sprache (Right Ctrl Push-to-Talk), rufen Sie das Büro an (Echtzeit-Gemini Live), geben Sie Agents eine von 16 · Stimmen, und betreiben Sie es über Telegram, Discord, LINE, Slack, Feishu/Lark, WhatsApp oder Messenger. Das Hermes-artige Gedächtnis wächst token-sparsam.",
     f_plugin_t:"Plugins, Fähigkeiten und Werkzeuge", f_plugin_d:"Erweitern Sie das Büro mit Plugins (aus jedem GitHub-Repo installierbar), weisen Sie Agents Fähigkeiten aus einer Bibliothek integrierter Skills zu, und fügen Sie neue Möglichkeiten über MCP-Server hinzu — Menschen und Agents können Plugins bauen.",
     f_web_t:"Agents surfen im Web", f_web_d:"Ein Häkchen bei einer Fähigkeit, und ein Agent steuert einen echten Browser — Seiten öffnen, klicken, tippen, Formulare ausfüllen und Screenshots machen — um Web-Aufgaben für Sie zu erledigen. Live zusehen oder leise im Hintergrund laufen lassen; es nutzt ein isoliertes Profil (nicht angemeldet) und jede Aktion läuft weiter über das Security Center.",
     f_security_t:"Räumliche Sicherheit", f_security_d:"Wenn ein Agent ein Werkzeug benötigt, das Sie nicht freigegeben haben, geht er physisch zur Sicherheitszentrale und wartet. Sie wählen Erlauben / ✓✓ Immer / Ablehnen. Freigegebene Werkzeuge laufen lautlos und verlassen nie den Schreibtisch. Ein Projekt, das eigene .claude-Hooks mitbringt, ist eine eigene Frage: Die Karte zeigt die Befehle im Wortlaut, und die Arbeit wartet, bis Sie antworten.",
     f_auto_t:"Arbeit, die nicht auf Sie wartet", f_auto_d:"Schalten Sie AUTO ein und das Team parkt die Arbeit nicht mehr bei einer Rückfrage: Jeder Agent entscheidet im Rahmen seiner Zuständigkeit und öffnet seinen nächsten Zug selbst, bis die Arbeit wirklich fertig ist — bis zu 8 Runden, jede davon im Chat angekündigt. Vor einem Zugang, den er sich nicht selbst holen kann, oder einer nicht rückgängig zu machenden Aktion hält er weiterhin an. Geplante Aufträge laufen genauso, ob Sie am Schreibtisch sitzen oder nicht.",
     f_projects_t:"Echte Projekte", f_projects_d:"Registrieren Sie echte Ordner als Projekte; der Director erstellt und leitet Arbeit in diese weiter. Die Claude-Sitzung jedes Aufgabennehmers läuft innerhalb des Verzeichnisses und kann von Ihnen fortgesetzt werden — ein Fenster pro Projekt.",
-    f_i18n_t:"14 Sprachen", f_i18n_d:"Die gesamte Benutzeroberfläche spricht 14 Sprachen — Englisch, ไทย, 中文, Español, हिन्दी, العربية, Português, Русский, 日本語, Deutsch, Français, 한국어, Indonesia, Tiếng Việt — automatisch übersetzt und büroweit umschaltbar.",
+    f_i18n_t:"15 Sprachen", f_i18n_d:"Die gesamte Benutzeroberfläche spricht 15 Sprachen — Englisch, ไทย, 中文, Español, हिन्दी, العربية, Português, Русский, 日本語, Deutsch, Français, 한국어, Indonesia, Tiếng Việt, Italiano — automatisch übersetzt und büroweit umschaltbar.",
     f_inbox_t:"Ein Posteingang, auf dem Handy",
     f_inbox_d:"Alles, was das Büro von dir braucht — eine Tool-Erlaubnis, die Hooks eines Projekts, ein Team-Vorschlag, ein blockierter Agent, die Freigabe eines Workflows — landet in einer Warteschlange und erreicht dich dort, wo du bist: Seitenleiste, Pop-up, Telegram oder Discord, ein Ton. Antworte mit einem Tipp. Regeln pro Art, Ruhezeiten und ein präsenzbewusstes „nur wenn ich weg bin“.",
     f_budget_t:"Budgets in Geld",
@@ -346,6 +347,7 @@ const I18N = {
     dn_codex:"Codex",
     dn_library:"Offizielle Plugins",
     dn_teams:"Team-Vorlagen",
+    dn_export:"Exportieren / Importieren",
 
     tour_eyebrow:"Ein Rundgang", tour_title:"Sehen Sie es in Aktion",
     tour1_h:"Ein live Desktop-Hintergrundbild", tour1_p:"Es läuft hinter Ihren echten Desktop-Icons mit einem optionalen Aktivitäts-Feed an der Seite — sauber beim Streamen, lebendig wenn Agents arbeiten.",
@@ -518,12 +520,12 @@ const I18N = {
     d_trust_p:"Ein Projekt kann auch eigene .claude-Hooks mitbringen — Befehle, die in dem Ordner laufen, sobald eine Sitzung geöffnet wird, noch bevor das Modell handelt. Einen Ordner zu registrieren ist deshalb keine Zustimmung, den mitgelieferten Code auszuführen: Ein Projekt mit eigenen Hooks zeigt eine Karte mit den Befehlen im Wortlaut, und die Arbeit wird angehalten, bis Sie antworten. Die Freigabe ist genau an diese Konfiguration gebunden — wird die Einstellungsdatei oder das von einem Hook aufgerufene Skript geändert, wird erneut gefragt. Im Terminal: bagidea trust.",
     d_auto_h:"Weiterarbeiten ohne Sie (AUTO)", d_auto_p:"Standardmäßig hält ein Agent an einer Weggabelung an, fragt nach Ihrer Meinung, und die Arbeit wartet auf Ihre Antwort. Schalten Sie AUTO ein (⚙ → TOOLS oder bagidea auto on), dann entscheidet er selbst und öffnet seinen nächsten Zug, bis die Arbeit wirklich fertig ist — höchstens 8 selbstgesteuerte Runden pro Auftrag, jede im Chat angekündigt. Vor einem Zugang, den er sich nicht selbst holen kann, oder einer nicht umkehrbaren Aktion (Push, Deploy, Löschen, Ausgeben) hält er trotzdem an, und diese Blockade wird an Ihre Kanäle geschickt. Auch geplante Aufträge laufen als echte Anweisungen. AUTO nimmt nur das Warten auf eine Meinung weg; was ein Agent tun darf, bleibt der separate Schalter 🔓 Auto-Freigabe.",
     d_editor_h:"Der 3D-Editor", d_editor_p:"Öffnen Sie den Editor (die 🎨-Schaltfläche oder bagidea editor), um das Büro in echtem 3D umzuordnen: Klicken Sie zwei Räume an, um sie auf dem 3×3-Raster zu tauschen, verschieben Sie das Ghost Deck, platzieren Sie Möbel und Dekoration und importieren Sie eigene .glb/.gltf/.fbx-Modelle und Bilder. Speichern Sie und das Hintergrundbild wird sofort aktualisiert — Möbel, Agent-Plätze, Navigation und Haustiere folgen alle.",
-    d_voice_h:"Sprache & Kanäle", d_voice_p:"Halten Sie Right Ctrl irgendwo gedrückt, um einen Befehl ans Büro zu sprechen. Geben Sie Agents eine von 16 TTS-Stimmen (klar in · aufgeteilt). Rufen Sie den Haupt-Agent für ein Echtzeit-Sprachgespräch (Gemini Live) in seiner zugewiesenen Stimme an. Verbinden Sie Telegram, Discord, LINE, Slack, WhatsApp oder Messenger und steuern Sie Ihr Büro von Ihrem Telefon aus — Antworten kommen auf demselben Kanal zurück.",
+    d_voice_h:"Sprache & Kanäle", d_voice_p:"Halten Sie Right Ctrl irgendwo gedrückt, um einen Befehl ans Büro zu sprechen. Geben Sie Agents eine von 16 TTS-Stimmen (klar in · aufgeteilt). Rufen Sie den Haupt-Agent für ein Echtzeit-Sprachgespräch (Gemini Live) in seiner zugewiesenen Stimme an. Verbinden Sie Telegram, Discord, LINE, Slack, Feishu/Lark, WhatsApp oder Messenger und steuern Sie Ihr Büro von Ihrem Telefon aus — Antworten kommen auf demselben Kanal zurück.",
 
     d_plugins_h:"Plugins, Fähigkeiten und Werkzeuge",
     d_plugins_p:"Plugins erweitern das Büro wirklich — ein Ordner mit einem Manifest kann UI-Panels, HTTP-Routen und Befehle hinzufügen, die Agents steuern können, mit ctx-Zugriff auf die Registry, den Feed, Broadcasting und sogar das Ausführen von Claude-Aufgaben. Zwei Kern-Plugins werden mitgeliefert (🎵 Music Player, 🧮 Calculator); installieren Sie weitere aus jedem GitHub-Repo. Starten Sie mit der offiziellen Vorlage oder lesen Sie die Beispiel-Repos.",
     d_skills_p:"Jedes Büro wird mit 15 integrierten Skill-Paketen geliefert — Tiefenrecherche, Web-Automatisierung, Bürosteuerung, Bürobetrieb, Plugin-Erstellung, Code-Review, Dokumentation, Debugging, Datenverwaltung, Projekt-Kickoff, Diagramm-Erstellung, Archiv-Abruf, Workflow-Erstellung, ein Datei- & Medien-Toolkit (PDF·Excel·Word·PowerPoint lesen/konvertieren, Foliensätze erstellen, Videos transkribieren, Bilder bearbeiten) und büroterminierte Jobs — die Sie jedem Agent zuweisen können, plus Hermes-artige Fähigkeiten, die das Büro nach echter Arbeit automatisch erlernt. Fügen Sie neue rohe Fähigkeiten über MCP-Server hinzu.",
-    d_lang_h:"Sprachen", d_lang_p:"Die gesamte Oberfläche unterstützt 14 Sprachen. Englisch ist die Standardsprache; wählen Sie eine andere in den Einstellungen und das Büro übersetzt büroweit (und merkt sich Ihre Wahl pro Rechner). Diese Website spricht dieselben 14 Sprachen — verwenden Sie die Auswahl in der oberen Leiste.",
+    d_lang_h:"Sprachen", d_lang_p:"Die gesamte Oberfläche unterstützt 15 Sprachen. Englisch ist die Standardsprache; wählen Sie eine andere in den Einstellungen und das Büro übersetzt büroweit (und merkt sich Ihre Wahl pro Rechner). Diese Website spricht dieselben 15 Sprachen — verwenden Sie die Auswahl in der oberen Leiste.",
 
     d_cli_h:"CLI-Referenz", d_cli_p:"Der Installer legt bagidea in Ihrem PATH ab. Es spricht mit dem laufenden Büro und kann es starten. Ein paar Highlights:",
     d_faq_h:"FAQ",
@@ -599,7 +601,7 @@ const I18N = {
     hero_title:'วอลเปเปอร์ของคุณ <span class="grad">ทำงานได้จริง</span>',
     hero_sub:"BagIdea Office เปลี่ยนเดสก์ท็อปของคุณให้เป็นออฟฟิศ HD-2D ที่มีชีวิตชีวา ซึ่งเอเจนต์ AI ทุกตัวคือ Claude ตัวจริงที่เดินไปที่โต๊ะทำงานของตัวเอง ขออนุญาต จัดประชุม และทำงานจนเสร็จสิ้น — อยู่เบื้องหลังไอคอนต่างๆ ของคุณ",
     badge_win:"Windows · macOS (beta) · Linux (experimental)", badge_open:"โอเพนซอร์ส", badge_free:"ใช้ฟรี",
-    badge_langs:"14 ภาษา",
+    badge_langs:"15 ภาษา",
     shot_cap:"เดสก์ท็อปจริง ถ่ายสด — agents นั่งทำงานที่โต๊ะ, ป้ายแบรนด์, วงจรกลางวัน-กลางคืนตามเวลาเครื่องคุณ",
 
     what_eyebrow:"มันคืออะไร", what_title:"ไม่ใช่แดชบอร์ด แต่เป็นโลกทั้งใบ",
@@ -624,7 +626,7 @@ const I18N = {
     f_ceo_t:"สายบังคับบัญชาผ่าน CEO", f_ceo_d:"คุณคือ CEO สั่งงานแล้ว Director จะเดินมารับคำสั่ง วางแผน และมอบหมายงานจริงให้ทีม — เห็นการส่งงานบนวอลเปเปอร์ แล้วเดินกลับมารายงานสรุปให้คุณ",
     f_ghost_t:"แตกร่างเป็นผีช่วยงาน", f_ghost_d:"เมื่องานแยกขนานได้ agent จะแตกเป็นร่างโคลนโปร่งแสง รีบขึ้นบันไดแก้วไปยัง Ghost Deck ลอยฟ้า ทำงานขนานกัน แล้วรวมร่างพร้อมสรุปผล · เปิด ghost isolation แล้วแต่ละร่างจะได้ git worktree ของตัวเอง สองร่างแก้ไฟล์เดียวกันจึงสำเร็จทั้งคู่ และงานกลับมาเป็น branch ให้คุณตรวจ",
     f_grid_t:"ออฟฟิศสลับได้ 3×3", f_grid_d:"จัดผังทั้งชั้นใน 3D Editor — คลิกสองห้องเพื่อสลับ เฟอร์นิเจอร์ จุดนั่งของ agents เส้นทางเดิน และแม้แต่แมวกับหมาก็ตามห้องไปด้วย",
-    f_voice_t:"เสียง ช่องทาง และความจำ", f_voice_d:"คุยด้วยเสียง (Right Ctrl กดพูด), โทรหาออฟฟิศ (Gemini Live เรียลไทม์), ตั้งเสียงให้ agent ได้ 16 แบบ ♀/♂ และสั่งงานผ่าน Telegram, Discord, LINE, Slack, WhatsApp, Messenger ความจำสไตล์ Hermes โตแบบประหยัด token",
+    f_voice_t:"เสียง ช่องทาง และความจำ", f_voice_d:"คุยด้วยเสียง (Right Ctrl กดพูด), โทรหาออฟฟิศ (Gemini Live เรียลไทม์), ตั้งเสียงให้ agent ได้ 16 แบบ ♀/♂ และสั่งงานผ่าน Telegram, Discord, LINE, Slack, Feishu/Lark, WhatsApp, Messenger ความจำสไตล์ Hermes โตแบบประหยัด token",
     f_plugin_t:"Plugin สกิล และเครื่องมือ", f_plugin_d:"ต่อยอดออฟฟิศด้วย plugin (ติดตั้งจาก GitHub repo ใดก็ได้), assign สกิลพื้นฐานให้ agent, และเพิ่มความสามารถใหม่ผ่าน MCP servers — ทั้งคนและ agent เขียน plugin ได้",
     f_web_t:"agent เปิดเว็บได้", f_web_d:"ติ๊ก skill เดียว agent ก็ขับเบราว์เซอร์จริงได้ — เปิดหน้าเว็บ คลิก พิมพ์ กรอกฟอร์ม และสกรีนช็อต เพื่อทำงานบนเว็บแทนคุณ เลือกเปิดให้ดูสดๆ หรือให้ทำเงียบๆ เบื้องหลัง · ใช้โปรไฟล์แยก (ไม่ล็อกอิน) และทุก action ยังผ่าน Security Center",
     f_brain_t:"สมองสลับได้", f_brain_d:"ให้ agent แต่ละตัวใช้คนละโมเดล — 20 provider ในตัว: Claude/GLM/DeepSeek/Qwen/MiniMax/Kimi/Kimi Code ต่อตรง, OpenAI/Atlas Cloud/Gemini/OpenRouter/NVIDIA/Groq/Cerebras/xAI/Mistral/Together/Fireworks ผ่าน proxy ในตัว (ไม่ต้องลง LiteLLM), และ Ollama/LM Studio ในเครื่องไม่ต้องใช้ key · ดึงรายชื่อโมเดลสด + auto-compact กันคุยยาวจนตันทุกโมเดล",
@@ -632,7 +634,7 @@ const I18N = {
     f_security_t:"ระบบความปลอดภัยเชิงพื้นที่", f_security_d:"เมื่อ agent ต้องใช้เครื่องมือที่คุณยังไม่อนุญาต มันจะเดินไปห้องขอสิทธิ์และรอ คุณกด อนุญาต / ✓✓ ตลอดไป / ปฏิเสธ เครื่องมือที่อนุญาตแล้วทำงานเงียบ ๆ ไม่ต้องลุกจากโต๊ะ ส่วนโปรเจคที่มี .claude hook ของตัวเองเป็นอีกคำถามหนึ่ง: การ์ดจะโชว์คำสั่งจริงที่จะรัน และงานจะรอจนกว่าคุณจะตอบ",
     f_auto_t:"งานที่ไม่ต้องรอคุณ", f_auto_d:"เปิดโหมด AUTO แล้วทีมจะไม่จอดงานไว้เพราะคำถามอีก: แต่ละคนตัดสินใจเองในขอบเขตของตัวเอง แล้วเปิดเทิร์นถัดไปเองจนกว่างานจะเสร็จจริง — สูงสุด 8 รอบ และประกาศทุกรอบในแชท ยังหยุดเหมือนเดิมถ้าขาดสิทธิ์เข้าถึงที่หาเองไม่ได้ หรือเป็นสิ่งที่ย้อนกลับไม่ได้ ส่วนงานที่ตั้งเวลาไว้ก็ทำงานแบบเดียวกัน ไม่ว่าคุณจะอยู่หน้าจอหรือไม่",
     f_projects_t:"โปรเจคจริง", f_projects_d:"ลงทะเบียนโฟลเดอร์จริงเป็นโปรเจค Director สร้างและจัดงานเข้าไปได้ session ของผู้รับงานทำงานอยู่ในโฟลเดอร์นั้นและกลับมาทำต่อได้ — หนึ่งหน้าต่างต่อหนึ่งโปรเจค",
-    f_i18n_t:"14 ภาษา", f_i18n_d:"ทั้ง UI พูดได้ 14 ภาษา — อังกฤษ, ไทย, จีน, สเปน, ฮินดี, อาหรับ, โปรตุเกส, รัสเซีย, ญี่ปุ่น, เยอรมัน, ฝรั่งเศส, เกาหลี, อินโดนีเซีย, เวียดนาม — แปลอัตโนมัติและสลับได้ทั้งออฟฟิศ",
+    f_i18n_t:"15 ภาษา", f_i18n_d:"ทั้ง UI พูดได้ 15 ภาษา — อังกฤษ, ไทย, จีน, สเปน, ฮินดี, อาหรับ, โปรตุเกส, รัสเซีย, ญี่ปุ่น, เยอรมัน, ฝรั่งเศส, เกาหลี, อินโดนีเซีย, เวียดนาม, อิตาลี — แปลอัตโนมัติและสลับได้ทั้งออฟฟิศ",
     f_inbox_t:"กล่องเดียว บนมือถือคุณ",
     f_inbox_d:"ทุกอย่างที่ออฟฟิศต้องการจากคุณ — สิทธิ์ใช้เครื่องมือ hook ของโปรเจกต์ ข้อเสนอจากทีม agent ที่ติดขัด การอนุมัติของ workflow — มารวมในคิวเดียว และไปหาคุณในที่ที่คุณอยู่: แถบข้าง ป๊อปอัป Telegram หรือ Discord เสียงเตือน ตอบได้ด้วยแตะเดียว มีกฎรายประเภท ช่วงเงียบ และ \"เฉพาะตอนไม่อยู่หน้าจอ\"",
     f_budget_t:"งบเป็นเงินจริง",
@@ -653,6 +655,7 @@ const I18N = {
     dn_codex:"Codex",
     dn_library:"plugin ทางการ",
     dn_teams:"เทมเพลตทีม",
+    dn_export:"ส่งออก / นำเข้า",
 
     tour_eyebrow:"ชมรอบ ๆ", tour_title:"ดูตอนใช้งานจริง",
     tour_brain_h:"ทุกโมเดล เลือกต่อ agent", tour_brain_p:"เลือก provider + โมเดลให้แต่ละ agent ที่ ⚙ CONNECT → 🧠 MODELS/PROVIDERS · ทุกข้อความติดแท็กโมเดล แถบ thread โชว์ context ที่ใช้แบบสด · auto-compact ทำให้โมเดลเล็กก็คุยยาวได้เองไม่ต้องดูแล",
@@ -755,7 +758,7 @@ const I18N = {
     d_trust_p:"โปรเจคอาจมี .claude hook ของตัวเองมาด้วย — คำสั่งที่รันทันทีที่เปิด session ในโฟลเดอร์นั้น ก่อนที่โมเดลจะลงมือทำอะไร ดังนั้นการลงทะเบียนโฟลเดอร์จึงไม่ใช่การยอมให้รันโค้ดที่มากับมัน: โปรเจคที่มี hook ของตัวเองจะขึ้นการ์ดที่ลิสต์คำสั่งจริง และงานจะถูกพักไว้จนกว่าคุณจะตอบ การอนุมัติผูกกับชุดค่านั้นเป๊ะ ๆ แก้ไฟล์ตั้งค่า หรือแก้สคริปต์ที่ hook เรียก ก็จะถามใหม่ สั่งจากเทอร์มินัลได้ด้วย: bagidea trust",
     d_auto_h:"ทำงานต่อโดยไม่ต้องรอคุณ (AUTO)", d_auto_p:"ค่าเริ่มต้นคือ พอเจอทางแยก agent จะหยุดถามความเห็นคุณ แล้วงานก็ค้างอยู่จนกว่าคุณจะตอบ เปิด AUTO (⚙ → TOOLS หรือ bagidea auto on) แล้วมันจะตัดสินใจเองและเปิดเทิร์นถัดไปเองจนงานเสร็จจริง — สูงสุด 8 รอบต่อหนึ่งงาน และประกาศทุกรอบในแชท ยังหยุดอยู่ถ้าขาด credential ที่หาเองไม่ได้ หรือเป็นสิ่งที่ย้อนกลับไม่ได้ (push, deploy, ลบของ, ใช้จ่ายเงิน) และการหยุดนั้นจะถูกส่งไปที่ช่องทางที่คุณต่อไว้ด้วย งานที่ตั้งเวลาไว้ก็ถูกรันเป็นคำสั่งจริงเช่นกัน AUTO ตัดแค่การรอ “ความเห็น” เท่านั้น ส่วน agent ทำอะไรได้บ้างยังขึ้นกับสวิตช์ 🔓 อนุมัติอัตโนมัติ ซึ่งแยกกัน",
     d_editor_h:"3D Editor", d_editor_p:"เปิด editor (ปุ่ม 🎨 หรือ bagidea editor) เพื่อจัดผังออฟฟิศแบบ 3 มิติจริง: คลิกสองห้องเพื่อสลับในกริด 3×3, ย้าย Ghost Deck, วางเฟอร์นิเจอร์/ของตกแต่ง และ import โมเดล .glb/.gltf/.fbx กับรูปของคุณเอง กดบันทึกแล้ววอลเปเปอร์อัปเดตทันที — เฟอร์นิเจอร์ จุดนั่ง เส้นทางเดิน และสัตว์เลี้ยงตามไปหมด",
-    d_voice_h:"เสียง & ช่องทาง", d_voice_p:"กด Right Ctrl ค้างจากที่ไหนก็ได้เพื่อพูดสั่งงาน ตั้งเสียงให้ agent ได้ 16 แบบ (แยก ♀/♂ ชัดเจน) — ปุ่มฟัง ▶ จะแนะนำตัวตรงเพศและภาษาของออฟฟิศ agent ที่มีเสียงจะพูดสั้นๆ เองเป็นสีสัน (อ่านยาวเฉพาะตอนสั่ง) โทรหา main agent เพื่อคุยด้วยเสียงเรียลไทม์ (Gemini Live) ด้วยเสียงที่ตั้งไว้ เชื่อม Telegram, Discord, LINE, Slack, WhatsApp, Messenger แล้วสั่งงานจากมือถือ — คำตอบกลับมาช่องเดิม ฟีเจอร์เสียงต้องมี Gemini key และจะปิดเองถ้ายังไม่ใส่",
+    d_voice_h:"เสียง & ช่องทาง", d_voice_p:"กด Right Ctrl ค้างจากที่ไหนก็ได้เพื่อพูดสั่งงาน ตั้งเสียงให้ agent ได้ 16 แบบ (แยก ♀/♂ ชัดเจน) — ปุ่มฟัง ▶ จะแนะนำตัวตรงเพศและภาษาของออฟฟิศ agent ที่มีเสียงจะพูดสั้นๆ เองเป็นสีสัน (อ่านยาวเฉพาะตอนสั่ง) โทรหา main agent เพื่อคุยด้วยเสียงเรียลไทม์ (Gemini Live) ด้วยเสียงที่ตั้งไว้ เชื่อม Telegram, Discord, LINE, Slack, Feishu/Lark, WhatsApp, Messenger แล้วสั่งงานจากมือถือ — คำตอบกลับมาช่องเดิม ฟีเจอร์เสียงต้องมี Gemini key และจะปิดเองถ้ายังไม่ใส่",
     d_updates_h:"อัปเดต & เปิดพร้อม Windows", d_updates_p:"ไฟล์ VERSION บอกว่าเป็นเวอร์ชันใหม่จริง — แถบ 🔄 จะเด้งเฉพาะตอน VERSION บน main ใหม่กว่าของคุณ การแก้เล็กน้อยจึงไม่รบกวน คลิกแถบหรือ bagidea update เพื่อดึงโค้ด คอมไพล์ แล้วเปิดใหม่ (ข้อมูลไม่หาย) ตั้งให้เปิดพร้อม Windows ได้จาก tray, settings หรือ bagidea startup on",
 
     d_brain_h:"สมองสลับได้ (ทุกโมเดล)",
@@ -770,7 +773,7 @@ const I18N = {
     d_plugins_h:"Plugin สกิล และเครื่องมือ",
     d_plugins_p:"Plugin ต่อยอดออฟฟิศได้จริง — โฟลเดอร์ที่มี manifest เพิ่มแผง UI, HTTP route, และคำสั่งที่ agent ใช้ได้ พร้อม ctx เข้าถึง registry, feed, broadcast และแม้แต่รัน Claude ได้ มี plugin หลัก 2 ตัวมาในกล่อง (🎵 Music Player, 🧮 Calculator) ติดตั้งเพิ่มจาก GitHub repo ใดก็ได้ เริ่มจากเทมเพลตทางการ หรืออ่าน repo ตัวอย่าง",
     d_skills_p:"ทุกออฟฟิศมาพร้อมสกิลแพ็กพื้นฐาน 15 ชุด — ค้นคว้าเชิงลึก, ทำงานเว็บอัตโนมัติ, ควบคุมออฟฟิศ, ดูแลงานออฟฟิศ, สร้าง plugin, รีวิวโค้ด, เขียนเอกสาร, ดีบัก, จัดการข้อมูล, เริ่มโปรเจค, ทำไดอะแกรม, ค้นคลังข้อมูลเก่า, สร้าง workflow, ชุดเครื่องมือไฟล์และสื่อ (อ่าน/แปลง PDF·Excel·Word·PowerPoint, ทำสไลด์, ถอดเสียงวิดีโอ, แก้ไขรูป), และงานตั้งเวลาของออฟฟิศ — assign ให้ agent คนไหนก็ได้ บวกสกิลสไตล์ Hermes ที่ออฟฟิศเรียนรู้เองหลังทำงานจริง เพิ่มความสามารถใหม่ผ่าน MCP servers",
-    d_lang_h:"ภาษา", d_lang_p:"ทั้งอินเทอร์เฟซรองรับ 14 ภาษา ค่าเริ่มต้นเป็นอังกฤษ เลือกภาษาอื่นในตั้งค่าแล้วออฟฟิศแปลทั้งระบบ (และจำค่าต่อเครื่อง) เว็บนี้ก็พูดได้ 14 ภาษาเดียวกัน — ใช้ตัวเลือกที่แถบบน",
+    d_lang_h:"ภาษา", d_lang_p:"ทั้งอินเทอร์เฟซรองรับ 15 ภาษา ค่าเริ่มต้นเป็นอังกฤษ เลือกภาษาอื่นในตั้งค่าแล้วออฟฟิศแปลทั้งระบบ (และจำค่าต่อเครื่อง) เว็บนี้ก็พูดได้ 15 ภาษาเดียวกัน — ใช้ตัวเลือกที่แถบบน",
     d_wf_h:"Workflow Builder",
     d_wf_p:"วางแผนงานเป็น node ภาษามนุษย์บน canvas ลากวาง (เมนู ⋯ → Workflow Builder) — แต่ละ node คือหนึ่งขั้น (เริ่มเมื่อ / ดึงข้อมูล / ทำงาน / ตัดสินใจ / ส่งผล) ลำดับอ่านจากบนลงล่าง กดปุ่ม “วิเคราะห์” แล้ว Director จะอ่านแผนของคุณ บอกว่าต้องใช้ skill/tool ไหน ต้องเปิด permission หรือจ้าง agent อะไรเพิ่ม และยังมีอะไรค้างให้ตัดสินใจ — เหมาะกับคนที่อยากให้ออฟฟิศทำงานแต่ไม่รู้จะสั่งยังไง แล้วปล่อยให้ทีม AI คิดวิธีทำเอง",
     d_wf_1:"<b>เพิ่ม node แล้วพิมพ์ภาษาคนปกติ</b> เช่น “ทุกเช้าสรุปข่าว AI แล้วส่งเข้า Telegram” ลากการ์ดจัดลำดับบน→ล่าง",

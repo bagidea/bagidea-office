@@ -48,6 +48,134 @@ test("toOpenAI: array system blocks join into one system message", () => {
   assert.strictEqual(o.messages[0].content, "A\nB");
 });
 
+// --- system-role entries inside messages[] (Claude Code ≥ 2.1.2xx) --------------
+// Strict chat templates (Qwen3.5+ on LM Studio / llama.cpp / Ollama) raise
+// "System message must be at the beginning." for any system past index 0.
+const noStraySystem = (o) => {
+  o.messages.forEach((m, i) => assert.ok(i === 0 || m.role !== "system", `system at index ${i}: ` + JSON.stringify(o.messages)));
+};
+
+test("toOpenAI: mid-conversation system messages fold into the adjacent user turn", () => {
+  const o = toOpenAI({ system: "TOP", messages: [
+    { role: "user", content: "hi" },
+    { role: "system", content: "Available agent types: claude" },
+    { role: "assistant", content: "hello" },
+    { role: "user", content: "next" },
+    { role: "system", content: "<total_tokens>99</total_tokens>" },
+  ] }, "qwen");
+  noStraySystem(o);
+  assert.deepStrictEqual(o.messages.map((m) => m.role), ["system", "user", "assistant", "user"]);
+  assert.strictEqual(o.messages[0].content, "TOP");
+  assert.strictEqual(o.messages[1].content, "hi\n\n<system-reminder>\nAvailable agent types: claude\n</system-reminder>");
+  assert.strictEqual(o.messages[3].content, "next\n\n<system-reminder>\n<total_tokens>99</total_tokens>\n</system-reminder>");
+});
+
+test("toOpenAI: leading system entries in messages[] join the top system prompt (one system at index 0)", () => {
+  const o = toOpenAI({ system: [{ type: "text", text: "TOP" }], messages: [
+    { role: "system", content: "S1" },
+    { role: "system", content: [{ type: "text", text: "S2" }] },   // block form must not become an assistant turn
+    { role: "user", content: "hi" },
+  ] }, "qwen");
+  noStraySystem(o);
+  assert.deepStrictEqual(o.messages.map((m) => m.role), ["system", "user"]);
+  assert.strictEqual(o.messages[0].content, "TOP\n\nS1\n\nS2");
+  assert.strictEqual(o.messages[1].content, "hi");
+});
+
+test("toOpenAI: no top-level system → first system entry in messages[] becomes the system message", () => {
+  const o = toOpenAI({ messages: [{ role: "system", content: "only" }, { role: "user", content: "hi" }] }, "qwen");
+  assert.deepStrictEqual(o.messages, [{ role: "system", content: "only" }, { role: "user", content: "hi" }]);
+});
+
+test("toOpenAI: system after an assistant turn waits for the next user turn (prepended, order kept)", () => {
+  const o = toOpenAI({ messages: [
+    { role: "user", content: "a" },
+    { role: "assistant", content: "b" },
+    { role: "system", content: "ctx" },
+    { role: "user", content: [{ type: "text", text: "c" }, { type: "image", source: { type: "url", url: "http://x/i.png" } }] },
+  ] }, "qwen");
+  noStraySystem(o);
+  assert.deepStrictEqual(o.messages.map((m) => m.role), ["user", "assistant", "user"]);
+  assert.deepStrictEqual(o.messages[2].content[0], { type: "text", text: "<system-reminder>\nctx\n</system-reminder>" });
+  assert.strictEqual(o.messages[2].content[1].text, "c");
+});
+
+test("toOpenAI: system right after a tool result (the real LM Studio failure) → final user turn", () => {
+  // Exact shape the office proxy sent on the turn after the first tool call.
+  const o = toOpenAI({ system: "TOP", messages: [
+    { role: "user", content: "<system-reminder>date</system-reminder>\n\nlist files" },
+    { role: "system", content: "Available agent types for the Agent tool: claude" },
+    { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Bash", input: { command: "ls" } }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "total 22" }] },
+    { role: "system", content: [{ type: "text", text: "<total_tokens>14972048 tokens left</total_tokens>" }] },
+  ] }, "qwen");
+  noStraySystem(o);
+  assert.deepStrictEqual(o.messages.map((m) => m.role), ["system", "user", "assistant", "tool", "user"]);
+  assert.strictEqual(o.messages[0].content, "TOP");
+  assert.ok(o.messages[1].content.endsWith("<system-reminder>\nAvailable agent types for the Agent tool: claude\n</system-reminder>"));
+  assert.strictEqual(o.messages[3].tool_call_id, "t1");
+  assert.strictEqual(o.messages[4].content, "<system-reminder>\n<total_tokens>14972048 tokens left</total_tokens>\n</system-reminder>");
+});
+
+test("toOpenAI: empty system entries are dropped", () => {
+  const o = toOpenAI({ messages: [{ role: "user", content: "hi" }, { role: "system", content: "   " }] }, "qwen");
+  assert.deepStrictEqual(o.messages, [{ role: "user", content: "hi" }]);
+});
+
+test("toOpenAI: pending system context preserves parallel tool replies and the input", () => {
+  const input = { system: "TOP", messages: [
+    { role: "user", content: "inspect" },
+    { role: "assistant", content: [
+      { type: "tool_use", id: "a", name: "read", input: {} },
+      { type: "tool_use", id: "b", name: "read", input: {} },
+    ] },
+    { role: "system", content: "first context" },
+    { role: "user", content: [
+      { type: "tool_result", tool_use_id: "a", content: "A" },
+      { type: "tool_result", tool_use_id: "b", content: "B" },
+    ] },
+    { role: "system", content: "second context" },
+  ] };
+  const before = structuredClone(input);
+  const o = toOpenAI(input, "qwen");
+  noStraySystem(o);
+  assert.deepStrictEqual(o.messages.map((m) => m.role), ["system", "user", "assistant", "tool", "tool", "user"]);
+  assert.deepStrictEqual(o.messages.slice(3, 5).map((m) => m.tool_call_id), ["a", "b"]);
+  assert.strictEqual(o.messages[5].content, "<system-reminder>\nfirst context\n</system-reminder>\n\n<system-reminder>\nsecond context\n</system-reminder>");
+  assert.deepStrictEqual(input, before);
+  assert.deepStrictEqual(toOpenAI(input, "qwen"), o, "retries must not duplicate context");
+});
+
+test("toOpenAI: adjacent reminders preserve user images and text", () => {
+  const input = { messages: [
+    { role: "user", content: [
+      { type: "text", text: "look" },
+      { type: "image", source: { type: "url", url: "https://example.test/image.png" } },
+    ] },
+    { role: "system", content: [{ type: "text", text: "context" }] },
+  ] };
+  const before = structuredClone(input);
+  const o = toOpenAI(input, "qwen");
+  assert.deepStrictEqual(o.messages, [{ role: "user", content: [
+    { type: "text", text: "look" },
+    { type: "image_url", image_url: { url: "https://example.test/image.png" } },
+    { type: "text", text: "<system-reminder>\ncontext\n</system-reminder>" },
+  ] }]);
+  assert.deepStrictEqual(input, before);
+});
+
+test("toOpenAI: pending context precedes the next string user turn", () => {
+  const o = toOpenAI({ messages: [
+    { role: "user", content: "hi" },
+    { role: "assistant", content: "hello" },
+    { role: "system", content: "one" },
+    { role: "system", content: "two" },
+    { role: "user", content: "next" },
+  ] }, "qwen");
+  noStraySystem(o);
+  assert.strictEqual(o.messages[2].content, "<system-reminder>\none\n</system-reminder>\n\n<system-reminder>\ntwo\n</system-reminder>\n\nnext");
+});
+
 test("toOpenAI: assistant tool_use → tool_calls; user tool_result → tool message", () => {
   const o = toOpenAI({ messages: [
     { role: "assistant", content: [{ type: "text", text: "let me check" },
@@ -123,7 +251,7 @@ test("upstreamFor: Atlas Cloud uses its API endpoint and provider token", () => 
   assert.strictEqual(u.chat, "https://api.atlascloud.ai/v1/chat/completions");
   assert.strictEqual(u.models, "https://api.atlascloud.ai/v1/models");
   assert.strictEqual(u.key, "atlas-key");
-  assert.strictEqual(u.fallbackModel, "openai/gpt-4.1-mini");
+  assert.strictEqual(u.fallbackModel, "deepseek-ai/deepseek-v4-flash");
 });
 
 test("upstreamFor: custom provider uses providerConfig baseUrl + token", () => {
@@ -136,6 +264,112 @@ test("upstreamFor: custom provider uses providerConfig baseUrl + token", () => {
 test("upstreamFor: providerConfig.token overrides the main-key env", () => {
   const u = upstreamFor("openai", { apiKeys: { OPENAI_API_KEY: "sk" }, providerConfig: { openai: { token: "pc" } } });
   assert.strictEqual(u.key, "pc");
+});
+
+// --- role:"system" inside messages (LM Studio "System message must be at the beginning") --
+// claude CLI 2.1.x sends its "# Environment" block as a role:"system" message
+// (array content on the live turn, a string when replayed on --resume).
+const onlyLeadingSystem = (o) =>
+  o.messages.forEach((m, i) => assert.ok(m.role !== "system" || i === 0, `system at index ${i}`));
+
+test("toOpenAI: mid-conversation system context stays beside its user turn", () => {
+  const o = toOpenAI({ system: "S", messages: [
+    { role: "user", content: "hi" },
+    { role: "system", content: "# Environment" },
+    { role: "assistant", content: "hello" },
+    { role: "user", content: "again" },
+  ] }, "m");
+  assert.deepStrictEqual(o.messages, [
+    { role: "system", content: "S" },
+    { role: "user", content: "hi\n\n<system-reminder>\n# Environment\n</system-reminder>" },
+    { role: "assistant", content: "hello" },
+    { role: "user", content: "again" },
+  ]);
+});
+
+test("toOpenAI: array-content system message is merged, never turned into assistant", () => {
+  const o = toOpenAI({ system: [{ type: "text", text: "S" }], messages: [
+    { role: "user", content: "hi" },
+    { role: "system", content: [{ type: "text", text: "Env A", cache_control: { type: "ephemeral" } },
+                                 { type: "text", text: "Env B" }] },
+  ] }, "m");
+  assert.deepStrictEqual(o.messages, [
+    { role: "system", content: "S" },
+    { role: "user", content: "hi\n\n<system-reminder>\nEnv A\nEnv B\n</system-reminder>" },
+  ]);
+  assert.ok(!o.messages.some((m) => m.role === "assistant"), "system became assistant");
+});
+
+test("toOpenAI: several system entries merge in original order", () => {
+  const o = toOpenAI({ system: "one", messages: [
+    { role: "user", content: "u1" },
+    { role: "system", content: "two" },
+    { role: "assistant", content: "a1" },
+    { role: "user", content: "u2" },
+    { role: "system", content: [{ type: "text", text: "three" }] },
+  ] }, "m");
+  assert.strictEqual(o.messages[0].content, "one");
+  assert.strictEqual(o.messages[1].content, "u1\n\n<system-reminder>\ntwo\n</system-reminder>");
+  assert.strictEqual(o.messages[3].content, "u2\n\n<system-reminder>\nthree\n</system-reminder>");
+  assert.deepStrictEqual(o.messages.slice(1).map((m) => m.role), ["user", "assistant", "user"]);
+  onlyLeadingSystem(o);
+});
+
+test("toOpenAI: no top-level system prompt: mid-conversation context stays in the user turn", () => {
+  const o = toOpenAI({ messages: [
+    { role: "user", content: "hi" },
+    { role: "system", content: [{ type: "text", text: "Env" }] },
+  ] }, "m");
+  assert.deepStrictEqual(o.messages, [{ role: "user", content: "hi\n\n<system-reminder>\nEnv\n</system-reminder>" }]);
+});
+
+test("toOpenAI: stray system entries keep tool_calls directly followed by their tool results", () => {
+  const o = toOpenAI({ system: "S", messages: [
+    { role: "user", content: "read it" },
+    { role: "system", content: "Env" },
+    { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Read", input: { f: "x" } }] },
+    { role: "system", content: [{ type: "text", text: "reminder" }] },
+    { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "PAPAYA" },
+                              { type: "text", text: "go on" }] },
+  ] }, "m");
+  onlyLeadingSystem(o);
+  const i = o.messages.findIndex((m) => m.tool_calls);
+  assert.strictEqual(o.messages[i].role, "assistant");
+  assert.deepStrictEqual(o.messages[i + 1], { role: "tool", tool_call_id: "t1", content: "PAPAYA" });
+  assert.deepStrictEqual(o.messages[i + 2], { role: "user", content: "<system-reminder>\nreminder\n</system-reminder>\n\ngo on" });
+  assert.strictEqual(o.messages[0].content, "S");
+  assert.strictEqual(o.messages[1].content, "read it\n\n<system-reminder>\nEnv\n</system-reminder>");
+});
+
+test("toOpenAI: request with no stray system entries is unchanged", () => {
+  const a = { system: [{ type: "text", text: "A" }, { type: "text", text: "B" }], stream: true, max_tokens: 9,
+    messages: [
+      { role: "user", content: "hi" },
+      { role: "assistant", content: [{ type: "text", text: "x" }, { type: "tool_use", id: "t", name: "g", input: {} }] },
+      { role: "user", content: [{ type: "tool_result", tool_use_id: "t", content: [{ type: "text", text: "r" }] }] },
+    ] };
+  const snap = JSON.stringify(a);
+  assert.strictEqual(JSON.stringify(toOpenAI(a, "m")), JSON.stringify({ model: "m", messages: [
+    { role: "system", content: "A\nB" },
+    { role: "user", content: "hi" },
+    { role: "assistant", content: "x", tool_calls: [{ id: "t", type: "function", function: { name: "g", arguments: "{}" } }] },
+    { role: "tool", tool_call_id: "t", content: "r" },
+  ], stream: true, max_tokens: 9, stream_options: { include_usage: true } }));
+  assert.strictEqual(JSON.stringify(a), snap, "input mutated");
+});
+
+test("toOpenAI: claude CLI resume shape → system only at index 0", () => {
+  const o = toOpenAI({ system: [{ type: "text", text: "billing" }, { type: "text", text: "You are Claude" }],
+    messages: [
+      { role: "user", content: "task" },
+      { role: "system", content: "# Environment\ncwd" },
+      { role: "assistant", content: [{ type: "text", text: "done" }] },
+      { role: "user", content: "next" },
+      { role: "system", content: [{ type: "text", text: "<total_tokens>1</total_tokens>" }] },
+    ] }, "m");
+  onlyLeadingSystem(o);
+  assert.strictEqual(o.messages.filter((m) => m.role === "system").length, 1);
+  assert.strictEqual(o.messages[o.messages.length - 1].role, "user");
 });
 
 // Bug 2 (issue #15) proxy upstream timeout tests live in proxy-timeout.test.js.

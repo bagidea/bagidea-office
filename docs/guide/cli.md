@@ -48,14 +48,14 @@ Plugins
   bagidea plugin remove <id>    Remove (built-in plugins cannot be removed)
 
 AI features (use main API keys)
-  bagidea lang [code]               View/set the office language (14 languages)
+  bagidea lang [code]               View/set the office language (15 languages)
   bagidea say "<message>" [preset]  Have a TTS voice speak (default sunny)
   bagidea voices                    List of voice presets
   bagidea image "<prompt>"          Generate an AI image → returns a path
   bagidea keys                      View configured keys (values not shown)
   bagidea key set <NAME> <value>    Store an API key in the vault (env-injected)
   bagidea key rm <NAME> | test [NAME]   Remove a key / test one works
-  bagidea channels                  Status of Telegram · Discord · LINE · Slack · WhatsApp · Messenger
+  bagidea channels                  Status of Telegram · Discord · LINE · Slack · WhatsApp · Messenger · Feishu
 
 Move to a new machine
   bagidea export [file]         Pack agents · skills · memory · projects · plugins → one .tgz
@@ -111,6 +111,13 @@ Maintenance
 ```
 
 ## Moving your office to a new machine
+
+> 📦 **Moving a team to another office, not backing up a machine?** That is the
+> other tool: **⚙ → AGENTS → 📦 EXPORT / IMPORT BAGIDEA OFFICE** makes a portable
+> ZIP of agents, skills, MCP tools, workflows and Markdown — chosen item by item,
+> previewed before it is applied, and with **no credentials inside**. See the
+> [Export / Import guide](export-import.md). `bagidea export`, below, is the full
+> machine backup — keys included.
 
 `bagidea export` writes `bagidea-office-backup-YYYY-MM-DD.tgz` with everything that
 makes your office *yours*: the team (agents, roles, skills, brains, API keys), agent

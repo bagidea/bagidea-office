@@ -228,6 +228,47 @@ the installer** (re-running is safe; no data is lost).
 **LINE doesn't fire** — the webhook URL must be public HTTPS and end with
 `/channels/line/webhook`; check that cloudflared is still running
 
+## 🛠 Dev Mode — see inside a run
+
+When an agent does something you didn't expect, switch on **⚙ → TOOLS →
+🛠 DEV MODE**. Then:
+
+- every **tool row** in the chat (▸ `Bash`, ▸ `Read`, ▸ `Skill`…) opens to a
+  short summary of what the tool was called with — the command, the file
+  path, the skill and its arguments;
+- a **debug panel** shows the live event stream, tool calls, agent messages
+  and timings, with 🧹 clear and 📤 export (clipboard or a file).
+
+What you see is **redacted and capped**: API keys, tokens, passwords,
+`KEY=value` secrets, URL credentials, CLI flags like `--password` and PEM
+private keys are replaced with `••••••`, and a summary is at most 2,000
+characters. The raw tool input is never written to the journal,
+`sessions.json` or the daemon's stdout. Summaries are kept per thread in
+`daemon/tooldetail/` whatever the switch says, so a row from yesterday still
+opens after a reload or a restart; a row from a run made while the store did
+not exist says *no detail was captured for this call*. Deleting a thread
+deletes its details.
+
+## 🐞 Report to the dev team
+
+When something fails in a panel (hiring a team, a copilot draft, …) the error popup
+has a **Report to the dev team** button. It prepares a problem report on your machine:
+office version, OS, Node, GPU, the step that failed, the error, and the tail of
+`daemon.log`. Before you see it, the report is **redacted** — API keys, tokens,
+passwords, your user name, your machine name and your home folder are replaced
+(`[REDACTED]`, `<user>`), and the log tail leaves out the broadcast lines that
+carry conversation text (chat bubbles, spoken lines, meeting turns). A full copy
+is kept under the office's `reports/` folder (`daemon/reports/` on a normal
+install; it is gitignored).
+
+Nothing leaves your computer until you choose: **Copy** puts the text on your
+clipboard; **Open GitHub Issue** opens a new issue on GitHub with the report
+prefilled in the form — that click sends the text to GitHub, and the issue is
+posted only when you press **Submit** there. Read the preview first; if you
+spot something you don't want to share, edit it on the GitHub page before
+submitting. Long reports are shortened to fit the link — attach the saved
+`reports/*.md` file to the issue in that case.
+
 ## View raw logs
 
 - All events: `daemon/journal.jsonl`

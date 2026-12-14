@@ -22,6 +22,7 @@ const {
   REPLAY_COUNT,
   MAX_STAFF,
   BUILTIN_TOOLS,
+  BUILTIN_TOOLS_EN,
   SKILL_LIBRARY,
   DEFAULT_MAIN_AGENT,
   DEFAULT_CEO_AGENT
@@ -31,30 +32,43 @@ const retrieval = require("./retrieval");
 const skillsSync = require("./skills");
 const providers = require("./providers");
 const execBackend = require("./exec-backend");
+const textonly = require("./textonly");
+const maxout = require("./maxout");             // opt-in per-run output cap (POST /chat maxOutputTokens)
+const localclient = require("./localclient");
 const worktree = require("./worktree");
 const semantic = require("./semantic");
 const media = require("./media");
 const proxy = require("./proxy");
-const { RunWatchdog } = require("./watchdog");
+const { RunWatchdog, runIdleMsFor, runTotalMsFor } = require("./watchdog");
 const { stripStatus, verdict: autoVerdict, readStatus } = require("./autopilot");
 const projtrust = require("./projecttrust");
 const joborder = require("./joborder");
 const { wireWorkspaceSettings } = require("./wire-hooks-runtime");
 const { killTree } = require("./kill-tree");   // cross-platform child reap (issue #15 review)
+const devmode = require("./devmode");           // 🛠 Dev Mode: redacted tool detail for task.progress
+const createToolDetails = require("./tooldetail");  // 🛠 Dev Mode: per-thread tool details for history rows
+const localslots = require("./localslots");     // 🧠 cap on concurrent LM Studio spawns (KV-cache decode errors)
 
 // Issue #15 (Bug 1) — main runs need both a hard wall-clock cap and an idle
 // detector, or a stuck CLI retry loop pins a task in "started" until the CLI
 // gives up on its own (observed: 14 min). Sub-agents already have a 6-min
 // watchdog; these apply to the main runClaude() path.
 const RUN_TOTAL_MS = Number(process.env.OFFICE_RUN_TOTAL_MS) || 30 * 60000;  // 30 min hard cap
+const LOCAL_RUN_TOTAL_MS = Number(process.env.OFFICE_LOCAL_RUN_TOTAL_MS) || 60 * 60000;  // 60 min cap for local-proxy brains (SHINO D1)
 const RUN_IDLE_MS = Number(process.env.OFFICE_RUN_IDLE_MS) || 5 * 60000;     // 5 min no-progress
 
 
-const WORKSPACE = path.join(__dirname, "..", "workspace");
+// OEP_WORKSPACE / OEP_STATE_DIR let a test boot this daemon against a throwaway
+// workspace + state dir (card wmuhc2fwa3j). Unset = the real install, unchanged.
+// STATE_DIR holds every file the daemon writes; bundled assets stay on __dirname.
+const WORKSPACE = process.env.OEP_WORKSPACE || path.join(__dirname, "..", "workspace");
+const STATE_DIR = process.env.OEP_STATE_DIR || __dirname;
+if (process.env.OEP_WORKSPACE || process.env.OEP_STATE_DIR)
+  console.log(`[oep] isolated state: workspace=${WORKSPACE} state=${STATE_DIR}`);
 // Server-local paths (the refactor moved REPLAY_COUNT to constants.js but these
 // two are used right here — broadcast() journals to JOURNAL, GET / serves OVERLAY).
 const OVERLAY = path.join(__dirname, "overlay.html");
-const JOURNAL = path.join(__dirname, "journal.jsonl");
+const JOURNAL = path.join(STATE_DIR, "journal.jsonl");
 
 const wsClients = new Set();
 const pendingPerms = new Map(); // id -> {res, timer, agent, tool}
@@ -64,7 +78,7 @@ let taskCounter = 0;
 // Persistent staff roster + roles (skills/tools libraries ride along).
 // main = Claude, the undeletable Director; ceo = the human owner's avatar.
 
-const REGISTRY = path.join(__dirname, "registry.json");
+const REGISTRY = path.join(STATE_DIR, "registry.json");
 let reg;
 
 // An MCP server is either a local program to launch (command + args) or a hosted
@@ -232,7 +246,7 @@ function buildWorkflowFromSteps(name, steps) {
   const nodes = [], edges = [];
   let i = 1, y = 40; const x = 80;
   const push = (type, text) => { const id = "n" + (i++); nodes.push({ id, type, text: String(text).slice(0, 300), x, y }); y += 150; return id; };
-  let prev = push("trigger", "เมื่อสั่งให้เริ่ม");
+  let prev = push("trigger", "When told to start");
   clean.forEach((s) => { const id = push("action", s); edges.push({ from: prev, to: id }); prev = id; });
   return { name: String(name || "Workflow").slice(0, 60), nodes, edges };
 }
@@ -261,14 +275,14 @@ function harvestWorkflows(text) {
 }
 
 const WORKFLOW_ANALYZE_PROMPT = [
-  "ผู้ใช้วาง workflow เป็นภาษามนุษย์ (ลำดับ node) ด้านล่าง. ในฐานะ Director ให้วิเคราะห์",
-  "ว่าจะทำให้เกิดจริงได้ยังไง — อย่าลงมือทำตอนนี้ แค่วางแผน. ตอบเป็นหัวข้อ กระชับ",
-  "อ่านง่าย ภาษาเดียวกับผู้ใช้:",
-  "1) สรุป 1-2 บรรทัดว่า workflow นี้ทำอะไร",
-  "2) แต่ละขั้นต้องใช้ skill/tool ไหน (เช่น WebSearch, Bash, Write) — ถ้ายังไม่มี skill ที่เหมาะ บอกว่าควรสร้าง skill ชื่ออะไร ทำอะไร",
-  "3) ต้องเปิด permission/tool อะไรเพิ่มให้ agent ไหม",
-  "4) ควรมอบหมายให้ agent คนไหน หรือควรจ้าง agent ใหม่ (หน้าที่อะไร)",
-  "5) คำถาม/ช่องโหว่ที่ผู้ใช้ต้องตัดสินใจก่อนรันจริง",
+  "The user has laid out a workflow in plain language (an ordered list of nodes) below. As the Director,",
+  "analyse how to make it real — do not execute anything now, only plan. Answer as short,",
+  "easy-to-read bullet points, in the user's language:",
+  "1) A 1–2 line summary of what this workflow does",
+  "2) Which skill/tool each step needs (e.g. WebSearch, Bash, Write) — if no suitable skill exists yet, say what skill should be created and what it would do",
+  "3) Whether any extra permission/tool must be enabled for an agent",
+  "4) Which agent should own it, or whether a new agent should be hired (and for what role)",
+  "5) Questions / gaps the user must decide before running it for real",
 ].join("\n");
 
 // Which program features the MAIN keys currently unlock — booleans only,
@@ -285,7 +299,7 @@ function featuresMap() {
 // lists exactly this many — no more guessing "3" when there's one screen.
 function monitorCount() {
   try {
-    const n = parseInt(fs.readFileSync(path.join(__dirname, "monitors.txt"), "utf8").trim(), 10);
+    const n = parseInt(fs.readFileSync(path.join(STATE_DIR, "monitors.txt"), "utf8").trim(), 10);
     return n >= 1 ? n : 1;
   } catch { return 1; }
 }
@@ -307,7 +321,8 @@ function rosterEvt() {
     proposalMin: Number(reg.proposalMin !== undefined ? reg.proposalMin : 120),
     maxStaff: MAX_STAFF, staffCount: staffCount(),
     lang: reg.lang || "en", daylight: reg.daylight ?? "auto",
-    monitor: reg.monitor || 0, monitors: monitorCount() };
+    monitor: reg.monitor || 0, monitors: monitorCount(),
+    devMode: reg.devMode === true };
 }
 
 // Relaunch the whole stack (shell → daemon → godot) detached, so it survives
@@ -521,9 +536,10 @@ async function maybeLearnSkill(agent, task, prompt, acts, finalText, projId, fai
 // the agent's latest session (continuous memory); "new" starts a thread;
 // an explicit key resumes that thread and makes it the latest again.
 
-const SESSIONS = path.join(__dirname, "sessions.json");
+const SESSIONS = path.join(STATE_DIR, "sessions.json");
 let sess = {};
-try { sess = JSON.parse(fs.readFileSync(SESSIONS, "utf8")); } catch {}
+let sessLoaded = false;   // false: missing/unreadable sessions.json — never sweep tool details against it
+try { sess = JSON.parse(fs.readFileSync(SESSIONS, "utf8")); sessLoaded = true; } catch {}
 function saveSess() { fs.writeFileSync(SESSIONS, JSON.stringify(sess, null, 2)); }
 
 // One-time boot housekeeping (P0): keep journal + sessions from growing forever
@@ -536,6 +552,23 @@ try {
   const p = maintenance.pruneSessions(sess);
   if (p.changed) { sess = p.sess; saveSess(); console.log(`[maint] pruned ${p.dropped} stale session thread(s)`); }
 } catch (e) { console.error("[maint] sessions:", e.message); }
+// 🛠 Dev Mode: every tool call's redacted detail, per thread, so history rows
+// can show it later (see tooldetail.js). Swept with the threads it belongs to —
+// but only once this process owns the office (server.listen below): a second
+// daemon started by mistake exits on EADDRINUSE without touching the store.
+const toolDetails = createToolDetails({ dir: path.join(STATE_DIR, "tooldetail") });
+function sweepToolDetails() {
+  // Never against a sessions.json that failed to load (everything would look
+  // orphaned). Every port sweeps — an office moved to OEP_PORT=8790 must still
+  // prune — and a test daemon booted from this folder without its own
+  // OEP_STATE_DIR is covered by tooldetail.sweep itself: files younger than a
+  // day are never touched and the sweep never compacts.
+  if (!sessLoaded) return;
+  try {
+    const t = toolDetails.sweep(sess);
+    if (t.removed || t.compacted) console.log(`[maint] tool details: removed ${t.removed}, compacted ${t.compacted}`);
+  } catch (e) { console.error("[maint] tool details:", e.message); }
+}
 function latestSession(agent) {
   const l = sess[agent] || [];
   return l.length ? l.reduce((a, b) => (a.ts > b.ts ? a : b)) : null;
@@ -561,17 +594,13 @@ const FAILOVER_AFTER = 3;
 // (reg.fallbackProvider), an agent whose own brain is SUSTAINEDLY overloaded (repeated
 // 5xx) is re-run on this brain instead of dying on the retry loop. Unset → null → the
 // office behaves exactly as before (fail-open; the same brain just retries hard). Never
-// falls back onto the same provider, and only onto one that's actually configured
-// (Claude via login/plan, or a hosted key / local endpoint), so it can't route a task
-// into a second dead brain.
+// falls back onto the same provider, and only onto one that's actually usable: Claude
+// (login/plan), a LOCAL server (Ollama / LM Studio — no key needed), or a cloud
+// provider with a credential (token / baseUrl / openai+gemini main key). The decision
+// lives in fallback.js (pickFallback) so it is unit-tested.
+const fallbackBrain = require("./fallback");
 function officeFallback(curProvider) {
-  const p = reg.fallbackProvider;
-  if (!p || p === curProvider) return null;
-  if (p !== "claude") {
-    const pc = (reg.providerConfig || {})[p];
-    if (!pc || (!pc.token && !pc.baseUrl)) return null;   // not connected / no credential
-  }
-  return { provider: p, model: reg.fallbackModel || "" };
+  return fallbackBrain.pickFallback(reg, curProvider, providers.PROVIDERS);
 }
 
 // A failure that means "the request was too big for this backend" — either a real
@@ -801,14 +830,14 @@ function claudeAuthHeaders() {
 }
 async function fetchClaudeModels(signal) {
   const h = claudeAuthHeaders();
-  if (!h) return { ok: false, msg: "ยังไม่มี Claude API key / login ให้ดึงรายชื่อโมเดล" };
+  if (!h) return { ok: false, msg: "no Claude API key / login yet to list models with" };
   const url = (providers.PROVIDERS.claude || {}).modelsUrl || "https://api.anthropic.com/v1/models?limit=100";
   const r = await fetch(url, { headers: h, signal });
-  if (!r.ok) return { ok: false, msg: "Anthropic ตอบ HTTP " + r.status };
+  if (!r.ok) return { ok: false, msg: "Anthropic answered HTTP " + r.status };
   const j = await r.json();
   // The API returns newest-first, which is exactly the picker order we want.
   const models = proxy.cleanModels((j.data || []).map((m) => m.id));
-  return models.length ? { ok: true, models } : { ok: false, msg: "รายชื่อว่าง" };
+  return models.length ? { ok: true, models } : { ok: false, msg: "empty list" };
 }
 // Pull ONE provider's live list and cache it on reg.providerConfig[id].models.
 // Used by the ↻ buttons and by the boot + 12h sweep, so a model that shipped
@@ -833,18 +862,18 @@ async function refreshProviderModels(id) {
       const r = await fetchClaudeModels(signal);
       return r.ok ? store(r.models) : fail(r.msg);
     }
-    if (!kind) return fail("ไม่รู้จัก provider นี้");
+    if (!kind) return fail("unknown provider");
     let murl, headers;
     if (kind === "openai") {
       const up = proxy.upstreamFor(id, reg);
       murl = up && up.models;
-      if (!murl) return fail("ไม่พบ endpoint");
-      if (!up.key && !(spec && spec.local)) return fail("ยังไม่ได้วาง key");
+      if (!murl) return fail("no endpoint found");
+      if (!up.key && !(spec && spec.local)) return fail("no key set yet");
       headers = up.key ? { authorization: "Bearer " + up.key } : {};
     } else {
       murl = pc.modelsUrl || (spec && spec.modelsUrl);
-      if (!murl) return fail("provider นี้ไม่มี /models ให้ดึง");
-      if (!pc.token) return fail("ยังไม่ได้วาง key");
+      if (!murl) return fail("this provider has no /models endpoint");
+      if (!pc.token) return fail("no key set yet");
       headers = { authorization: "Bearer " + pc.token };
     }
     const r = await fetch(murl, { headers, signal });
@@ -852,7 +881,7 @@ async function refreshProviderModels(id) {
     const j = await r.json();
     captureModelCtx(id, j.data);
     const models = proxy.cleanModels((j.data || []).map((m) => m.id)).slice(0, 300);
-    return models.length ? store(models) : fail("รายชื่อว่าง");
+    return models.length ? store(models) : fail("empty list");
   } catch (e) { return fail(String((e && e.message) || e)); }
 }
 // Claude + every connected provider. Serial on purpose: a handful of GETs, no rush.
@@ -911,22 +940,43 @@ function claudeText(prompt, opts = {}) {
     if (opts.track && opts.track.agent) {
       tid = "t" + ++taskCounter;
       broadcast({ type: "task.started", agent: opts.track.agent, task: tid,
-        title: String(opts.track.title || "งาน").replace(/\s+/g, " ").slice(0, 90) });
+        title: String(opts.track.title || "task").replace(/\s+/g, " ").slice(0, 90) });
     }
     const endTask = (ok) => {
       if (!tid) return;
       broadcast({ type: ok ? "task.completed" : "task.failed", agent: opts.track.agent, task: tid });
       tid = null;
     };
+    let settled = false;
+    const done = (v) => { if (settled) return; settled = true; resolve(v); };
+    // opts.signal: an AbortSignal — the caller gave up (a copilot timeout); kill the
+    // child so it stops spending tokens instead of running on to completion unseen.
+    if (opts.signal) {
+      const onAbort = () => { try { killTree(child); } catch {} endTask(false); done(""); };
+      if (opts.signal.aborted) onAbort();
+      else opts.signal.addEventListener("abort", onAbort, { once: true });
+    }
     child.stdin.write(prompt);
     child.stdin.end();
     let out = "";
     child.stdout.setEncoding("utf8");   // multibyte-safe across chunk boundaries (Thai etc.)
     child.stdout.on("data", (c) => (out += c));
-    child.on("close", () => { endTask(true); resolve(out.trim()); });
-    child.on("error", () => { endTask(false); resolve(""); });
+    child.on("close", () => { endTask(true); done(out.trim()); });
+    child.on("error", () => { endTask(false); done(""); });
   });
 }
+
+// 🧠 Shino copilot core (daemon/copilot.js): every copilot job — ✨ persona, 🪄 workflow
+// draft, 🔍 workflow analyze — runs ONE-SHOT as the Director on the
+// Provider + Model the owner picked (reg.copilot; "" = the Director's own brain). Other
+// modules reach the same instance with require("./copilot").get().
+const shinoCopilot = require("./copilot").init({ getReg: () => reg, saveReg, claudeText, broadcast, upstreamFor: proxy.upstreamFor,
+  // A copilot call on a gated local brain (LM Studio) takes a slot like every other run,
+  // so it can't be the request that overflows the shared KV cache; its tokens land in the
+  // same per-brain stats the dashboard shows (localSlots / brainBump are defined below —
+  // they are only called per request, long after startup).
+  slotLane: (provider) => localSlots.laneFor(provider),
+  onUsage: (provider, usage) => brainBump(provider, usage.in, usage.out, "main") });
 
 // ---------------------------------------------------------------- websocket
 
@@ -971,10 +1021,14 @@ let onBroadcastHook = null;   // set once triggers exist (event triggers listen 
 function broadcast(evt, journal = true) {
   evt.ts = Date.now();
   const json = JSON.stringify(evt);
-  if (journal) fs.appendFile(JOURNAL, json + "\n", () => {});
+  // journal may be an OBJECT: the leaner event to persist instead of evt
+  // (Dev Mode task.progress ships tool input live, but never to disk).
+  const persistedJson = journal && journal !== true
+    ? JSON.stringify({ ...journal, ts: evt.ts }) : json;
+  if (journal) fs.appendFile(JOURNAL, persistedJson + "\n", () => {});
   const frame = wsFrame(json);
   for (const s of wsClients) s.write(frame);
-  if (evt.type !== "world.pos") console.log("[oep] →", json);
+  if (evt.type !== "world.pos") console.log("[oep] →", persistedJson);
   if (onBroadcastHook) { try { onBroadcastHook(evt); } catch (e) { console.error("[trigger] event hook", e && e.message); } }
 }
 
@@ -982,9 +1036,9 @@ function broadcast(evt, journal = true) {
 // Standing work orders (jobs), the shared note board, and the calendar —
 // plus the Director's heartbeat. One 30-second scheduler ticks everything.
 
-const JOBS = path.join(__dirname, "jobs.json");
-const NOTES = path.join(__dirname, "notes.json");
-const CAL = path.join(__dirname, "calendar.json");
+const JOBS = path.join(STATE_DIR, "jobs.json");
+const NOTES = path.join(STATE_DIR, "notes.json");
+const CAL = path.join(STATE_DIR, "calendar.json");
 const NOTES_MD = path.join(WORKSPACE, "notes.md");
 
 function loadJson(file, fallback) {
@@ -1077,7 +1131,7 @@ try {
 (function seedI18n() {
   try {
     const seedDir = path.join(__dirname, "i18n-seed");
-    const runDir = path.join(__dirname, "i18n");
+    const runDir = path.join(STATE_DIR, "i18n");
     if (!fs.existsSync(seedDir)) return;
     fs.mkdirSync(runDir, { recursive: true });
     for (const f of fs.readdirSync(seedDir)) {
@@ -1124,7 +1178,7 @@ function memAppend(agent, facts) {
     .map((f) => String(f).replace(/\s+/g, " ").trim().slice(0, 200))
     .filter((f) => f && !cur.includes(f));
   if (!fresh.length) return;
-  if (!cur) cur = `# ความจำของ ${agent}\n\n`;
+  if (!cur) cur = `# Memory of ${agent}\n\n`;
   fs.appendFileSync(file, fresh.map((f) => `- ${f}`).join("\n") + "\n");
   // Keep the retrieval index in step with the new facts (no-op until P1 init).
   try { if (retrievalOk) { retrieval.reindexFile("mem", path.basename(file, ".md"), file); retrieval.persist(); } } catch {}
@@ -1240,11 +1294,11 @@ function cleanForQuery(text) {
 function memoryNote(agent, taskText, projId, qvec) {
   const memRef = path.basename(memFile(agent), ".md");
   const header = `\n<office-memory>\n` +
-    `ข้อมูลกลางออฟฟิศ: workspace/OFFICE.md (เปิดอ่านเฉพาะเมื่อเกี่ยวกับงาน)\n` +
-    `สมุดความจำถาวรของคุณ: workspace/memory/${memRef}.md ` +
-    `— พบข้อเท็จจริงสำคัญเกี่ยวกับเจ้าของ/งานที่ควรจำข้ามบทสนทนา ให้เติมบรรทัด "- ..." สั้นๆ เอง\n` +
-    (projId ? `ความจำของโปรเจคนี้: ${projMemFile(projId).replace(WORKSPACE + path.sep, "")}\n` : "") +
-    `ค้นความจำเก่าทั้งหมดได้ที่ GET /recall?q=<คำค้น> (skill: archive-search)\n`;
+    `Shared office knowledge: workspace/OFFICE.md (read it only when it concerns the work)\n` +
+    `Your permanent memory notebook: workspace/memory/${memRef}.md ` +
+    `— when you learn an important fact about the owner or the work that should survive this conversation, append a short "- ..." line yourself\n` +
+    (projId ? `This project's memory: ${projMemFile(projId).replace(WORKSPACE + path.sep, "")}\n` : "") +
+    `Search all past memory at GET /recall?q=<query> (skill: archive-search)\n`;
   let recall = "";
   const q = cleanForQuery(taskText);
   if (retrievalOk && reg.retrieval !== false && q) {
@@ -1260,18 +1314,18 @@ function memoryNote(agent, taskText, projId, qvec) {
         if (used + t.length > 1500) break;
         lines.push(`- ${t}`); used += t.length;
       }
-      if (lines.length) recall = `ความจำที่เกี่ยวกับงานนี้:\n${lines.join("\n")}\n`;
+      if (lines.length) recall = `Memory relevant to this task:\n${lines.join("\n")}\n`;
     } catch { /* fall through to the tail */ }
   }
   if (!recall) {
     const tail = memTail(agent, 8);
-    if (tail.length) recall = `ความจำล่าสุดของคุณ:\n${tail.join("\n")}\n`;
+    if (tail.length) recall = `Your latest memory:\n${tail.join("\n")}\n`;
   }
   return header + recall + `</office-memory>\n`;
 }
 
 // ---- 📊 office stats: per-day run counts + spend, for the dashboard.
-const STATS = path.join(__dirname, "stats.json");
+const STATS = path.join(STATE_DIR, "stats.json");
 let stats = loadJson(STATS, {});
 function statBump(field, agent, cost) {
   const day = new Date().toISOString().slice(0, 10);
@@ -1371,7 +1425,7 @@ const calendar = require("./calendar")({
       `${new Date(occ.at).toLocaleString()} (in about ${Math.max(1, occ.minutes)} minutes)` +
       (ev.notes ? `. Notes: ${String(ev.notes).slice(0, 300)}` : "") +
       `. Write a short, friendly reminder of 1–2 sentences, in the office language.` + officeLangNote(),
-      { noSub: true, logPrompt: `🔔 เตือนนัด: ${ev.title}` });
+      { noSub: true, logPrompt: `🔔 Reminder: ${ev.title}` });
   },
 });
 // Clean up one-shot jobs that already fired (no `running` survives a restart) —
@@ -1393,8 +1447,8 @@ let writingNotesMd = false;
 function saveNotes() {
   fs.writeFileSync(NOTES, JSON.stringify(notes, null, 2));
   writingNotesMd = true;
-  const md = "# Office Notes — กระดานโน้ตกลาง\n" +
-    "(agents: อ่านได้ และเพิ่มบรรทัด \"- ข้อความ\" เพื่อฝากโน้ตถึง CEO ได้เลย)\n\n" +
+  const md = "# Office Notes — the shared note board\n" +
+    "(agents: you may read this, and append a line \"- text\" to leave a note for the CEO)\n\n" +
     notes.map((n) => `- ${n.text}`).join("\n") + "\n";
   fs.writeFileSync(NOTES_MD, md);
   setTimeout(() => { writingNotesMd = false; }, 1500);
@@ -1423,7 +1477,7 @@ fs.watchFile(NOTES_MD, { interval: 3000 }, () => {
 // daemon detects whether that window is still open via a marker the
 // launcher bakes into the process command line.
 
-const PROJECTS_FILE = path.join(__dirname, "projects.json");
+const PROJECTS_FILE = path.join(STATE_DIR, "projects.json");
 let projects = loadJson(PROJECTS_FILE, []);  // {id, name, dir, ts, created}
 // Migration: entries from before the `created` flag all came from the
 // create flow (browse-registering didn't exist yet) — they're ours.
@@ -1437,6 +1491,12 @@ const projAgents = {};      // project id -> {agentId: run count} (who's working
 const projChildren = {};    // project id -> Set<ChildProcess> (so the owner can stop the work and take over)
 const runChildren = new Map();  // task id -> { child, agent } — cancel a running task mid-flight
 function agentRunning(agent) { for (const v of runChildren.values()) if (v.agent === agent) return true; return false; }
+// 🧠 Local-model slot gate: at most N concurrent spawns on LM Studio (default 4;
+// reg.providerConfig.lmstudio.maxConcurrent or LMSTUDIO_MAX_CONCURRENT). Eight
+// delegates each opening with a ~60k-token prompt overran the shared KV cache on
+// 25 Sep (36× "failed to decode, ret = 1") — the daemon only throttled scheduled
+// jobs. Extra runs queue, say so in their session log, and start as slots free.
+const localSlots = localslots.createSlots({ getReg: () => reg });
 
 // ⏸ Paused work — tasks interrupted by a TEMPORARY limit (rate/usage/overload) or by a
 // daemon restart, kept so the office RESUMES them instead of silently dropping the work.
@@ -1444,7 +1504,7 @@ function agentRunning(agent) { for (const v of runChildren.values()) if (v.agent
 // can pick up where it left off. Entry: { agent, prompt, project, key, ts, tries, state }
 // state: "active" = running right now (so a restart knows it was mid-task) · "paused" =
 // waiting for the cooldown to elapse, then auto-resumed on its own --resume thread.
-const PAUSED_FILE = path.join(__dirname, "paused.json");
+const PAUSED_FILE = path.join(STATE_DIR, "paused.json");
 let pausedWork = loadJson(PAUSED_FILE, []);
 let _pausedTimer = null;
 function savePaused() {
@@ -1707,11 +1767,11 @@ function createProject(name, place, pathArg) {
     return String(s).replace(/\/+$/, "").toLowerCase();
   };
   if (projects.some((x) => norm(x.dir) === norm(dir)))
-    throw new Error("โปรเจคนี้อยู่ในรายการแล้ว (path ซ้ำ)");
+    throw new Error("this project is already registered (same path)");
   if (projects.some((x) => x.name.toLowerCase() === name.toLowerCase()))
-    throw new Error("มีโปรเจคชื่อนี้อยู่แล้ว — ห้ามลงทะเบียนซ้ำ");
+    throw new Error("a project with this name already exists — not registering it twice");
   if (Object.values(reg.places).some((f) => norm(f) === norm(dir)))
-    throw new Error("path นี้คือโฟลเดอร์ของ place — โปรเจคต้องเป็นโฟลเดอร์ย่อยข้างใน");
+    throw new Error("this path is a place's own folder — a project must be a subfolder inside it");
   const existed = fs.existsSync(dir);
   fs.mkdirSync(dir, { recursive: true });
   // Registering an EXISTING folder is the moment consent is really being asked for
@@ -1870,7 +1930,7 @@ function dispatchJob(job) {
     director, directorNote: director ? directorNote() : "", autoNote: autoNote() });
   runClaude(job.agent, text, {
     session: job.sessionKey || "new",
-    logPrompt: "📋 [งานที่สั่งไว้] " + job.prompt,
+    logPrompt: "📋 [scheduled job] " + job.prompt,
     // Built at filter time, not now: a first firing has no thread yet, and the
     // report-back must resume the thread this job actually ran on (onEntry has
     // filled keyRef by then) so the Director answers with his own order in view.
@@ -2026,7 +2086,7 @@ function heartbeat() {
     `If there is something the CEO should know right now (an appointment coming up, work that stalled, ` +
     `an overdue card, a note worth seeing), write a short, easy-to-read message in the office language. ` +
     `If everything is in order and nothing needs their attention, answer with the single word OK.` + officeLangNote(),
-    { noSub: true, logPrompt: "💓 รอบตรวจความเรียบร้อย",
+    { noSub: true, logPrompt: "💓 routine check",
       filterText: (t) => (/^\s*OK\.?\s*$/i.test(t) ? "" : t) });
 }
 
@@ -2041,7 +2101,7 @@ function resumePausedTick(now) {
     if (w.tries >= RESUME_MAX_TRIES) {
       pauseClear(w.key);
       broadcast({ type: "chat.message", agent: w.agent || "main",
-        text: "⏹ พยายามทำงานต่อหลายครั้งแล้วยังติดลิมิตอยู่ — ขอพักงานนี้ไว้ก่อนนะครับ (สั่งใหม่ได้ทุกเมื่อ)" });
+        text: "⏹ Tried to resume several times and still hit the limit — parking this task for now (order it again any time)" });
       continue;
     }
     // Backoff: 5, 10, 20, 40 min between attempts (ts=0 on a restart ⇒ try right away).
@@ -2050,12 +2110,12 @@ function resumePausedTick(now) {
     if (agentRunning(w.agent)) continue;   // don't pile onto an agent already busy
     w.tries++; w.state = "active"; w.ts = now; savePaused();
     broadcast({ type: "chat.message", agent: w.agent,
-      text: "▶ โควต้าน่าจะคืนแล้ว — ขอทำงานที่ค้างไว้ต่อจากเดิมนะครับ" });
+      text: "▶ The quota should be back — picking up the unfinished work where it left off" });
     runClaude(w.agent,
       "Continue the work that was left unfinished (it was interrupted by a temporary limit or a restart of the program). " +
       "Read the context in this thread and finish what is not yet done:\n\n" + String(w.prompt || ""),
       { session: w.key, project: w.project, resumable: true, _tries: w.tries,
-        resumePrompt: w.prompt, logPrompt: "▶ ทำงานต่อ (resume)",
+        resumePrompt: w.prompt, logPrompt: "▶ resume",
         // Same defect as the job runner had: a resumed Director turn that hands
         // work back out needs its DELEGATE lines parsed, or the work it just
         // dispatched is printed as prose and silently lost.
@@ -2159,13 +2219,30 @@ function failedChild(message) {
   return ch;
 }
 function runClaude(agent, prompt, opts = {}) {
-  const task = "t" + ++taskCounter;
+  // Queue admission continues the task already returned to /chat, so the same
+  // id still cancels its child after the slot opens.
+  const task = (opts._slot && opts._slotTask) || "t" + ++taskCounter;
+
+  // 🧠 Re-entry from the local-model slot queue: the first pass resolved the thread,
+  // logged the prompt and parked; this pass HOLDS a slot and must reuse that same
+  // thread (a fresh resolution would fork it and lose the persona preamble). The
+  // private fields are stripped so the recover/failover/compaction re-runs that
+  // spread `opts` never inherit a slot they don't own.
+  const optsIn = opts;   // exactly what the caller passed (the trust replay re-uses it)
+  const slot = opts._slot ? { release: opts._slot, entry: opts._slotEntry, isNew: !!opts._slotNew,
+    queuedAt: opts._slotQueuedAt || 0, provider: opts._slotProvider || "" } : null;
+  if (slot) {
+    opts = { ...opts };
+    for (const k of ["_slot", "_slotTask", "_slotEntry", "_slotNew", "_slotQueuedAt", "_slotProvider"]) delete opts[k];
+  }
 
   // Session resolution: explicit key > latest > fresh. Fresh threads are
   // created up-front so their history records from the very first message.
   let entry = null;
   let isNew = false;
-  if (opts.session && opts.session !== "new")
+  if (slot && slot.entry && (sess[agent] || []).includes(slot.entry)) {
+    entry = slot.entry; isNew = slot.isNew;   // the thread this run queued on
+  } else if (opts.session && opts.session !== "new")
     entry = (sess[agent] || []).find((e) => e.key === opts.session);
   else if (!opts.session) entry = latestSession(agent);
   if (!entry) {
@@ -2183,7 +2260,7 @@ function runClaude(agent, prompt, opts = {}) {
   // Mentioning a DIFFERENT project than this thread's home forks a fresh
   // thread there — the work must genuinely run inside the named project
   // (same rule delegates already follow), never cross-write from afar.
-  if (!isNew && opts.project && projectDir(opts.project) &&
+  if (!slot && !isNew && opts.project && projectDir(opts.project) &&
       entry.proj && entry.proj !== opts.project) {
     entry = { key: "s" + Date.now(), sid: null, ts: Date.now(),
       title: String(opts.logPrompt || prompt).replace(/\s+/g, " ").slice(0, 48), log: [] };
@@ -2200,15 +2277,15 @@ function runClaude(agent, prompt, opts = {}) {
   if (projId && !ensureTrusted(cwd, { agent, project: projId })) {
     const name = (projects.find((p) => p.id === projId) || {}).name || projId;
     broadcast({ type: "chat.message", agent, session: entry.key,
-      text: `🛡 โปรเจค “${name}” มี hook ของตัวเองที่จะรันอัตโนมัติเมื่อเปิดงาน — ` +
-        `รออนุมัติในศูนย์ความปลอดภัยก่อน แล้วผมจะทำงานนี้ต่อให้เองครับ` });
+      text: `🛡 Project “${name}” ships its own hooks that run automatically when work starts — ` +
+        `waiting for your approval in the Security Center, then I'll continue this task myself` });
     waitForTrust(cwd, (denied) => {
       if (denied === null) {
         broadcast({ type: "chat.message", agent, session: entry.key,
-          text: `🛡 ไม่อนุมัติ hook ของโปรเจค “${name}” — งานนี้ยกเลิก (โปรเจคยังไม่ถูกเปิดใช้)` });
+          text: `🛡 The hooks of project “${name}” were not approved — this task is cancelled (the project stays disabled)` });
         return;
       }
-      runClaude(agent, prompt, opts);
+      runClaude(agent, prompt, optsIn);
     });
     return task;
   }
@@ -2223,6 +2300,7 @@ function runClaude(agent, prompt, opts = {}) {
         text: `💸 Budget reached for ${lbl}: $${gate.spent.toFixed(2)}${gate.estimated ? " (est.)" : ""} of $${gate.cap.toFixed(2)} ${gate.unit}. ` +
               `This turn was not started. Raise the cap in ⚙ → 💸 BUDGET, or wait for ${gate.unit === "today" ? "tomorrow" : "a higher cap"}.` });
       broadcast({ type: "budget.refused", agent, scope: gate.scope, id: gate.id, spent: gate.spent, cap: gate.cap }, false);
+      if (slot) slot.release();   // a refused turn must not keep its local-model slot
       if (opts.onDone) try { opts.onDone(`(budget reached for ${lbl} — turn not started)`, false); } catch {}
       return task;
     }
@@ -2243,30 +2321,23 @@ function runClaude(agent, prompt, opts = {}) {
   // Reactive recovery (maybeRecover) still backstops rate/TPM limits the size
   // estimate can't see. Guarded so a just-compacted run never re-triggers.
   if (!opts._compacted && !opts._recovered && entry.sid && !isNew && overBudget(agent, entry, cwd)) {
+    if (slot) slot.release();   // the compaction re-run takes its own slot
     compactThenRun(agent, prompt, opts, entry);
     return task;
   }
-  if (projId) {
-    projRuns[projId] = (projRuns[projId] || 0) + 1;
-    projAgents[projId] = projAgents[projId] || {};
-    projAgents[projId][agent] = (projAgents[projId][agent] || 0) + 1;
-    broadcast({ type: "projects.changed" }, false);
-  }
   entry.log = entry.log || [];
-  // A compaction/recovery run carries a heads-up that belongs at the top of the
-  // NEW thread (where the user is sent) — not the old one they were looking at.
-  if (isNew && opts._notice) entry.log.push({ who: "agent", text: opts._notice, ts: Date.now() });
-  entry.log.push({ who: "you", text: String(opts.logPrompt || prompt).slice(0, 4000), ts: Date.now() });
-  while (entry.log.length > 200) entry.log.shift();
-  saveSess();
-  if (opts.onEntry) try { opts.onEntry(entry.key); } catch {}
-
-  broadcast({ type: "task.started", agent, task, session: entry.key,
-    // The overlay's NOW-WORKING strip needs to SAY what the work is.
-    title: String(opts.logPrompt || prompt).replace(/\s+/g, " ").slice(0, 90) });
-  statBump("runs", agent);
-  // Track resumable work as ACTIVE so a restart (or a limit) can continue it later.
-  if (opts.resumable) pauseActive(agent, opts.resumePrompt || prompt, projId, entry.key, opts._tries);
+  // The prompt is logged ONCE — on the first pass. A run re-entering from the
+  // slot queue already has its line; it adds a "starting now" line instead
+  // (unless its thread vanished while it waited and a fresh one was made).
+  if (!slot || entry !== slot.entry) {
+    // A compaction/recovery run carries a heads-up that belongs at the top of the
+    // NEW thread (where the user is sent) — not the old one they were looking at.
+    if (isNew && opts._notice) entry.log.push({ who: "agent", text: opts._notice, ts: Date.now() });
+    entry.log.push({ who: "you", text: String(opts.logPrompt || prompt).slice(0, 4000), ts: Date.now() });
+    while (entry.log.length > 200) entry.log.shift();
+    saveSess();
+    if (opts.onEntry) try { opts.onEntry(entry.key); } catch {}
+  }
 
   // Persona + assigned skills ride in a stdin preamble (robust across
   // Windows shell quoting); resumed sessions already carry it in context.
@@ -2276,6 +2347,74 @@ function runClaude(agent, prompt, opts = {}) {
   // on the agent's own brain was sustainedly overloaded) wins over the agent's provider.
   const ov = opts._brainOverride;
   const effProvider = (ov && ov.provider) || (a && a.provider) || reg.defaultProvider || "claude";
+
+  // 🧠 Local-model slot gate. LM Studio serves a fixed number of KV-cache slots; more
+  // concurrent long prompts than fit → "failed to decode" and every run dies. So a run
+  // whose EFFECTIVE brain is a gated local provider takes a slot here — before any
+  // project counter, task row or child exists — or parks in a FIFO and says so in its
+  // own session log. The queued closure re-enters runClaude holding the slot.
+  let releaseSlot = () => {};
+  if (slot) {
+    releaseSlot = slot.release;
+    if (slot.queuedAt) {
+      entry.log.push({ who: "agent", text: localslots.startLine(slot.provider, Date.now() - slot.queuedAt), ts: Date.now() });
+      while (entry.log.length > 200) entry.log.shift();
+      saveSess();
+    }
+  } else {
+    const lane = localSlots.laneFor(effProvider);
+    if (lane && brainRoute(agent, ov).ok) {
+      let parked = null;   // set below once we know this pass was queued
+      const res = lane.enter({ agent, task, key: entry.key, kind: opts.resumable ? "delegate" : "turn",
+        onCancel: (why) => {
+          if (opts.resumable) pauseClear(entry.key);
+          try { entry.log.push({ who: "agent", text: "⏹ " + why, ts: Date.now() }); saveSess(); } catch {}
+          broadcast({ type: "chat.message", agent, session: entry.key, text: "⏹ " + why });
+          if (opts.onDone) try { opts.onDone("(" + why + ")", false); } catch (e) { console.error("[onDone]", e); }
+        } },
+        (release) => {
+          if (!parked) { releaseSlot = release; return; }   // a slot was free: carry on inline
+          // Started later from the queue: re-enter with the slot in hand.
+          runClaude(agent, prompt, { ...opts, _slot: release, _slotTask: task, _slotEntry: entry, _slotNew: isNew,
+            _slotQueuedAt: parked.at, _slotProvider: effProvider });
+        });
+      if (res.queued) {
+        parked = { at: Date.now() };
+        const line = localslots.waitLine(effProvider, res);
+        entry.log.push({ who: "agent", text: line, ts: Date.now(), queued: true });
+        while (entry.log.length > 200) entry.log.shift();
+        saveSess();
+        console.log(`[localslots] ${agent}/${task} queued on ${effProvider} (${res.running}/${res.limit} running, #${res.position} in line)`);
+        broadcast({ type: "chat.message", agent, session: entry.key, text: line, model: modelTag(agent) });
+        broadcast({ type: "task.queued", agent, task, session: entry.key, provider: effProvider,
+          running: res.running, limit: res.limit, position: res.position }, false);
+        // A queued delegate is still ACTIVE work: a restart must resume it, not lose it.
+        if (opts.resumable) pauseActive(agent, opts.resumePrompt || prompt, projId, entry.key, opts._tries);
+        return task;
+      }
+    }
+  }
+
+  // 🧠 From here to the child's exit handler the slot is held by THIS run. A throw
+  // in the spawn setup (an EACCES on the mcp config, say) would strand it — four
+  // such failures and every local-model run parks forever — so the sync writes
+  // below run under this guard, which hands the slot on before re-throwing.
+  const slotGuard = (fn) => { try { return fn(); } catch (e) { releaseSlot(); throw e; } };
+
+  if (projId) {
+    projRuns[projId] = (projRuns[projId] || 0) + 1;
+    projAgents[projId] = projAgents[projId] || {};
+    projAgents[projId][agent] = (projAgents[projId][agent] || 0) + 1;
+    broadcast({ type: "projects.changed" }, false);
+  }
+
+  broadcast({ type: "task.started", agent, task, session: entry.key,
+    // The overlay's NOW-WORKING strip needs to SAY what the work is.
+    title: String(opts.logPrompt || prompt).replace(/\s+/g, " ").slice(0, 90) });
+  statBump("runs", agent);
+  // Track resumable work as ACTIVE so a restart (or a limit) can continue it later.
+  if (opts.resumable) pauseActive(agent, opts.resumePrompt || prompt, projId, entry.key, opts._tries);
+
   const mtag = ov   // brain tag stamped on this run's messages + usage
     ? (ov.model ? ov.provider + "/" + ov.model : ov.provider)
     : modelTag(agent);
@@ -2297,8 +2436,8 @@ function runClaude(agent, prompt, opts = {}) {
     for (const n of mcpNames) {
       conf.mcpServers[n] = mcpEntry(reg.mcpServers[n]);
     }
-    mcpConfig = path.join(__dirname, `mcp_${agent.replace(/[^\w-]/g, "_")}.json`);
-    fs.writeFileSync(mcpConfig, JSON.stringify(conf));
+    mcpConfig = path.join(STATE_DIR, `mcp_${agent.replace(/[^\w-]/g, "_")}.json`);
+    slotGuard(() => fs.writeFileSync(mcpConfig, JSON.stringify(conf)));
     tools += (tools ? "," : "") + mcpNames.map((n) => `mcp__${n}`).join(",");
   }
   // Native skills (P3): deliver skills as real Claude Code Skill files disclosed
@@ -2356,9 +2495,31 @@ function runClaude(agent, prompt, opts = {}) {
   // An opt-in failover override reroutes THIS run to the fallback brain instead.
   const route = brainRoute(agent, ov);
   if (route.modelArgs.length) args.push(...route.modelArgs);
+  // Text-only run (POST /chat textOnly:true): no built-in tools, no MCP, no skills dir.
+  if (opts.textOnly === true) {
+    const kind = execBackend.pick(reg, agent).spec.kind;
+    args.splice(0, args.length, ...textonly.applyTextOnly(args, { backendKind: kind }));
+    console.log(`[claude] text-only run: ${agent}/${task} (--tools "" --strict-mcp-config)`);
+  }
+  if (opts.maxOutputTokens !== undefined) console.log(`[claude] maxOutputTokens=${opts.maxOutputTokens}: ${agent}/${task}`);
+  // Local brain behind the in-process proxy → its proxy cap (else 0). Shared by the
+  // spawn env (localclient) and the watchdog idle window below.
+  let localCapMs = 0;
+  try {
+    if (effProvider !== "claude" && route.ok &&
+        String((route.env || {}).ANTHROPIC_BASE_URL || "").includes("/proxy/" + effProvider)) {
+      const up = proxy.upstreamFor(effProvider, reg);
+      if (up && up.local) localCapMs = proxy.upstreamTimeoutMs(effProvider, reg, up.local, process.env);
+    }
+  } catch (e) { localCapMs = 0; }
+  let childEnv = maxout.applyMaxOutputTokens({ ...process.env, ...(reg.apiKeys || {}), ...route.env, OFFICE_ADAPTER: "1", OFFICE_AGENT: agent, OFFICE_TASK: task }, opts.maxOutputTokens);
+  if (localCapMs) {
+    childEnv = localclient.localClientEnv(childEnv, localCapMs);
+    console.log(`[claude] local client env: ${agent}/${task} API_TIMEOUT_MS=${childEnv.API_TIMEOUT_MS} BUN_CONFIG_HTTP_IDLE_TIMEOUT=${childEnv.BUN_CONFIG_HTTP_IDLE_TIMEOUT}s auto-memory off`);
+  }
   const child = spawnAgent(agent, args, {
     cwd,
-    env: { ...process.env, ...(reg.apiKeys || {}), ...route.env, OFFICE_ADAPTER: "1", OFFICE_AGENT: agent, OFFICE_TASK: task },
+    env: childEnv,
   });
   // Track the run per project so the owner can stop it and take the project over.
   if (projId) {
@@ -2373,8 +2534,20 @@ function runClaude(agent, prompt, opts = {}) {
   // Issue #15 (Bug 1): reap stuck runs. The watchdog fires onKill if either
   // the total wall-clock cap or the idle window (no progress event) elapses.
   // It calls back into the same cleanup path the CLI's own exit would.
+  // A LOCAL brain behind the in-process proxy (stream=false upstream) is silent for
+  // up to its proxy cap (540 s default) per request, so its idle window is widened to
+  // cap + 60 s; remote and direct brains keep RUN_IDLE_MS. Failover re-enters
+  // runClaude, so the fallback brain gets its own window.
+  // A local brain also gets the longer total cap LOCAL_RUN_TOTAL_MS (60 min default).
+  let runIdleMs = RUN_IDLE_MS;
+  const runTotalMs = runTotalMsFor({ baseTotalMs: RUN_TOTAL_MS, local: !!localCapMs, localTotalMs: LOCAL_RUN_TOTAL_MS });
+  if (localCapMs) {
+    runIdleMs = runIdleMsFor({ baseIdleMs: RUN_IDLE_MS, proxyTimeoutMs: localCapMs });
+    if (runIdleMs !== RUN_IDLE_MS || runTotalMs !== RUN_TOTAL_MS)
+      console.log(`[claude] watchdog idle=${Math.round(runIdleMs / 1000)}s total=${Math.round(runTotalMs / 1000)}s (local provider ${effProvider}, proxy cap ${Math.round(localCapMs / 1000)}s)`);
+  }
   const watchdog = new RunWatchdog({
-    totalMs: RUN_TOTAL_MS, idleMs: RUN_IDLE_MS,
+    totalMs: runTotalMs, idleMs: runIdleMs,
     onKill: (reason) => {
       console.error(`[claude] watchdog: ${agent}/${task} killed — ${reason}`);
       killTree(child);   // issue #15 review: shell:true on win32 → must taskkill /T, not plain kill
@@ -2512,6 +2685,7 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
     watchdog.clear();     // issue #15: run resolved normally — disarm the watchdog
     runChildren.delete(task);
     releaseProj();
+    releaseSlot();        // 🧠 hand the local-model slot on; the next queued run starts now
     // Resume bookkeeping (delegated work + direct user tasks only): done OK → clear; hit
     // a temporary limit → keep PAUSED for the resume tick; any other failure → clear (a
     // genuine error shouldn't loop forever).
@@ -2520,7 +2694,7 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
       else if (isRateLimit(`${text || ""}\n${errText}\n${lastText}`)) {
         pausePause(agent, opts.resumePrompt || prompt, projId, entry.key);
         broadcast({ type: "chat.message", agent, task,
-          text: "⏸ ติดลิมิต (rate/usage) ชั่วคราว — พักงานไว้ก่อน เดี๋ยวจะทำต่อให้อัตโนมัติเมื่อโควต้าคืน" });
+          text: "⏸ Hit a temporary limit (rate/usage) — parking the work; it resumes automatically once the quota is back" });
       } else pauseClear(entry.key);
     }
     if (opts.onDone) try { opts.onDone(text, ok); } catch (e) { console.error("[onDone]", e); }
@@ -2536,6 +2710,7 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
     recovering = true; doneFired = true;
     runChildren.delete(task);
     releaseProj();
+    releaseSlot();   // the fresh-thread re-run takes its own slot
     ended = true;
     broadcast({ type: "task.completed", agent, task, session: entry.key }); // clear the old row
     autoRecoverOverflow(agent, prompt, opts, entry);
@@ -2561,14 +2736,15 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
     watchdog.clear();
     runChildren.delete(task);
     releaseProj();
+    releaseSlot();   // the fallback brain's run is gated on its own provider
     try { killTree(child); } catch (e) { /* best-effort */ }
     ended = true;
     broadcast({ type: "task.completed", agent, task, session: entry.key }); // clear the stalled row
     const an = (reg.agents[agent] || {}).name || agent;
     const toTag = fb.model ? fb.provider + "/" + fb.model : fb.provider;
-    const why = st === 429 ? "ติดลิมิต (rate/usage) ต่อเนื่อง" : "โดน overload ต่อเนื่อง";
+    const why = st === 429 ? "keeps hitting the limit (rate/usage)" : "keeps being overloaded";
     broadcast({ type: "chat.message", agent, task, session: entry.key, model: mtag,
-      text: `🛟 สมองของ ${an} (${mtag}) ${why} — สลับไปสมองสำรอง ${toTag} ให้ชั่วคราว แล้วทำงานเดิมต่อ (ปรับได้ในการตั้งค่า)` });
+      text: `🛟 ${an}'s brain (${mtag}) ${why} — switching to the fallback brain ${toTag} for now and continuing the same task (configurable in settings)` });
     // Re-run the SAME task on the fallback brain. Fresh thread (the down brain can't be
     // summarized through); onDone rides along so a delegation still reports back normally.
     runClaude(agent, prompt, { ...opts, session: "new", _brainOverride: fb, _failedOver: true });
@@ -2600,15 +2776,14 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
           const dead = (st === null || st === undefined) && apiRetries >= 2;  // endpoint not responding
           if (permanent || dead) {
             brainDead = true;
-            const why = st === 401 ? "API key ผิด/หมดอายุ (401)"
-              : st === 403 ? "ไม่ได้รับอนุญาต (403)"
-              : "endpoint ไม่ตอบ (น่าจะ down หรือไม่น่าจะกลับมา)";
+            const why = st === 401 ? "the API key is wrong or expired (401)"
+              : st === 403 ? "the key is not permitted (403)"
+              : "the endpoint is not responding (probably down, unlikely to come back)";
             const an = (reg.agents[agent] || {}).name || agent;
-            const whyEn = st === 401 ? "the API key is wrong or expired (401)" : st === 403 ? "the key is not permitted (403)" : "the endpoint is not responding";
-            abnormalEnd(`the brain ${mtag} could not answer — ${whyEn}; the run was stopped instead of retrying blind`);
+            abnormalEnd(`the brain ${mtag} could not answer — ${why}; the run was stopped instead of retrying blind`);
             broadcast({ type: "chat.message", agent, task, session: entry.key, model: mtag,
-              text: `⚠️ สมองของ ${an} (${mtag}) ใช้งานไม่ได้ — ${why}.\n` +
-                `ตรวจ key/ตั้งค่าใน 🧠 BRAIN ของคุณคนนี้ (หรือเปลี่ยนสมอง) แล้วสั่งใหม่ — ไม่ต้องรอ retry ครบ 10 รอบ` });
+              text: `⚠️ ${an}'s brain (${mtag}) is unusable — ${why}.\n` +
+                `Check the key/settings in this agent's 🧠 BRAIN (or switch brains) and order again — no need to wait for 10 retries` });
             try { killTree(child); } catch (e) { /* best-effort */ }
           } else {
             // 529/503 (transient overload): if the owner opted in to a fallback brain and
@@ -2621,17 +2796,31 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
         continue;   // system events carry no assistant/result content
       }
 
+      // A finished tool (stream-json "user" event carrying a tool_result) is progress:
+      // the idle window then spans one upstream request, not tool run + request.
+      if (m.type === "user" && m.message && Array.isArray(m.message.content) &&
+          m.message.content.some((b) => b && b.type === "tool_result")) {
+        watchdog.touch();
+      }
+
       if (m.type === "assistant" && m.message && Array.isArray(m.message.content)) {
         for (const b of m.message.content) {
           if (b.type === "tool_use") {
             acts.push(b.name);
             // Tool calls belong to the conversation: a tiny "tool" entry in
-            // the thread history + a session-tagged progress event.
-            entry.log.push({ who: "tool", text: b.name, ts: Date.now() });
+            // the thread history (name + call id) + a session-tagged progress event.
+            const call = toolDetails.newId();
+            entry.log.push({ who: "tool", text: b.name, ts: Date.now(), id: call });
             while (entry.log.length > 200) entry.log.shift();
             saveSess();
-            broadcast({ type: "task.progress", agent, task, tool: b.name,
-              session: entry.key });
+            // 🛠 Dev Mode: the redacted, capped summary (never raw b.input) is
+            // kept per thread whatever the mode, so the row can show it later.
+            toolDetails.record(agent, entry, call, devmode.toolDetail(b.name, b.input));
+            // The live frame carries the (redacted) tool input plus that summary
+            // ONLY while reg.devMode is on. The journal always gets the plain event.
+            const progress = { type: "task.progress", agent, task, tool: b.name,
+              session: entry.key, id: call };
+            broadcast(devmode.progressEvent(progress, b.input, reg.devMode === true), progress);
             watchdog.touch();   // issue #15: a tool call is forward progress
           } else if (b.type === "text" && b.text.trim()) {
             lastText = b.text;
@@ -2667,7 +2856,7 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
               if (found.length) {
                 subTasks.push(...found);
                 raw = (kept.join("\n").trim() +
-                  `\n\n👻 แตกร่าง ${found.length} sub-agents:\n` +
+                  `\n\n👻 Spawned ${found.length} sub-agents:\n` +
                   found.map((t, i) => `${i + 1}. ${t.slice(0, 80)}`).join("\n")).trim();
               }
             }
@@ -2678,7 +2867,7 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
               const hw = harvestWorkflows(out);
               out = hw.text;
               if (hw.created.length)
-                out = (out + "\n\n🔀 บันทึก workflow ลง Builder แล้ว: " +
+                out = (out + "\n\n🔀 Saved to the workflow Builder: " +
                   hw.created.map((w) => w.name).join(", ")).trim();
             }
             if (out && !opts._recovered && isOverflowError(out)) {
@@ -2724,6 +2913,7 @@ model "${mtag}". If the owner asks which AI/model/LLM you are, answer truthfully
         if (!m.is_error && subTasks.length) {
           doneFired = true;  // the synthesis run inherits the callback
           releaseProj();
+          releaseSlot();     // the ghosts + synthesis each take their own slot
           runSubAgents(agent, entry, subTasks.slice(0, 4), opts.onDone);
         } else {
           fireDone(lastText, !m.is_error);
@@ -2766,9 +2956,9 @@ async function summarizeThread(oldEntry, agent) {
     if (!hist.trim()) return "";
     const a = reg.agents && reg.agents[agent];
     return await claudeText(
-      `สรุปบทสนทนาในออฟฟิศนี้ให้เพื่อนร่วมงานอ่านแล้วทำงานต่อได้ทันที: ข้อเท็จจริงสำคัญ ` +
-      `การตัดสินใจ งานที่ค้างอยู่ และสิ่งที่ต้องทำต่อ. ตอบเป็นภาษาเดียวกับบทสนทนา ` +
-      `กระชับ ≤200 คำ ไม่ต้องเกริ่นนำ.\n\n${hist}`,
+      `Summarize this office conversation so a colleague can read it and continue the work at once: ` +
+      `key facts, decisions, open tasks and what to do next. Answer in the language of the conversation, ` +
+      `concise, ≤200 words, no preamble.\n\n${hist}`,
       { provider: a && a.provider, model: a && a.model });
   } catch { return ""; }
 }
@@ -2776,7 +2966,7 @@ async function summarizeThread(oldEntry, agent) {
 function brainLabel(agent) {
   const a = (reg.agents && reg.agents[agent]) || {};
   return a.provider && a.provider !== "claude"
-    ? a.provider + (a.model ? "/" + a.model : "") : "โมเดลที่เลือก";
+    ? a.provider + (a.model ? "/" + a.model : "") : "the selected model";
 }
 
 // Restart a task on a FRESH thread seeded with a Claude-made summary of the old one,
@@ -2812,15 +3002,15 @@ async function restartOnFreshThread(agent, prompt, opts, oldEntry, notice, flag)
 // user's task runs without ever hitting the limit. Claude-Code-style, for any model.
 function compactThenRun(agent, prompt, opts, oldEntry) {
   return restartOnFreshThread(agent, prompt, opts, oldEntry,
-    `🧠 บทสนทนายาวขึ้น — สรุปใจความเดิม (auto-compact) แล้วทำงานต่อใน thread ใหม่นี้ ` +
-    `เพื่อให้ ${brainLabel(agent)} ไหว`, "_compacted");
+    `🧠 The conversation grew long — summarized it (auto-compact) and continuing in this new thread ` +
+    `so ${brainLabel(agent)} can keep up`, "_compacted");
 }
 
 // REACTIVE recovery (see maybeRecover): the backend already rejected the request as
 // too big (overflow or rate/TPM). Same summarize → fresh-thread restart, one attempt.
 function autoRecoverOverflow(agent, prompt, opts, oldEntry) {
   return restartOnFreshThread(agent, prompt, opts, oldEntry,
-    `⚠ ${brainLabel(agent)} รับ context เต็มไม่ไหว — สรุปใจความเดิมแล้วย้ายมาทำงานต่อใน thread ใหม่นี้ให้อัตโนมัติ`,
+    `⚠ ${brainLabel(agent)} could not take the full context — summarized it and moved the work to this new thread automatically`,
     "_recovered");
 }
 
@@ -3056,13 +3246,13 @@ function autoContinue(agent, project, keyRef, next, isDirector, dele) {
     if (n > AUTOPILOT_MAX) {
       autoRounds.delete(key);
       broadcast({ type: "chat.message", agent, session: key,
-        text: `🤖 AUTO: ${an} ทำต่อเองครบ ${AUTOPILOT_MAX} รอบแล้วแต่งานยังไม่จบ — ` +
-          `หยุดไว้ตรงนี้ก่อนกันวนไม่จบ สั่ง "ทำต่อ" ได้เลยครับ` });
+        text: `🤖 AUTO: ${an} carried on alone for ${AUTOPILOT_MAX} rounds and the work is still not done — ` +
+          `stopping here so it can't loop forever; say "continue" to go on` });
       return;
     }
     autoRounds.set(key, n);
     broadcast({ type: "chat.message", agent, session: key,
-      text: `🤖 AUTO — ไม่รอเจ้าของ: ทำต่อเอง (รอบ ${n}/${AUTOPILOT_MAX})` });
+      text: `🤖 AUTO — not waiting for the owner: carrying on (round ${n}/${AUTOPILOT_MAX})` });
     const cont =
       `Carry on with the outstanding work now — the owner is away, don't wait for an answer.\n` +
       (st && st.note ? `The next step you named yourself: ${st.note}\n` : "") +
@@ -3073,7 +3263,7 @@ function autoContinue(agent, project, keyRef, next, isDirector, dele) {
       const df = isDirector ? makeDelegateFilter(0, key, () => { d2.hit = true; }) : null;
       runClaude(agent, cont, {
         session: key || undefined, project,
-        logPrompt: `🤖 AUTO: ทำต่อเอง (รอบ ${n}/${AUTOPILOT_MAX})`,
+        logPrompt: `🤖 AUTO: carrying on (round ${n}/${AUTOPILOT_MAX})`,
         filterText: df ? (t) => stripStatus(df(t)) : (t) => stripStatus(t),
         onEntry: (k) => { keyRef.key = k; },
         onDone: autoContinue(agent, project, keyRef, undefined, isDirector, d2),
@@ -3105,11 +3295,11 @@ function makeDelegateFilter(depth, session, onHit) {
         try {
           const proj = reg.places[loc] ? createProject(nm, loc, "")
             : createProject(nm, "", loc);
-          keep.push(`📁 สร้างโปรเจค "${proj.name}" แล้ว → ${proj.dir}`);
+          keep.push(`📁 Created project "${proj.name}" → ${proj.dir}`);
         } catch (e) {
           // Already registered = fine (idempotent for routing); real errors show.
-          if (projectByName(nm)) keep.push(`📁 โปรเจค "${nm}" มีอยู่แล้ว — ใช้ตัวเดิม`);
-          else keep.push(`📁⚠️ สร้างโปรเจค "${nm}" ไม่สำเร็จ: ${e.message}`);
+          if (projectByName(nm)) keep.push(`📁 Project "${nm}" already exists — using it`);
+          else keep.push(`📁⚠️ Could not create project "${nm}": ${e.message}`);
         }
         continue;
       }
@@ -3184,7 +3374,8 @@ function makeDelegateFilter(depth, session, onHit) {
             session: proj ? ((!te || te.proj !== proj) ? "new" : undefined) : "new",
             resumable: true, resumePrompt: dinst,   // delegated work auto-resumes after a limit/restart
             onDone: (out, ok) => {
-              if (card) { try { tasks.move(card.id, ok ? "done" : "waiting"); } catch {} }
+              // Never overwrite a waiting/todo the agent set on purpose (reports owed).
+              if (card) { try { tasks.settleDelegation(card.id, ok); } catch {} }
               verifyThenReport(t, inst, out, ok, depth, sessionNow(), proj);
             },
           });
@@ -3220,7 +3411,7 @@ function verifyThenReport(fromId, task, out, ok, depth, session, proj) {
     `Be skeptical but fair — only raise concrete problems, not style nitpicks.`;
   runClaude(fromId, reviewPrompt, {
     project: proj, session: "new", noSub: true,
-    logPrompt: `🔍 ตรวจงานของ ${a.name} ก่อนส่ง CEO`,
+    logPrompt: `🔍 Reviewing ${a.name}'s work before it goes to the CEO`,
     onDone: (verdict, vok) => {
       const txt = String(verdict || "");
       const flagged = vok && /(^|\n)\s*ISSUES\s*:/i.test(txt) && !/^\s*APPROVED\s*$/im.test(txt);
@@ -3232,9 +3423,9 @@ function verifyThenReport(fromId, task, out, ok, depth, session, proj) {
         `"""${txt.slice(0, 3000)}"""\n\nFix them now, then give your updated result.`;
       runClaude(fromId, fixPrompt, {
         project: proj, session: workSess, noSub: true,
-        logPrompt: `🛠 ${a.name} แก้งานตามรีวิว`,
+        logPrompt: `🛠 ${a.name} fixes the work per review`,
         onDone: (out2, ok2) =>
-          reportToMain(fromId, `${out2}\n\n(ตรวจแล้ว + แก้ตามรีวิว)`, ok2, depth, session),
+          reportToMain(fromId, `${out2}\n\n(reviewed + fixed per review)`, ok2, depth, session),
       });
     },
   });
@@ -3261,7 +3452,7 @@ function reportToMain(fromId, text, ok, depth, session) {
     runClaude("main", wrapped + autoNote(), {
       session,
       noSub: true,
-      logPrompt: `📨 รายงานผลจาก ${a.name}`,
+      logPrompt: `📨 Report from ${a.name}`,
       filterText: df ? (t) => stripStatus(df(t)) : (t) => stripStatus(t),
       onEntry: (k) => { keyRef.key = k; },
       // 🤖 AUTO hooks the summary turn: this is where the office used to go quiet
@@ -3319,25 +3510,54 @@ function runSubAgents(parentId, parentEntry, tasks, onDone) {
     // Every ghost failed → nothing to synthesize. Don't burn a synthesis call;
     // hand the failure straight back so the Director can re-plan.
     if (!okResults.length) {
-      if (onDone) try { onDone("(ทุก sub-agent ทำงานไม่สำเร็จ)", false); } catch {}
+      if (onDone) try { onDone("(every sub-agent failed)", false); } catch {}
       return;
     }
     const failed = results.length - okResults.length;
     // Feed only the succeeded outputs (trims input, too).
     const report = okResults.map((r, i) => `--- SUB ${i + 1}: ${r.task}\n${r.text}`).join("\n\n") +
-      (failed ? `\n\n(${failed} sub-agent ไม่สำเร็จ — ข้ามไป)` : "");
+      (failed ? `\n\n(${failed} sub-agent(s) failed — skipped)` : "");
     runClaude(parentId,
       `All your sub-agents have reported back:\n\n${report}\n\n` +
       `Now synthesize the FINAL answer to the user's original request (earlier ` +
       `in this conversation), in the user's language. Complete but concise.`,
       { session: parentEntry.key, noSub: true, onDone,
-        logPrompt: `👻 sub-agents ${tasks.length} ตัวรายงานผลครบแล้ว — สรุปผล` });
+        logPrompt: `👻 all ${tasks.length} sub-agents reported back — synthesizing` });
   }
 }
 
 // One ghost: a lean twin of runClaude. Pre-created "@sub" entry, parent's
 // tools, no skills preamble, no resume, and never splits further.
+// 🧠 Ghosts run on the parent's brain, so a SUB: split on an LM Studio agent is
+// the same fan-out that overran the KV cache — they take a local-model slot too.
 function runSub(parentId, subId, taskText, entry, onDone) {
+  const pa = reg.agents[parentId] || {};
+  const prov = pa.provider || reg.defaultProvider || "claude";
+  const lane = localSlots.laneFor(prov);
+  if (!lane || !brainRoute(parentId).ok) return runSubNow(parentId, subId, taskText, entry, onDone, () => {});
+  let parked = null;
+  const res = lane.enter({ agent: parentId, sub: subId, key: entry.key, kind: "ghost",
+    onCancel: (why) => {
+      try { entry.log.push({ who: "agent", text: "⏹ " + why, ts: Date.now() }); saveSess(); } catch {}
+      onDone("(" + why + ")", false);
+    } },
+    (release) => {
+      if (parked) {
+        entry.log.push({ who: "agent", text: localslots.startLine(prov, Date.now() - parked.at), ts: Date.now() });
+        saveSess();
+      }
+      runSubNow(parentId, subId, taskText, entry, onDone, release);
+    });
+  if (res.queued) {
+    parked = { at: Date.now() };
+    const line = localslots.waitLine(prov, res);
+    entry.log.push({ who: "agent", text: line, ts: Date.now(), queued: true });
+    saveSess();
+    console.log(`[localslots] ghost ${subId} queued on ${prov} (${res.running}/${res.limit} running, #${res.position} in line)`);
+    broadcast({ type: "chat.message", agent: parentId, sub: subId, text: line, session: entry.key });
+  }
+}
+function runSubNow(parentId, subId, taskText, entry, onDone, releaseSlot) {
   const a = reg.agents[parentId] || { name: parentId, role: "Staff" };
   const picked = a.tools && a.tools.length ? a.tools
     : ["Read", "Glob", "Grep", "WebSearch", "WebFetch"];
@@ -3350,7 +3570,7 @@ function runSub(parentId, subId, taskText, entry, onDone) {
     for (const n of mcpNames) {
       conf.mcpServers[n] = mcpEntry(reg.mcpServers[n]);
     }
-    mcpConfig = path.join(__dirname, `mcp_${parentId.replace(/[^\w-]/g, "_")}_sub.json`);
+    mcpConfig = path.join(STATE_DIR, `mcp_${parentId.replace(/[^\w-]/g, "_")}_sub.json`);
     fs.writeFileSync(mcpConfig, JSON.stringify(conf));
     tools += (tools ? "," : "") + mcpNames.map((n) => `mcp__${n}`).join(",");
   }
@@ -3419,6 +3639,7 @@ function runSub(parentId, subId, taskText, entry, onDone) {
     if (finished) return;
     finished = true;
     clearTimeout(watchdog);
+    try { releaseSlot(); } catch {}   // 🧠 free the local-model slot before the parent synthesizes
     // Settle the worktree even when the run FAILED: a ghost that was killed
     // half way through still wrote real files, and throwing them away is worse
     // than leaving a branch nobody merges.
@@ -3446,11 +3667,16 @@ function runSub(parentId, subId, taskText, entry, onDone) {
       if (m.type === "assistant" && m.message && Array.isArray(m.message.content)) {
         for (const b of m.message.content) {
           if (b.type === "tool_use") {
-            entry.log.push({ who: "tool", text: b.name, ts: Date.now() });
+            const call = toolDetails.newId();
+            entry.log.push({ who: "tool", text: b.name, ts: Date.now(), id: call });
             while (entry.log.length > 200) entry.log.shift();
             saveSess();
-            broadcast({ type: "subagent.progress", agent: parentId, sub: subId,
-              tool: b.name, session: entry.key });
+            // Match the main-agent path: the redacted summary is kept per
+            // thread; live Dev Mode details are redacted; the journal stays plain.
+            toolDetails.record("@sub", entry, call, devmode.toolDetail(b.name, b.input));
+            const progress = { type: "subagent.progress", agent: parentId, sub: subId,
+              tool: b.name, session: entry.key, id: call };
+            broadcast(devmode.progressEvent(progress, b.input, reg.devMode === true), progress);
           } else if (b.type === "text" && b.text.trim()) {
             lastText = b.text;
             entry.log.push({ who: "agent", text: b.text.slice(0, 8000), ts: Date.now() });
@@ -3488,7 +3714,7 @@ function voiceTranscribe(buf) {
     const tryGemini = (err) => {
       if (!gm) {
         return reject(err || new Error(
-          "ยังไม่มี API key สำหรับถอดเสียง — เพิ่ม OPENAI_API_KEY หรือ GEMINI_API_KEY ใน ⚙ CONNECT"));
+          "no API key for transcription yet — add OPENAI_API_KEY or GEMINI_API_KEY in ⚙ CONNECT"));
       }
       const body = JSON.stringify({
         contents: [{ parts: [
@@ -3631,9 +3857,9 @@ function pcmToWav(pcm, rate) {
 function ttsSpeak(presetId, text, _try = 0) {
   return new Promise((resolve, reject) => {
     const gm = (reg.apiKeys || {}).GEMINI_API_KEY;
-    if (!gm) return reject(new Error("ต้องมี GEMINI_API_KEY (⚙ CONNECT) สำหรับเสียงพูด"));
+    if (!gm) return reject(new Error("GEMINI_API_KEY (⚙ CONNECT) is required for speech"));
     const p = VOICE_PRESETS[presetId];
-    if (!p) return reject(new Error("ไม่รู้จักเสียง: " + presetId));
+    if (!p) return reject(new Error("unknown voice: " + presetId));
     // The preview TTS model 500s / overloads now and then — retry a transient hiccup
     // up to twice before giving up (most recover). Config errors above are NOT retried.
     const retryable = (m) => /internal|overload|unavailable|temporar|try again|timeout|\b50\d\b|\b429\b|ECONN|socket|network/i.test(String(m || ""));
@@ -3756,12 +3982,12 @@ async function imageTextBlock(files) {
   for (const f of imgs) {
     try {
       const desc = await describeImage(f.path, f.name);
-      if (desc) parts.push(`รูป "${f.name || path.basename(f.path)}":\n${desc.slice(0, 6000)}`);
+      if (desc) parts.push(`Image "${f.name || path.basename(f.path)}":\n${desc.slice(0, 6000)}`);
     } catch {}
   }
   if (!parts.length) return "";
-  return "\n\n[เนื้อหาของรูปที่แนบมา — ถอดเป็นข้อความให้แล้วเพื่อให้อ่านได้ทุกโมเดล " +
-    "(ถ้าโมเดลคุณดูภาพได้เอง ให้ใช้ Read กับไฟล์ต้นฉบับเพื่อความละเอียด)]:\n" + parts.join("\n\n");
+  return "\n\n[Contents of the attached image(s) — transcribed to text so every model can read it " +
+    "(if your model can see images itself, use Read on the original file for full detail)]:\n" + parts.join("\n\n");
 }
 
 // ---------------------------------------------------------------- media room
@@ -3914,31 +4140,31 @@ function channelCommand(text) {
   const cmd = text.slice(1).split(/\s+/)[0].toLowerCase();
   if (cmd === "help" || cmd === "start")
     return [
-      "🧭 คำสั่งลัด:",
-      "/status — ภาพรวมออฟฟิศ",
-      "/agents — รายชื่อทีม",
-      "/projects — โปรเจค",
-      "/who — ใครกำลังทำงานอยู่",
-      "/inbox — สิ่งที่รอคุณตัดสินใจ (ตอบ \"1 yes\" หรือ \"2 no เหตุผล\")",
+      "🧭 Quick commands:",
+      "/status — office overview",
+      "/agents — the team",
+      "/projects — projects",
+      "/who — who is working right now",
+      "/inbox — what's waiting for your decision (reply \"1 yes\" or \"2 no <reason>\")",
       "",
-      "พิมพ์ข้อความปกติ = สั่งงาน Director ได้เลย 👑",
+      "A normal message = an order for the Director 👑",
     ].join("\n");
   if (cmd === "inbox" || cmd === "pending") return approvals.summary();
   if (cmd === "agents" || cmd === "team") {
     const list = Object.keys(reg.agents)
       .filter((id) => id !== "ceo")
       .map((id) => `• ${reg.agents[id].name} — ${reg.agents[id].role}`);
-    return list.length ? "👥 ทีมงาน:\n" + list.join("\n") : "ยังไม่มีพนักงาน";
+    return list.length ? "👥 Team:\n" + list.join("\n") : "No staff yet";
   }
   if (cmd === "projects") {
     const ps = projectStatus();
     return ps.length
-      ? "📁 โปรเจค:\n" + ps.map((p) => `• ${p.name}${p.ai ? " 🟢" : ""}`).join("\n")
-      : "ยังไม่มีโปรเจค";
+      ? "📁 Projects:\n" + ps.map((p) => `• ${p.name}${p.ai ? " 🟢" : ""}`).join("\n")
+      : "No projects yet";
   }
   if (cmd === "who") {
     const busy = projectStatus().filter((p) => p.ai).map((p) => `• ${p.name}`);
-    return busy.length ? "🟢 กำลังทำงานอยู่:\n" + busy.join("\n") : "ตอนนี้ทีมว่างอยู่ 😌";
+    return busy.length ? "🟢 Working right now:\n" + busy.join("\n") : "The team is idle right now 😌";
   }
   if (cmd === "status") {
     const on = Object.entries(channels.status())
@@ -3946,12 +4172,12 @@ function channelCommand(text) {
       .map(([k]) => k);
     return [
       "🏢 BagIdea Office",
-      `พนักงาน: ${staffCount()} คน`,
-      `โปรเจค: ${projectStatus().length} (กำลังทำงาน ${projectStatus().filter((p) => p.ai).length})`,
-      `ช่องทางที่ต่อ: ${on.length ? on.join(", ") : "—"}`,
+      `Staff: ${staffCount()}`,
+      `Projects: ${projectStatus().length} (${projectStatus().filter((p) => p.ai).length} in progress)`,
+      `Connected channels: ${on.length ? on.join(", ") : "—"}`,
     ].join("\n");
   }
-  return `ไม่รู้จักคำสั่ง /${cmd} — พิมพ์ /help ดูทั้งหมด`;
+  return `Unknown command /${cmd} — type /help to see them all`;
 }
 
 const channels = require("./channels")({
@@ -3999,15 +4225,15 @@ const channels = require("./channels")({
     // like every other Director turn so threads never fork.
     queueDirectorTurn((release) => {
       ceoFlow(
-        `(ข้อความนี้ส่งมาจาก ${channel.toUpperCase()} โดย "${from}" — ` +
-        `ตอบกลับกระชับ อ่านง่ายในแชทมือถือ ภาษาเดียวกับผู้ส่ง)\n` +
+        `(This message came in from ${channel.toUpperCase()}, sent by "${from}" — ` +
+        `reply briefly, easy to read in a mobile chat, in the sender's language)\n` +
         String(text).slice(0, 4000),
         undefined, undefined,
         { logPrompt: `👑📨 [${channel}] ${String(text).slice(0, 80)}`,
           onDone: (out, ok) => {
             release();
             if (typer) clearInterval(typer);
-            try { reply(ok && out ? out : "ขออภัยครับ ระบบติดขัดชั่วคราว ลองใหม่อีกครั้งนะครับ"); }
+            try { reply(ok && out ? out : "Sorry — the office hit a temporary problem. Please try again."); }
             catch (e) { console.error("[chan reply]", e.message); }
           } });
     });
@@ -4020,13 +4246,13 @@ channels.restart();
 // everything that waits on a person (daemon/approvals.js). Both are indexes and
 // plumbing; each kind's real resolver stays where it always was.
 const notify = require("./notify")({
-  file: path.join(__dirname, "notifications.json"),
+  file: path.join(STATE_DIR, "notifications.json"),
   reg, saveReg, broadcast,
   relay: (text, item) => channels.relay(text, item),
   log: (s) => console.log(s),
 });
 const approvals = require("./approvals")({
-  file: path.join(__dirname, "approvals.json"),
+  file: path.join(STATE_DIR, "approvals.json"),
   broadcast, notify: (spec) => notify.send(spec),
   log: (s) => console.log(s),
 });
@@ -4047,6 +4273,14 @@ const tasks = require("./tasks")({
   file: path.join(WORKSPACE, "tasks.json"), broadcast, log: (m) => console.log(m),
   notify: (n) => notify.send(n), agentName: (id) => (reg.agents[id] || {}).name || id,
 });
+// A task route's error: detail over the limit is JSON the caller can act on;
+// every other error stays plain text, as callers already expect.
+function taskError(res, e) {
+  if (e && e.code === "DETAIL_TOO_LONG") {
+    res.writeHead(400, { "content-type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ error: "detail_too_long", field: "detail", limit: e.limit, length: e.length, message: e.message }));
+  } else { res.writeHead(400); res.end(String(e.message)); }
+}
 // 🧪 Skill regression (v1.6, design J): cases per skill; a self-correction that
 // breaks one is refused. Judged by the same headless turn the reflection uses.
 const skillTests = require("./skilltests")({ reg, saveReg, log: (m) => console.log(m),
@@ -4215,7 +4449,9 @@ approvals.on("blocked", (item, d) => {
 
 // ---------------------------------------------------------------- plugins
 const plugins = require("./plugins")({
-  broadcast, reg, saveReg, workspace: WORKSPACE, daemonDir: __dirname,
+  broadcast, reg, saveReg, workspace: WORKSPACE, daemonDir: STATE_DIR,
+  // Isolated daemon runs must never initialize plugins from the live install.
+  pluginsDir: process.env.OEP_STATE_DIR ? path.join(STATE_DIR, "plugins") : undefined,
   // run a real Claude Code turn as an agent (same engine the office uses).
   runClaude: (agent, prompt, opts) => runClaude(agent || "main", prompt, opts || {}),
   // post a visible line to the office feed (shows in the overlay stream).
@@ -4236,7 +4472,7 @@ const plugins = require("./plugins")({
 // token-free canned banter scene in the meeting corner, sometimes a real
 // AI-to-AI chat (which may even end in a project PROPOSAL the owner can
 // approve). Cadence: reg.socialMin minutes (0 = off).
-const PROPOSALS = path.join(__dirname, "proposals.json");
+const PROPOSALS = path.join(STATE_DIR, "proposals.json");
 let proposals = loadJson(PROPOSALS, []);
 const saveProposals = () => fs.writeFileSync(PROPOSALS, JSON.stringify(proposals, null, 2));
 
@@ -4250,14 +4486,25 @@ function saveActions(meetingKey, arr) {
   fs.writeFileSync(actionsPath(meetingKey), JSON.stringify(arr, null, 2));
 }
 
-const BANTER = [
-  ["{a}: เห็นเจ้าเหมียวงีบบนโซฟาอีกแล้ว อิจฉาชีวิตมัน 🐱", "{b}: อย่าไปทักนะ เดี๋ยวตื่นมาเหยียบคีย์บอร์ดผม", "{a}: ครั้งก่อนมันพิมพ์ ggggggg ลงรายงานผมไป 555"],
-  ["{a}: เมื่อกี้เตะบอลข้ามตึกไปเลยนะ เห็นป่ะ ⚽", "{b}: เห็น… มันลอยผ่านหัว CEO ไปเฉียดมาก", "{a}: งั้นทำเงียบๆ ไว้นะ 🤫"],
-  ["{a}: กาแฟในแคนทีนหมดอีกแล้ว ☕", "{b}: ก็ {a} ชงทีเดียวครึ่งโถ!", "{a}: ข้อกล่าวหาที่ปฏิเสธไม่ได้ 😅"],
-  ["{a}: โต๊ะ Ghost Deck ข้างบนวิวดีมากนะ ลอยได้ด้วย", "{b}: ผมขึ้นไปทีไรเวียนหัวทุกที ร่างโปร่งแสงไม่ช่วยอะไรเลย", "{a}: มือใหม่ก็งี้แหละ 👻"],
-  ["{a}: คืนนี้ไฟสวนสวยเป็นพิเศษว่าไหม", "{b}: จริง เหมาะกับนั่งคิดงานเงียบๆ", "{a}: หรือนั่งไม่คิดอะไรเลยก็ดี 🌙"],
-  ["{a}: เห็นข่าว AI วันนี้ยัง ตลกมาก", "{b}: เราก็คือข่าว AI เดินได้นะรู้ตัวไหม", "{a}: …ลึกซึ้งจนขำไม่ออก 🤖"],
-];
+// Canned banter, keyed by office language like MOOD_LINES (th / en).
+const BANTER = {
+  th: [
+    ["{a}: เห็นเจ้าเหมียวงีบบนโซฟาอีกแล้ว อิจฉาชีวิตมัน 🐱", "{b}: อย่าไปทักนะ เดี๋ยวตื่นมาเหยียบคีย์บอร์ดผม", "{a}: ครั้งก่อนมันพิมพ์ ggggggg ลงรายงานผมไป 555"],
+    ["{a}: เมื่อกี้เตะบอลข้ามตึกไปเลยนะ เห็นป่ะ ⚽", "{b}: เห็น… มันลอยผ่านหัว CEO ไปเฉียดมาก", "{a}: งั้นทำเงียบๆ ไว้นะ 🤫"],
+    ["{a}: กาแฟในแคนทีนหมดอีกแล้ว ☕", "{b}: ก็ {a} ชงทีเดียวครึ่งโถ!", "{a}: ข้อกล่าวหาที่ปฏิเสธไม่ได้ 😅"],
+    ["{a}: โต๊ะ Ghost Deck ข้างบนวิวดีมากนะ ลอยได้ด้วย", "{b}: ผมขึ้นไปทีไรเวียนหัวทุกที ร่างโปร่งแสงไม่ช่วยอะไรเลย", "{a}: มือใหม่ก็งี้แหละ 👻"],
+    ["{a}: คืนนี้ไฟสวนสวยเป็นพิเศษว่าไหม", "{b}: จริง เหมาะกับนั่งคิดงานเงียบๆ", "{a}: หรือนั่งไม่คิดอะไรเลยก็ดี 🌙"],
+    ["{a}: เห็นข่าว AI วันนี้ยัง ตลกมาก", "{b}: เราก็คือข่าว AI เดินได้นะรู้ตัวไหม", "{a}: …ลึกซึ้งจนขำไม่ออก 🤖"],
+  ],
+  en: [
+    ["{a}: The cat's napping on the sofa again. What a life 🐱", "{b}: Don't wake it — it'll walk across my keyboard", "{a}: Last time it typed ggggggg into my report, lol"],
+    ["{a}: Just kicked the ball clean over the building, did you see? ⚽", "{b}: I saw… it sailed right past the CEO's head", "{a}: Then let's keep that between us 🤫"],
+    ["{a}: The canteen's out of coffee again ☕", "{b}: Because {a} brews half the pot in one go!", "{a}: An accusation I cannot deny 😅"],
+    ["{a}: The Ghost Deck upstairs has a great view — it floats, too", "{b}: I get dizzy every time I go up; being translucent doesn't help", "{a}: Rookies, always 👻"],
+    ["{a}: The garden lights look extra pretty tonight, don't they?", "{b}: They do — perfect for quietly thinking about work", "{a}: Or for quietly thinking about nothing 🌙"],
+    ["{a}: Seen today's AI news? Hilarious", "{b}: You realize we ARE walking AI news, right?", "{a}: …too deep to laugh at 🤖"],
+  ],
+};
 
 let lastSocial = Date.now();
 function socialTick(now) {
@@ -4277,10 +4524,10 @@ function socialTick(now) {
     // Most group hangouts are idea sessions now — the team brainstorms things
     // worth pitching to the CEO (the owner asked for more proposals).
     const gtopics = [
-      "ระดมไอเดียกันว่าทีมเราน่าจะทำ plugin อะไรเสริมออฟฟิศให้เจ้าของใช้ดีขึ้น แล้วถ้าตกผลึกให้เสนอ CEO",
-      "คุยกันว่าเจ้าของน่าจะชอบอะไร แล้วลองคิดโปรเจค/plugin สนุกๆ ที่ช่วยเขาได้ — อันไหนเข้าท่าก็ยื่นข้อเสนอ",
-      "ช่วยกันคิดว่ามีงานสร้างสรรค์อะไรที่ทีมอยากทำเป็นโปรเจค แล้วเสนอ CEO ดู",
-      "มารวมตัวคุยเล่นกันแบบสบายๆ เล่าเรื่องสนุกๆ ที่เจอระหว่างทำงาน หยอกล้อกันได้"];
+      "Brainstorm which plugin our team could build to make the office more useful to the owner — once an idea crystallizes, propose it to the CEO",
+      "Talk about what the owner would probably enjoy, then dream up a fun project/plugin that would help them — pitch the ones that hold up",
+      "Think together about a creative piece of work the team would like to take on as a project, then propose it to the CEO",
+      "Hang out and chat casually — share funny things that happened while working, friendly teasing welcome"];
     runDiscussion(group, gtopics[Math.floor(Math.random() * gtopics.length)],
       1, true);   // 1 round (was 2) — ~3 runs instead of up to 8, hangout still happens
     return;
@@ -4289,10 +4536,11 @@ function socialTick(now) {
   if (Math.random() < 0.65) {
     // canned banter — zero tokens, pure life. (Bumped 0.5→0.65 so idle chatter
     // leans on free canned lines and fires fewer real two-way Claude runs.)
-    const lines = BANTER[Math.floor(Math.random() * BANTER.length)];
+    const pack = BANTER[reg.lang === "th" ? "th" : "en"];
+    const lines = pack[Math.floor(Math.random() * pack.length)];
     const nameOf = (id) => (reg.agents[id] || { name: id }).name;
     const task = "soc" + (now % 100000);
-    broadcast({ type: "collab.started", agents: pick, task, text: "พักเบรก ☕" });
+    broadcast({ type: "collab.started", agents: pick, task, text: reg.lang === "th" ? "พักเบรก ☕" : "Coffee break ☕" });
     lines.forEach((tpl, i) => {
       const who = tpl.startsWith("{a}") ? pick[0] : pick[1];
       const text = tpl.replace(/\{a\}:\s*/, "").replace(/\{b\}:\s*/, "")
@@ -4303,10 +4551,10 @@ function socialTick(now) {
       2500 + lines.length * 3600 + 2500);
   } else {
     // a REAL conversation between AIs — they often pitch a project to the CEO.
-    const topics = ["ระดมไอเดียสนุกๆ ว่าอยากสร้างอะไรเป็นโปรเจค/plugin ของทีม แล้วเสนอ CEO ถ้าเข้าท่า",
-      "คุยกันว่าออฟฟิศน่าจะมี plugin อะไรเพิ่ม แล้วลองยื่นข้อเสนอให้เจ้าของ",
-      "คุยเล่นเรื่องงานช่วงนี้ แลกเปลี่ยนว่าใครทำอะไรอยู่ หยอกล้อกันได้",
-      "แชร์เทคนิคการทำงานที่เพิ่งค้นพบ"];
+    const topics = ["Brainstorm fun ideas for a team project/plugin, and propose it to the CEO if it holds up",
+      "Discuss which plugin the office could use next, then pitch it to the owner",
+      "Chat about work lately — swap notes on what everyone is doing, friendly teasing welcome",
+      "Share a working technique you just discovered"];
     runDiscussion(pick, topics[Math.floor(Math.random() * topics.length)], 1, true);
   }
 }
@@ -4380,7 +4628,7 @@ function decideProposal(p, decision, message) {
         `Staff it now: DELEGATE: <agent> @ ${p.name} :: <a clear first task> — ` +
         `let the people who proposed the idea lead it, then summarize the plan briefly` +
         (note ? `, steering the work by the owner's note` : "") + `.`,
-        { logPrompt: `✅ อนุมัติข้อเสนอ: ${p.name}`,
+        { logPrompt: `✅ Proposal approved: ${p.name}`,
           filterText: makeDelegateFilter(0, () => pKey.key),
           onEntry: (k) => { pKey.key = k; },
           onDone: () => release() });
@@ -4388,7 +4636,7 @@ function decideProposal(p, decision, message) {
   } else if (decision === "reject" && note) {
     // The team hears WHY — the owner's note lands in the office feed.
     broadcast({ type: "chat.message", agent: "main",
-      text: `CEO ยังไม่อนุมัติ "${p.name}" — ${note}` });
+      text: `The CEO has not approved "${p.name}" — ${note}` });
   }
   broadcast({ type: "proposal." + p.status, agent: p.by, name: p.name, proposal: p.id });
   { const ap = approvals.byRef("proposal", p.id);
@@ -4590,13 +4838,13 @@ async function runDiscussion(ids, topic, rounds, social, preKey) {
             (recent ? `Recent discussion:\n${recent}\n` : "You open the meeting.\n") +
             `Phase: ${phase.name}. ` +
             (social ? `Give YOUR next contribution as ${a.name}.` : phase.instruction) +
-            `\nถ้าจำเป็นต้องใช้ข้อมูลจริงเพื่อให้ความเห็นแน่นขึ้น คุณค้นเองได้ ` +
-            `(WebSearch / WebFetch / Read) — เฉพาะตอนที่จำเป็นจริงๆ เท่านั้น ไม่ต้องค้นพร่ำเพรื่อ ` +
-            `และตอบกลับเป็นข้อความสนทนาตามปกติ.` +
+            `\nIf real data would make your point stronger, you may look it up yourself ` +
+            `(WebSearch / WebFetch / Read) — only when genuinely needed, never reflexively — ` +
+            `and reply as normal conversational text.` +
             (social ? SOCIAL_PROPOSAL_INSTRUCTION : ""),
             { tools: social ? "" : "WebSearch,WebFetch,Read,Glob,Grep", provider: a && a.provider, model: a && a.model, env: { OFFICE_AGENT: id, OFFICE_TASK: task },
               // Show each participant's turn as a live task row (meeting/break-room).
-              track: { agent: id, title: (social ? "☕ พักเบรก: " : "🗣 ประชุม: ") + String(topic || "").slice(0, 60) } });
+              track: { agent: id, title: (social ? "☕ Break: " : "🗣 Meeting: ") + String(topic || "").slice(0, 60) } });
           let line = text.split("\n").filter(Boolean).join(" ").slice(0, 500);
           // If the owner pressed End while this claude call was in flight, drop the
           // lagging reply entirely — otherwise it would surface as a ghost message
@@ -4682,10 +4930,10 @@ function readBodyRaw(req, cb) {
   req.on("end", () => cb(Buffer.concat(chunks)));
 }
 
-const MAPBG = path.join(__dirname, "map_bg.png");
-const LAYOUT_FILE = path.join(__dirname, "layout.json");   // Office Editor
-const PRESETS_FILE = path.join(__dirname, "presets.json"); // saved layouts
-const ASSETS_FILE = path.join(__dirname, "assets.json");   // imported models/images
+const MAPBG = path.join(STATE_DIR, "map_bg.png");
+const LAYOUT_FILE = path.join(STATE_DIR, "layout.json");   // Office Editor
+const PRESETS_FILE = path.join(STATE_DIR, "presets.json"); // saved layouts
+const ASSETS_FILE = path.join(STATE_DIR, "assets.json");   // imported models/images
 
 // Media file server for chat rendering (images / video / audio only).
 const MEDIA_MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
@@ -4722,7 +4970,30 @@ function serveMedia(res, full, req) {
   });
 }
 
+// Portable definitions only: sessions, secrets and machine-specific execution
+// settings stay local. The transfer service owns the transactional disk commit.
+const officeTransfer = require("./office-transfer")({ workspace: WORKSPACE, daemonDir: STATE_DIR, reg, maxStaff: MAX_STAFF });
+const handleOfficeTransfer = require("./office-transfer-http")({
+  transfer: officeTransfer,
+  onImported: () => {
+    // Existing file watchers must follow disabled/replaced trigger definitions.
+    // This never starts a workflow; unaffected enabled watchers are restored.
+    triggers.stopAll();
+    triggers.startAll();
+    try {
+      retrieval.init({ indexFile: RETRIEVAL_INDEX, memDir: MEM_DIR, officeMd: OFFICE_MD,
+        projectsDir: path.join(WORKSPACE, "projects"), meetingsDir: path.join(WORKSPACE, "meetings"), skills: reg.skills });
+      retrievalOk = true;
+    } catch (e) { retrievalOk = false; console.error("[transfer] retrieval refresh:", e.message); }
+    pushRoster();
+    broadcast({ type: "ui.sound", on: reg.sound !== false }, false);
+    broadcast({ type: "ui.daylight", hour: reg.daylight ?? "auto" }, false);
+    broadcast({ type: "ui.lang", lang: reg.lang || "en" }, false);
+  },
+});
+
 const server = http.createServer((req, res) => {
+  if (handleOfficeTransfer(req, res)) return;
   if (req.method === "GET" && (req.url.split("?")[0] === "/" || req.url.split("?")[0] === "/index.html")) {
     res.writeHead(200, {
       "content-type": "text/html; charset=utf-8",
@@ -4751,6 +5022,14 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
     try { res.end(fs.readFileSync(path.join(__dirname, "md.js"))); }
     catch { res.end("window.esc=function(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]});};window.md=function(t){if(t==null)t='';return window.esc(String(t)).replace(/\\n/g,'<br>');};"); }
+
+  } else if (req.method === "GET" && req.url.split("?")[0] === "/copilot-ui.js") {
+    // 🧠 Director-copilot picker + shared helpers (SPEC2 C6), loaded by overlay.html (✨ persona
+    // copilot) and workflow.html (🪄 draft · 🔍 analyze). It only talks to /copilot/settings and
+    // the copilot job routes; without it the pages keep their plain behaviour.
+    res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
+    try { res.end(fs.readFileSync(path.join(__dirname, "copilot-ui.js"))); }
+    catch { res.end("window.ShinoCopilot=window.ShinoCopilot||null;"); }
 
   } else if (req.method === "GET" && req.url.split("?")[0] === "/watch") {
     // Read-only live activity stream for an agent (opened as its own window) —
@@ -4863,8 +5142,14 @@ const server = http.createServer((req, res) => {
   } else if (req.method === "POST" && req.url === "/chat") {
     readBody(req, async (body) => {
       try {
-        let { agent = "main", prompt, session, wait, voice, files } = JSON.parse(body);
+        const parsed = JSON.parse(body);
+        let { agent = "main", prompt, session, wait, voice, files } = parsed;
         if (!prompt) throw new Error("no prompt");
+        // Opt-in text-only turn (only boolean true). Director flows delegate and need tools.
+        const textOnly = textonly.isTextOnly(parsed);
+        if (textOnly && (agent === "main" || agent === "ceo")) throw new Error("textOnly is not allowed for agent " + agent);
+        // Opt-in output cap for THIS run only (256..16384; anything else → 400).
+        const maxOutputTokens = maxout.parseMaxOutputTokens(parsed);
         // Attached images → inline a text transcription so ANY brain can read them
         // (DeepSeek/GLM are text-only). The original paths still ride in the prompt for
         // multimodal brains to Read natively. Keep origPrompt for the chat LOG so the
@@ -4880,7 +5165,7 @@ const server = http.createServer((req, res) => {
           const safety = setTimeout(() => {
             if (waited) { waited = null;
               res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-              res.end(JSON.stringify({ ok: false, text: "(timeout 10 นาที — งานยังทำต่อเบื้องหลัง)" })); }
+              res.end(JSON.stringify({ ok: false, text: "(10-minute timeout — the work continues in the background)" })); }
           }, 10 * 60000);
           waited = (text, ok) => {
             clearTimeout(safety);
@@ -4907,20 +5192,29 @@ const server = http.createServer((req, res) => {
         const task = agent === "ceo"
           ? ceoFlow(prompt, session, project,
               { qvec,
-                logPrompt: voice ? "🎤👑 (สั่งด้วยเสียง) " + origPrompt : origPrompt,
+                logPrompt: voice ? "🎤👑 (voice order) " + origPrompt : origPrompt,
                 relay: true,  // mirror the CEO conversation to connected channels
                 onDone: reply })
           : agent === "main"
             ? (() => {
                 const df = makeDelegateFilter(0, () => keyRef.key, () => { dele.hit = true; });
                 return runClaude("main", prompt + directorNote() + autoNote(),
-                  { session, project, logPrompt: origPrompt, qvec,
+                  { session, project, logPrompt: origPrompt, qvec, maxOutputTokens,
                     filterText: (t) => stripStatus(df(t)),
                     onEntry: (k) => { keyRef.key = k; autoRounds.delete(k); },
                     onDone: autoContinue("main", project, keyRef, reply, true, dele) });
               })()
-            : runClaude(agent, prompt + autoNote(), { session, project, logPrompt: origPrompt, qvec,
+            : textOnly
+              // One-shot prose turn: no auto-continue and not resumable (both would
+              // re-run WITHOUT textOnly, i.e. with the full tool set).
+              ? runClaude(agent, prompt + autoNote(), { session, project, logPrompt: origPrompt, qvec,
+                  textOnly: true, maxOutputTokens,
+                  filterText: (t) => stripStatus(t),
+                  onEntry: (k) => { keyRef.key = k; autoRounds.delete(k); },
+                  onDone: reply })
+              : runClaude(agent, prompt + autoNote(), { session, project, logPrompt: origPrompt, qvec,
                 resumable: true, resumePrompt: origPrompt,  // a member's direct task auto-resumes
+                maxOutputTokens,
                 filterText: (t) => stripStatus(t),
                 onEntry: (k) => { keyRef.key = k; autoRounds.delete(k); },
                 onDone: autoContinue(agent, project, keyRef, reply, false) });
@@ -4942,8 +5236,17 @@ const server = http.createServer((req, res) => {
     // live=true tells the overlay it may show the speak bar + controls for this
     // meeting (a finished Meeting Log stays read-only). Only group meetings are
     // ever live; @sub logs never are.
-    res.end(JSON.stringify({ log: (entry && entry.log) || [],
+    // Tool rows get their saved Dev Mode detail joined in by call id.
+    res.end(JSON.stringify({ log: toolDetails.join(q.get("agent"), entry),
       live: !!(entry && activeMeetings.has(entry.key)) }));
+
+  } else if (req.method === "GET" && req.url.startsWith("/sessions/tool-detail?")) {
+    // 🛠 Dev Mode: one tool call's saved detail — the overlay asks when a row
+    // that arrived without it (Dev Mode was off at the time) is expanded.
+    const q = new URL(req.url, "http://x").searchParams;
+    const d = toolDetails.get(q.get("agent") || "", q.get("key") || "", q.get("id") || "");
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+    res.end(JSON.stringify(d ? { found: true, kind: d.kind, label: d.label, detail: d.detail } : { found: false }));
 
   } else if (req.method === "GET" && req.url === "/sessions/all") {
     res.writeHead(200, { "content-type": "application/json" });
@@ -4956,6 +5259,7 @@ const server = http.createServer((req, res) => {
         sess[agent] = (sess[agent] || []).filter((s) => s.key !== key);
         if (!sess[agent].length) delete sess[agent];
         saveSess();
+        toolDetails.remove(agent, key);
         res.writeHead(200);
         res.end("ok");
       } catch (e) {
@@ -5196,8 +5500,8 @@ const server = http.createServer((req, res) => {
         if (!reg.agents[id]) {
           if (staffCount() >= MAX_STAFF) {
             res.writeHead(409, { "content-type": "text/plain; charset=utf-8" });
-            return res.end(`ออฟฟิศเต็มแล้ว — รับพนักงานได้สูงสุด ${MAX_STAFF} คน (ไม่นับ CEO). ` +
-              `งานขนานให้ใช้การแตกร่างผี (sub-agents) แทน`);
+            return res.end(`The office is full — at most ${MAX_STAFF} staff (not counting the CEO). ` +
+              `For parallel work, spawn ghosts (sub-agents) instead`);
           }
         }
         const cur = reg.agents[id] || { skills: [], tools: [] };
@@ -5223,7 +5527,9 @@ const server = http.createServer((req, res) => {
           // Accept both built-in PROVIDERS and custom ones from providerConfig.
           provider: (providers.PROVIDERS[p.provider] || (reg.providerConfig && reg.providerConfig[p.provider]))
             ? p.provider : (cur.provider || "claude"),
-          model: String(p.model !== undefined ? p.model : (cur.model || "")).slice(0, 60),
+          // Model ids ride into `claude --model` — validated, and long enough for
+          // LM Studio's path-style ids (the old 60-char slice cut them silently).
+          model: p.model !== undefined ? fallbackBrain.cleanFallbackModel(p.model) : String(cur.model || ""),
           // 📦 where this agent RUNS (local / a configured container / another
           // machine). Unset means the office default.
           backend: String(p.backend !== undefined ? p.backend : (cur.backend || "")).slice(0, 40),
@@ -5490,8 +5796,8 @@ const server = http.createServer((req, res) => {
                   maxRetries: 6, retryDelay: 350 });
               } catch (e) {
                 res.writeHead(409, { "content-type": "text/plain; charset=utf-8" });
-                return res.end(`ลบไม่สำเร็จ — มีไฟล์ในโฟลเดอร์ถูกใช้งานอยู่ (${e.code || e.message}). ` +
-                  `ปิดโปรแกรม/เทอร์มินัลที่ค้างอยู่ในโฟลเดอร์นี้แล้วกด 🗑 อีกครั้ง`);
+                return res.end(`Delete failed — a file in the folder is in use (${e.code || e.message}). ` +
+                  `Close the program/terminal sitting in this folder and press 🗑 again`);
               }
               projects = projects.filter((x) => x.id !== pid);
               saveProjects();
@@ -5590,13 +5896,13 @@ end tell`;
           // also holds: an agent won't be dispatched into a project you have open.
           if ((projRuns[id] || 0) > 0) {
             res.writeHead(409, { "content-type": "text/plain; charset=utf-8" });
-            return res.end("agent กำลังทำงานในโปรเจคนี้อยู่ — กด ⏹ หยุดก่อนเพื่อเข้าไปดู/ทำเอง หรือรอจนงานเสร็จ");
+            return res.end("An agent is working in this project — press ⏹ to stop it before you open it yourself, or wait until the work is done");
           }
           // No trust-dialog ambush in the new window — and no repo-supplied hook
           // firing in it either, until the owner has approved it (#39).
           if (!ensureTrusted(dir, { project: id })) {
             res.writeHead(409, { "content-type": "text/plain; charset=utf-8" });
-            return res.end("โปรเจคนี้มี hook ของตัวเองที่จะรันอัตโนมัติ — อนุมัติในศูนย์ความปลอดภัยก่อนถึงจะเปิดได้");
+            return res.end("This project ships its own hooks that run automatically — approve them in the Security Center before it can be opened");
           }
           // Smart entry: resume the NEWEST session explicitly — straight into
           // where the work happened. Fresh claude only when there's no session.
@@ -5651,6 +5957,13 @@ end tell`;
         };
         if (task) kill(runChildren.get(task), task);
         if (agent) { for (const [t, rec] of [...runChildren]) if (rec.agent === agent) kill(rec, t); }
+        // 🧠 Runs still WAITING for a local-model slot have no child yet — drop them
+        // from the queue too, or a stopped agent would spring back to life later.
+        for (const p of Object.keys(localslots.GATED)) {
+          const lane = localSlots.laneFor(p);
+          const gone = lane ? lane.cancel((m) => (task && m.task === task) || (agent && m.agent === agent)) : [];
+          for (const j of gone) { try { j.meta.onCancel && j.meta.onCancel("stopped by the owner while waiting for a local-model slot"); } catch {} }
+        }
         res.writeHead(200); res.end("ok");
       } catch (e) { res.writeHead(400); res.end(String(e.message)); }
     });
@@ -5912,9 +6225,9 @@ end tell`;
       try {
         const p = JSON.parse(body);
         if (p.owner && p.owner !== "you" && !reg.agents[p.owner]) throw new Error("unknown owner: " + p.owner);
-        const t = tasks.create(p, req.headers["x-bagidea-ui"] ? "you" : (p.by || "agent"));
+        const t = tasks.create(p, req.headers["x-bagidea-ui"] ? "you" : (p.by || "agent"), { strict: true });
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" }); res.end(JSON.stringify(t));
-      } catch (e) { res.writeHead(400); res.end(String(e.message)); }
+      } catch (e) { taskError(res, e); }
     });
 
   } else if (req.method === "POST" && req.url === "/tasks/update") {
@@ -5922,9 +6235,9 @@ end tell`;
       try {
         const p = JSON.parse(body);
         if (p.owner && p.owner !== "you" && !reg.agents[p.owner]) throw new Error("unknown owner: " + p.owner);
-        const t = tasks.update(p.id, p, req.headers["x-bagidea-ui"] ? "you" : "agent");
+        const t = tasks.update(p.id, p, req.headers["x-bagidea-ui"] ? "you" : "agent", { strict: true });
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" }); res.end(JSON.stringify(t));
-      } catch (e) { res.writeHead(400); res.end(String(e.message)); }
+      } catch (e) { taskError(res, e); }
     });
 
   } else if (req.method === "POST" && req.url === "/tasks/move") {
@@ -6096,7 +6409,7 @@ end tell`;
         const pc = reg.providerConfig[provider] || {};
         const spec = providers.PROVIDERS[provider];
         const kind = spec ? spec.format : pc.kind;   // "anthropic" | "openai"
-        if (!kind) return done(false, "ไม่รู้จัก provider นี้");
+        if (!kind) return done(false, "unknown provider");
         const setConn = (ok, models) => {
           reg.providerConfig[provider] = reg.providerConfig[provider] || {};
           reg.providerConfig[provider].connected = ok;
@@ -6107,22 +6420,22 @@ end tell`;
         if (kind === "openai") {
           // OpenAI-compatible: GET /models validates the key + lists usable models.
           const { models: modelsUrl, key } = proxy.upstreamFor(provider, reg);
-          if (!modelsUrl) return done(false, "ไม่พบ endpoint");
-          if (!key) return done(false, "ยังไม่ได้วาง key");
+          if (!modelsUrl) return done(false, "no endpoint found");
+          if (!key) return done(false, "no key set yet");
           const r = await fetch(modelsUrl, { headers: { authorization: "Bearer " + key }, signal });
           if (r.ok) {
             let models = [];
             try { const j = await r.json(); captureModelCtx(provider, j.data); models = proxy.cleanModels((j.data || []).map((m) => m.id)).slice(0, 300); } catch {}
             setConn(true, models);
-            return done(true, "เชื่อมต่อแล้ว ✓", models);
+            return done(true, "connected ✓", models);
           }
           setConn(false);
-          return done(false, "key ไม่ผ่าน (HTTP " + r.status + ")");
+          return done(false, "key rejected (HTTP " + r.status + ")");
         }
         // anthropic-compatible: a 1-token /v1/messages probe (401/403 = bad key).
         const base = pc.baseUrl || (spec && spec.baseUrl);
-        if (!base) return done(false, "ไม่พบ endpoint");
-        if (!pc.token) return done(false, "ยังไม่ได้วาง key");
+        if (!base) return done(false, "no endpoint found");
+        if (!pc.token) return done(false, "no key set yet");
         const model = pc.model || (spec && spec.models && spec.models.find(Boolean)) || "";
         const r = await fetch(base.replace(/\/+$/, "") + "/v1/messages", {
           method: "POST", signal,
@@ -6146,8 +6459,8 @@ end tell`;
           } catch {}
         }
         setConn(!authBad && !pathBad, models && models.length ? models : null);
-        if (pathBad) return done(false, "endpoint ไม่ถูก (HTTP " + r.status + ") — ถ้า baseUrl ลงท้ายด้วย /v1 ให้ตัดออก");
-        return done(!authBad, authBad ? "key ไม่ผ่าน (HTTP " + r.status + ")" : "เชื่อมต่อแล้ว ✓", models);
+        if (pathBad) return done(false, "wrong endpoint (HTTP " + r.status + ") — if the baseUrl ends with /v1, drop it");
+        return done(!authBad, authBad ? "key rejected (HTTP " + r.status + ")" : "connected ✓", models);
       } catch (e) { return done(false, String((e && e.message) || e)); }
     });
 
@@ -6180,7 +6493,7 @@ end tell`;
     readBody(req, (body) => {
       try {
         const { kind, config } = JSON.parse(body);
-        if (!["telegram", "discord", "line", "slack", "whatsapp", "messenger"].includes(kind)) throw new Error("bad kind");
+        if (!["telegram", "discord", "line", "slack", "whatsapp", "messenger", "feishu"].includes(kind)) throw new Error("bad kind");
         reg.channels[kind] = {
           enabled: !!(config && config.enabled),
           token: String((config && config.token) || "").trim().slice(0, 300),
@@ -6188,8 +6501,14 @@ end tell`;
           channel: String((config && config.channel) || "").trim().slice(0, 80),
           secret: String((config && config.secret) || "").trim().slice(0, 200),
           phone: String((config && config.phone) || "").trim().slice(0, 80),     // WhatsApp phone number id
-          verify: String((config && config.verify) || "").trim().slice(0, 200),  // Meta webhook verify token
+          verify: String((config && config.verify) || "").trim().slice(0, 200),  // Meta webhook verify token · Feishu Verification Token
         };
+        // Feishu / Lark: app id + secret (above), an optional Encrypt Key, and which host.
+        if (kind === "feishu") Object.assign(reg.channels[kind], {
+          appId: String((config && config.appId) || "").trim().slice(0, 80),
+          encryptKey: String((config && config.encryptKey) || "").trim().slice(0, 200),
+          domain: config && config.domain === "lark" ? "lark" : "feishu",
+        });
         saveReg();
         channels.restart();
         res.writeHead(200); res.end("ok");
@@ -6201,7 +6520,7 @@ end tell`;
     readBodyRaw(req, (buf) => {
       try {
         if (!buf.length) throw new Error("empty file");
-        if (buf.length > 80 * 1024 * 1024) throw new Error("ไฟล์ใหญ่เกิน 80MB");
+        if (buf.length > 80 * 1024 * 1024) throw new Error("file larger than 80MB");
         const raw = decodeURIComponent(String(req.headers["x-file-name"] || "file.bin"));
         const safe = raw.replace(/[^\w.ก-๙ -]/g, "_").slice(-80);
         const dir = path.join(WORKSPACE, "uploads");
@@ -6273,7 +6592,11 @@ end tell`;
         // An http(s) URL → open it in the system browser (office webviews can't follow
         // target=_blank, so links route here instead). Only http/https; nothing else.
         if (/^https?:\/\//i.test(p)) {
-          if (process.platform === "win32") spawn("cmd", ["/c", "start", "", p], { detached: true, windowsHide: true });
+          // Windows: NOT `cmd /c start` — cmd.exe splits an unquoted URL at the first "&"
+          // (a GitHub new-issue link lost its whole ?body=). PowerShell reads the URL from
+          // the environment, so no quoting rule can touch it.
+          if (process.platform === "win32") spawn("powershell", ["-NoProfile", "-NonInteractive", "-Command", "Start-Process -FilePath ([string]$env:BAGIDEA_OPEN_URL)"],
+            { detached: true, windowsHide: true, env: { ...process.env, BAGIDEA_OPEN_URL: p } });
           else if (process.platform === "darwin") spawn("open", [p], { detached: true });
           else spawn("xdg-open", [p], { detached: true });
           res.writeHead(200); return res.end("ok");
@@ -6420,6 +6743,26 @@ end tell`;
       } catch (e) { res.writeHead(400, { "content-type": "text/plain; charset=utf-8" }); res.end(String(e.message)); }
     });
 
+  // ---- 🐞 "แจ้งทีมพัฒนา" — a problem report for the dev team -------------------
+  } else if (req.method === "POST" && req.url === "/reports/prepare") {
+    // Builds a REDACTED report (version/OS/GPU, the failed step + error, the log
+    // tail), saves the full copy under daemon/reports/ and returns a prefilled
+    // GitHub issue link. Nothing leaves this machine: the owner reviews the text
+    // and presses Submit on GitHub. See daemon/report.js.
+    if (!req.headers["x-bagidea-ui"]) { res.writeHead(403); return res.end("human UI only"); }
+    readBody(req, async (body) => {
+      let report = null;
+      try {
+        report = require("./report");
+        const r = await report.prepareReport(JSON.parse(body || "{}"), { reg, daemonDir: STATE_DIR, logDir: __dirname, version: APP_VERSION });
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8" }); res.end(JSON.stringify(r));
+      } catch (e) {
+        const msg = String((e && e.message) || e);
+        res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
+        res.end(report ? report.redactSecrets(msg, { reg }) : msg);
+      }
+    });
+
   } else if (req.method === "POST" && req.url === "/plugins/reload") {
     // load() syntax-checks every index.js (node --check) before require(), so a
     // JS-broken plugin is rejected with a clear parser error instead of crashing
@@ -6500,7 +6843,7 @@ end tell`;
         let url = String(reqBody.url || "").trim();
         const mode = String(reqBody.mode || "");   // "" → ask on conflict · "overwrite" · "new"
         if (!/^https:\/\/(github\.com|gitlab\.com|[\w.-]+)\/[\w.\-/]+$/.test(url))
-          throw new Error("ใส่ลิงก์ git repo ที่ขึ้นต้น https:// ของ plugin");
+          throw new Error("enter the plugin's git repo link, starting with https://");
         if (!url.endsWith(".git")) url += ".git";
         // Clone into a temp folder first, then move it to plugins/<id> using
         // the id from its OWN manifest — so the install folder always matches
@@ -6512,17 +6855,17 @@ end tell`;
           const fail = (msg) => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}
             res.writeHead(400, { "content-type": "text/plain; charset=utf-8" }); res.end(msg); };
           if (e || !fs.existsSync(path.join(tmp, "plugin.json")))
-            return fail(e ? "clone ไม่สำเร็จ: " + e.message : "repo นี้ไม่มี plugin.json — ไม่ใช่ plugin ที่ถูกต้อง");
+            return fail(e ? "clone failed: " + e.message : "this repo has no plugin.json — not a valid plugin");
           let man = {}; try { man = JSON.parse(fs.readFileSync(path.join(tmp, "plugin.json"), "utf8")); } catch {}
           const repoName = url.split("/").pop().replace(/\.git$/, "");
           const id = String(man.id || repoName).replace(/[^\w-]/g, "");
-          if (!id) return fail("plugin.json ไม่มี id ที่ถูกต้อง");
+          if (!id) return fail("plugin.json has no valid id");
           let finalId = id;
           let dest = path.join(pluginsRoot, id);
           if (fs.existsSync(dest)) {
             if (mode === "overwrite") {
               try { fs.rmSync(dest, { recursive: true, force: true }); }
-              catch (err) { return fail("ลบตัวเดิมไม่สำเร็จ: " + err.message); }
+              catch (err) { return fail("could not remove the old copy: " + err.message); }
             } else if (mode === "new") {
               // Install a SECOND copy under a free id (foo-2, foo-3…) and rewrite the
               // manifest id/name to match, so it's a genuinely distinct plugin.
@@ -6534,7 +6877,7 @@ end tell`;
                 man.id = finalId;
                 if (man.name) man.name = man.name + " (" + n + ")";
                 fs.writeFileSync(path.join(tmp, "plugin.json"), JSON.stringify(man, null, 2));
-              } catch (err) { return fail("ตั้งชื่อตัวใหม่ไม่สำเร็จ: " + err.message); }
+              } catch (err) { return fail("could not move the new copy into place: " + err.message); }
             } else {
               // No decision yet → let the UI ask the owner (overwrite vs new copy).
               try { fs.rmSync(tmp, { recursive: true, force: true }); } catch {}
@@ -6542,7 +6885,7 @@ end tell`;
               return res.end(JSON.stringify({ exists: true, id }));
             }
           }
-          try { fs.renameSync(tmp, dest); } catch (err) { return fail("ติดตั้งไม่สำเร็จ: " + err.message); }
+          try { fs.renameSync(tmp, dest); } catch (err) { return fail("install failed: " + err.message); }
           plugins.load();
           broadcast({ type: "plugins.changed" }, false);
           res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
@@ -6574,11 +6917,11 @@ end tell`;
         const id = String(JSON.parse(body).id || "").replace(/[^\w-]/g, "");
         const dir = plugins.dirOf(id);   // by manifest id — folder name may differ
         const manFile = dir && path.join(dir, "plugin.json");
-        if (!dir || !fs.existsSync(manFile)) throw new Error("ไม่พบ plugin");
+        if (!dir || !fs.existsSync(manFile)) throw new Error("plugin not found");
         // Core plugins ship with the office and can't be uninstalled; only
         // plugins the user added (e.g. via GitHub) are removable.
         let man = {}; try { man = JSON.parse(fs.readFileSync(manFile, "utf8")); } catch {}
-        if (man.core) throw new Error("plugin หลักลบไม่ได้");
+        if (man.core) throw new Error("a core plugin cannot be removed");
         fs.rmSync(dir, { recursive: true, force: true });
         plugins.load();
         broadcast({ type: "plugins.changed" }, false);
@@ -6626,24 +6969,24 @@ end tell`;
         const id = String(JSON.parse(body).id || "").replace(/[^\w-]/g, "");
         const dir = plugins.dirOf(id);   // by manifest id — folder name may differ
         const manFile = dir && path.join(dir, "plugin.json");
-        if (!dir || !fs.existsSync(manFile)) throw new Error("ไม่พบ plugin");
+        if (!dir || !fs.existsSync(manFile)) throw new Error("plugin not found");
         let man = {}; try { man = JSON.parse(fs.readFileSync(manFile, "utf8")); } catch {}
-        if (man.core) throw new Error("plugin หลักอัปเดตผ่านตัวแอป ไม่ใช่ที่นี่");
-        if (!fs.existsSync(path.join(dir, ".git"))) throw new Error("plugin นี้ไม่ได้ติดตั้งจาก git — อัปเดตอัตโนมัติไม่ได้");
+        if (man.core) throw new Error("core plugins update with the app, not here");
+        if (!fs.existsSync(path.join(dir, ".git"))) throw new Error("this plugin was not installed from git — it cannot auto-update");
         const fail = (m) => { res.writeHead(400, { "content-type": "text/plain; charset=utf-8" }); res.end(m); };
         const opt = { cwd: dir, timeout: 60000 };
         execFile("git", ["rev-parse", "--is-shallow-repository"], opt, (e0, sh) => {
           if (e0) return fail("git error: " + e0.message);
           // Full clone = a dev's own working repo → auto-update is disabled so a
           // fetch+reset can never throw away unpushed commits. (Hub installs are shallow.)
-          if (String(sh).trim() !== "true") return fail("plugin นี้เป็น repo ที่พัฒนาเอง (full clone) — ปิดอัปเดตอัตโนมัติไว้กันงานหาย");
+          if (String(sh).trim() !== "true") return fail("this plugin is a full clone you develop yourself — auto-update is off so your work is never lost");
           execFile("git", ["status", "--porcelain"], opt, (e1, so) => {
             if (e1) return fail("git error: " + e1.message);
-            if (String(so).trim()) return fail("มีไฟล์ที่ยังไม่ commit ใน plugin นี้ — ไม่อัปเดตทับ (กันงานหาย)");
+            if (String(so).trim()) return fail("this plugin has uncommitted files — not overwriting them (so your work is never lost)");
             execFile("git", ["fetch", "--depth", "1", "origin", "HEAD"], opt, (e2) => {
-              if (e2) return fail("fetch ไม่สำเร็จ: " + e2.message);
+              if (e2) return fail("fetch failed: " + e2.message);
               execFile("git", ["reset", "--hard", "FETCH_HEAD"], opt, (e3) => {
-                if (e3) return fail("update ไม่สำเร็จ: " + e3.message);
+                if (e3) return fail("update failed: " + e3.message);
                 plugins.load();
                 broadcast({ type: "plugins.changed" }, false);
                 let v = "?"; try { v = JSON.parse(fs.readFileSync(manFile, "utf8")).version || "?"; } catch {}
@@ -6667,7 +7010,7 @@ end tell`;
         const { name } = JSON.parse(body);
         const val = (reg.apiKeys || {})[name];
         if (!val) { res.writeHead(200, { "content-type": "application/json" });
-          return res.end(JSON.stringify({ ok: false, msg: "ยังไม่ได้ตั้ง key" })); }
+          return res.end(JSON.stringify({ ok: false, msg: "no key set yet" })); }
         const done = (ok, msg) => { res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
           res.end(JSON.stringify({ ok, msg })); };
         const https = require("https");
@@ -6675,7 +7018,7 @@ end tell`;
           const rq = https.request({ method: "GET", host: "api.openai.com", path: "/v1/models",
             headers: { authorization: "Bearer " + val } }, (rs) => {
             rs.resume();
-            done(rs.statusCode === 200, rs.statusCode === 200 ? "ใช้งานได้ ✓" : "key ไม่ผ่าน (HTTP " + rs.statusCode + ")");
+            done(rs.statusCode === 200, rs.statusCode === 200 ? "working ✓" : "key rejected (HTTP " + rs.statusCode + ")");
           });
           rq.setTimeout(12000, () => rq.destroy(new Error("timeout")));
           rq.on("error", (e) => done(false, e.message));
@@ -6684,12 +7027,12 @@ end tell`;
           const rq = https.request({ method: "GET", host: "generativelanguage.googleapis.com",
             path: "/v1beta/models?key=" + val }, (rs) => {
             rs.resume();
-            done(rs.statusCode === 200, rs.statusCode === 200 ? "ใช้งานได้ ✓" : "key ไม่ผ่าน (HTTP " + rs.statusCode + ")");
+            done(rs.statusCode === 200, rs.statusCode === 200 ? "working ✓" : "key rejected (HTTP " + rs.statusCode + ")");
           });
           rq.setTimeout(12000, () => rq.destroy(new Error("timeout")));
           rq.on("error", (e) => done(false, e.message));
           rq.end();
-        } else done(true, "ตั้งค่าแล้ว");
+        } else done(true, "saved");
       } catch (e) { res.writeHead(400); res.end(String(e.message)); }
     });
 
@@ -6769,6 +7112,10 @@ end tell`;
     // Messenger (Meta Graph) webhook — GET verifies, POST delivers.
     if (req.method === "GET") channels.messengerWebhook(req, res, null);
     else readBodyRaw(req, (raw) => channels.messengerWebhook(req, res, raw));
+
+  } else if (req.method === "POST" && req.url.split("?")[0] === "/channels/feishu/webhook") {
+    // Feishu / Lark event subscription (public HTTPS tunnel; same as LINE).
+    readBodyRaw(req, (raw) => channels.feishuWebhook(req, res, raw));
 
   } else if (req.method === "POST" && req.url === "/registry/heartbeat") {
     // Director overview cadence: 0 = off, otherwise minutes between passes.
@@ -6941,6 +7288,23 @@ end tell`;
       }
     });
 
+  } else if (req.method === "POST" && req.url === "/registry/devmode") {
+    // 🛠 Dev Mode: show detailed panels, scroll bars, verbose logging for debugging.
+    // Owner-only, opt-in, default off.
+    if (!req.headers["x-bagidea-ui"]) { res.writeHead(403); return res.end("human UI only"); }
+    readBody(req, (body) => {
+      try {
+        reg.devMode = !!JSON.parse(body).enabled;
+        saveReg();
+        pushRoster();
+        res.writeHead(200);
+        res.end("ok");
+      } catch {
+        res.writeHead(400);
+        res.end("bad json");
+      }
+    });
+
   } else if (req.method === "POST" && req.url === "/registry/autoskills") {
     readBody(req, (body) => {
       try {
@@ -6973,23 +7337,53 @@ end tell`;
       }
     });
 
-  } else if (req.method === "POST" && req.url === "/assist/prompt") {
-    // ✨ Persona copilot: the owner types a one-line brief ("UI designer who
-    // sweats microcopy") and a quick claude call drafts the whole persona —
-    // AND picks the skills + tools that fit the role from what's available.
-    readBody(req, async (body) => {
+  } else if (req.method === "GET" && (req.url === "/copilot/settings" || req.url.startsWith("/copilot/settings?"))) {
+    // 🧠 Shino copilot brain (daemon/copilot.js): what the owner picked ({ provider, model },
+    // "" = follow the Director), the effective brain, the Director, and the providers a
+    // picker can offer — claude · local (● running + served models, fallback.js's probe) ·
+    // cloud / custom that hold a credential. Read-only; never carries a key.
+    shinoCopilot.settings().then((out) => {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify(out));
+    }).catch((e) => { try { res.writeHead(500); res.end(String((e && e.message) || e)); } catch {} });
+
+  } else if (req.method === "POST" && req.url === "/copilot/settings") {
+    // Owner-only: picks the copilot brain — and a model id that can end up on a
+    // `claude --model` command line — so it is validated like the fallback brain.
+    // provider "" / "director" = follow the Director. Every open picker hears copilot.settings.
+    if (!req.headers["x-bagidea-ui"]) { res.writeHead(403); return res.end("human UI only"); }
+    readBody(req, (body) => {
+      let out, code = 200;
       try {
-        const { name = "Agent", role = "Specialist", brief = "" } = JSON.parse(body);
-        const skillMenu = Object.entries(reg.skills)
-          .map(([id, s]) => `  ${id}: ${s.description || s.name || id}`).join("\n");
-        const toolMenu = Object.entries(BUILTIN_TOOLS)
+        const b = JSON.parse(body || "{}") || {};
+        out = { ok: true, effective: shinoCopilot.setBrain(b.provider, b.model) };
+      } catch (e) { code = 400; out = { ok: false, error: { code: "INVALID", message: String((e && e.message) || e) } }; }
+      res.writeHead(code, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(out));
+    });
+
+  } else if (req.method === "POST" && req.url === "/assist/prompt") {
+    if (!req.headers["x-bagidea-ui"]) { res.writeHead(403); return res.end("human UI only — copilot jobs are the owner's"); }
+    // ✨ Persona copilot: the owner types a one-line brief ("UI designer who
+    // sweats microcopy") and the Director drafts the whole persona — AND picks the
+    // skills + tools that fit the role from what's available. One-shot through the Shino
+    // copilot on the brain the owner picked (reg.copilot; "" = the Director's own).
+    // → the persona fields + brain; failure → 502 { ok:false, error:{ code, message }, brain }.
+    readBody(req, async (body) => {
+      const send = (code, o) => { try { res.writeHead(code, { "content-type": "application/json; charset=utf-8" }); res.end(JSON.stringify(o)); } catch {} };
+      let b;
+      try { b = JSON.parse(body || "{}") || {}; } catch { return send(400, { ok: false, error: { code: "INVALID", message: "bad json" } }); }
+      try {
+        const { name = "Agent", role = "Specialist", brief = "" } = b;
+        const skillMenu = Object.entries(reg.skills || {})
+          .map(([id, s]) => `  ${id}: ${String((s && (s.description || s.name)) || id).replace(/\s+/g, " ").slice(0, 200)}`).join("\n");
+        const toolMenu = Object.entries(BUILTIN_TOOLS_EN)
           .map(([id, d]) => `  ${id}: ${d}`).join("\n");
-        const skillIds = Object.keys(reg.skills);
+        const skillIds = Object.keys(reg.skills || {});
         const toolIds = Object.keys(BUILTIN_TOOLS);
-        // Draft with the Director's (main agent's) brain — predictable, and it
-        // works for an office with no Claude key (whatever provider the Director runs).
-        const director = (reg.agents || {}).main;
-        const draft = await claudeText(
+        const r = await shinoCopilot.run({ job: "persona", json: true, maxTokens: 4096, timeoutMs: 180000, localTimeoutMs: 300000,
+          track: { title: "✨ copilot · persona — " + String(name).replace(/\s+/g, " ").slice(0, 40) },
+          prompt:
           `Design a complete persona for an AI agent in a software office, and ` +
           `pick the skills + tools that fit its job.\n` +
           `Agent name: ${name}\nJob title: ${role}\nOwner's brief: ${brief}\n\n` +
@@ -7000,25 +7394,30 @@ end tell`;
           `{"prompt":"core mission & identity, second person, 3-6 sentences",` +
           `"expertise":"bullet-ish lines: concrete skills, tools, domains they own",` +
           `"personality":"tone of voice, character quirks, how they talk",` +
-          `"language":"primary reply language, e.g. ไทย / English / ตามผู้ใช้",` +
+          `"language":"primary reply language, e.g. English / Thai / match the user",` +
           `"rules":"3-6 imperative work rules (do/don't), one per line",` +
           `"skills":["skill-id", ...],` +
           `"tools":["ToolName", ...]}\n` +
           `Every field must genuinely reflect the brief. skills/tools MUST be chosen ` +
           `ONLY from the lists above (exact ids/names). Match the brief's language ` +
-          `(Thai brief → Thai text fields; skill ids and tool names stay verbatim).`,
-          { provider: director && director.provider, model: director && director.model });
-        let out = { prompt: draft };
-        const m = draft.match(/\{[\s\S]*\}/);
-        if (m) try { out = JSON.parse(m[0]); } catch {}
+          `(Thai brief → Thai text fields; skill ids and tool names stay verbatim).` });
+        const out = r.ok && r.json && !Array.isArray(r.json) ? { ...r.json } : null;
+        if (!out) {
+          const error = r.error || { code: "BAD_JSON", message: r.brain.label + " did not reply with readable persona JSON" };
+          return send(502, { ok: false, error, brain: r.brain, ...(r.text ? { text: String(r.text).slice(0, 4000) } : {}) });
+        }
+        // Text fields go straight into the editor's text boxes: a list becomes lines.
+        for (const k of ["prompt", "expertise", "personality", "language", "rules"]) {
+          const v = out[k];
+          if (Array.isArray(v)) out[k] = v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join("\n");
+          else if (v != null && typeof v !== "string") out[k] = typeof v === "object" ? JSON.stringify(v) : String(v);
+        }
         // Keep only ids/names that actually exist — never invent capabilities.
         if (Array.isArray(out.skills)) out.skills = out.skills.filter((s) => skillIds.includes(s));
         if (Array.isArray(out.tools)) out.tools = out.tools.filter((t) => toolIds.includes(t));
-        res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify(out));
+        send(200, { ...out, ok: true, brain: r.brain });
       } catch (e) {
-        res.writeHead(500);
-        res.end(String(e.message));
+        send(500, { ok: false, error: { code: "UPSTREAM", message: String((e && e.message) || e) }, brain: null });
       }
     });
 
@@ -7052,7 +7451,7 @@ end tell`;
         const idx = Math.max(0, parseInt(p.index, 10) || 0);
         reg.monitor = idx;
         saveReg();
-        fs.writeFileSync(path.join(__dirname, "monitor.txt"), String(idx));
+        fs.writeFileSync(path.join(STATE_DIR, "monitor.txt"), String(idx));
         broadcast({ type: "ui.monitor", index: idx }, false);
         res.writeHead(200); res.end("ok");
         // Give the response a beat to flush, then relaunch the stack.
@@ -7072,7 +7471,7 @@ end tell`;
     readBody(req, (body) => {
       try {
         const n = Math.max(1, parseInt(JSON.parse(body || "{}").count, 10) || 1);
-        fs.writeFileSync(path.join(__dirname, "monitors.txt"), String(n));
+        fs.writeFileSync(path.join(STATE_DIR, "monitors.txt"), String(n));
         broadcast({ type: "ui.monitors", count: n }, false);
         res.writeHead(200); res.end("ok");
       } catch { res.writeHead(400); res.end("bad json"); }
@@ -7132,55 +7531,72 @@ end tell`;
     } catch {} res.writeHead(200); res.end("ok"); });
 
   } else if (req.method === "POST" && req.url === "/workflows/analyze") {
+    if (!req.headers["x-bagidea-ui"]) { res.writeHead(403); return res.end("human UI only — copilot jobs are the owner's"); }
     // The Director reads the human-language workflow and returns a plan (which
     // skills/tools/agents/permissions it needs). P1: plan only, never auto-runs.
-    readBody(req, (body) => { try {
-      const w = JSON.parse(body || "{}");
-      queueDirectorTurn((release) => {
-        runClaude("main", WORKFLOW_ANALYZE_PROMPT + "\n\n" + workflowToText(w), {
-          logPrompt: "🔀 วิเคราะห์ workflow: " + (w.name || ""),
-          onDone: (out, ok) => {
-            release();
-            res.writeHead(200, { "content-type": "application/json" });
-            res.end(JSON.stringify({ ok: !!ok, analysis: ok && out ? out : "วิเคราะห์ไม่สำเร็จ ลองใหม่อีกครั้ง" }));
-          },
-        });
-      });
-    } catch (e) { res.writeHead(400); res.end(String(e.message)); } });
+    // One-shot Shino copilot call (no longer a queued Director turn) with the office
+    // context in the prompt, so the plan names REAL agents, skills and tools.
+    // → { ok, analysis, brain }; failure → 502 { ok:false, error, brain, analysis:<Thai reason> }.
+    readBody(req, async (body) => {
+      const send = (code, o) => { try { res.writeHead(code, { "content-type": "application/json; charset=utf-8" }); res.end(JSON.stringify(o)); } catch {} };
+      let w, prompt;
+      try {
+        w = JSON.parse(body || "{}");
+        if (!w || typeof w !== "object" || Array.isArray(w)) throw new Error("bad workflow");
+        prompt = WORKFLOW_ANALYZE_PROMPT + "\n" +
+          "When you name an agent / skill / tool, use ONLY the real ids from the OFFICE CONTEXT below — if nothing fits yet, propose a new one (name + what it does)\n\n" +
+          shinoCopilot.officeContext(reg, { tools: Object.keys(BUILTIN_TOOLS) }) + "\n\n" + workflowToText(w);
+      } catch (e) { res.writeHead(400); return res.end(String(e.message)); }
+      try {
+        const r = await shinoCopilot.run({ job: "workflow-analyze", prompt, maxTokens: 4096, timeoutMs: 240000, localTimeoutMs: 360000,
+          track: { title: "🔍 copilot · analyze workflow — " + String(w.name || "").replace(/\s+/g, " ").slice(0, 40) } });
+        if (r.ok && r.text) return send(200, { ok: true, analysis: r.text, brain: r.brain });
+        const error = r.error || { code: "EMPTY", message: "analysis failed" };
+        send(502, { ok: false, analysis: "Analysis failed — " + error.message, error, brain: r.brain });
+      } catch (e) {
+        send(500, { ok: false, analysis: "Analysis failed — try again", error: { code: "UPSTREAM", message: String((e && e.message) || e) }, brain: null });
+      }
+    });
 
   } else if (req.method === "POST" && req.url === "/workflows/draft") {
+    if (!req.headers["x-bagidea-ui"]) { res.writeHead(403); return res.end("human UI only — copilot jobs are the owner's"); }
     // 🪄 Director drafts a workflow from a plain-language goal → returns Builder nodes
-    // the owner can edit. (Approach C — the reverse of analyze.)
-    readBody(req, (body) => { try {
-      const goal = String(JSON.parse(body || "{}").goal || "").slice(0, 800);
+    // the owner can edit. (Approach C — the reverse of analyze.) One-shot Shino copilot
+    // call on the owner's copilot brain — no longer a queued Director turn.
+    // → { ok, workflow, brain }; failure → 502 { ok:false, workflow:null, error, brain }.
+    readBody(req, async (body) => {
+      const send = (code, o) => { try { res.writeHead(code, { "content-type": "application/json; charset=utf-8" }); res.end(JSON.stringify(o)); } catch {} };
+      let goal;
+      try { goal = String((JSON.parse(body || "{}") || {}).goal || "").slice(0, 800); }
+      catch (e) { res.writeHead(400); return res.end(String(e.message)); }
       if (!goal.trim()) { res.writeHead(400); return res.end('{"ok":false}'); }
-      queueDirectorTurn((release) => {
-        runClaude("main",
+      try {
+        const r = await shinoCopilot.run({ job: "workflow-draft", json: true, maxTokens: 4096, timeoutMs: 150000, localTimeoutMs: 300000,
+          track: { title: "🪄 copilot · draft workflow — " + goal.replace(/\s+/g, " ").slice(0, 40) },
+          prompt:
           `Draft a workflow for this goal:\n"""${goal}"""\n\n` +
           `Reply with ONLY a JSON object, no prose: ` +
           `{"name":"<short title>","steps":["<step 1>","<step 2>", ...]}. ` +
-          `3–8 short imperative steps in order, in the language of the goal.`,
-          { noSub: true, logPrompt: "🪄 ร่าง workflow: " + goal.slice(0, 40),
-            onDone: (out, ok) => {
-              release();
-              let wf = null;
-              try {
-                const m = String(out || "").match(/\{[\s\S]*\}/);
-                const j = m ? JSON.parse(m[0]) : null;
-                if (j && Array.isArray(j.steps) && j.steps.length)
-                  wf = buildWorkflowFromSteps(j.name || goal.slice(0, 40), j.steps);
-              } catch {}
-              // Fallback: treat non-empty reply lines as steps so we never come back empty.
-              if (!wf && ok && out) {
-                const lines = String(out).split("\n").map((l) => l.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, "").trim()).filter(Boolean);
-                if (lines.length) wf = buildWorkflowFromSteps(goal.slice(0, 40), lines.slice(0, 8));
-              }
-              res.writeHead(200, { "content-type": "application/json" });
-              res.end(JSON.stringify({ ok: !!wf, workflow: wf }));
-            },
-          });
-      });
-    } catch (e) { res.writeHead(400); res.end(String(e.message)); } });
+          `3–8 short imperative steps in order, in the language of the goal.` });
+        let wf = null;
+        const j = r.ok ? r.json : null;
+        const steps = Array.isArray(j) ? j : j && Array.isArray(j.steps) ? j.steps : [];
+        const clean = steps.map((x) => (typeof x === "string" ? x
+          : x && typeof x === "object" ? String(x.text || x.step || x.title || x.name || x.action || "") : String(x == null ? "" : x)))
+          .filter((x) => x.trim());
+        if (clean.length) wf = buildWorkflowFromSteps((j && !Array.isArray(j) && j.name) || goal.slice(0, 40), clean);
+        // Fallback: treat non-empty reply lines as steps so we never come back empty.
+        if (!wf && r.text && (r.ok || (r.error && r.error.code === "BAD_JSON"))) {
+          const lines = String(r.text).split("\n").map((l) => l.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, "").trim())
+            .filter((l) => l && !/^[\s[\]{}",:`]*$/.test(l));
+          if (lines.length) wf = buildWorkflowFromSteps(goal.slice(0, 40), lines.slice(0, 8));
+        }
+        if (wf) return send(200, { ok: true, workflow: wf, brain: r.brain });
+        send(502, { ok: false, workflow: null, error: r.error || { code: "EMPTY", message: "draft failed" }, brain: r.brain });
+      } catch (e) {
+        send(500, { ok: false, workflow: null, error: { code: "UPSTREAM", message: String((e && e.message) || e) }, brain: null });
+      }
+    });
 
   } else if (req.method === "POST" && req.url === "/workflows/run") {
     // Run it NOW through the engine: each node executes on its own, in parallel
@@ -7645,7 +8061,7 @@ end tell`;
     const L = String((req.url.split("?")[1] || "").replace(/^lang=/, "")).toLowerCase();
     let map = {};
     if (L && L !== "th" && /^[a-z]{2}$/.test(L)) {
-      try { map = JSON.parse(fs.readFileSync(path.join(__dirname, "i18n", L + ".json"), "utf8")); } catch {}
+      try { map = JSON.parse(fs.readFileSync(path.join(STATE_DIR, "i18n", L + ".json"), "utf8")); } catch {}
     }
     res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
     res.end(JSON.stringify({ map }));
@@ -7660,7 +8076,7 @@ end tell`;
         const { lang, strings } = JSON.parse(body);
         const L = String(lang || "").toLowerCase();
         if (!L || L === "th" || !Array.isArray(strings)) { res.writeHead(400); return res.end("bad"); }
-        const dir = path.join(__dirname, "i18n");
+        const dir = path.join(STATE_DIR, "i18n");
         fs.mkdirSync(dir, { recursive: true });
         const file = path.join(dir, L + ".json");
         let cache = {};
@@ -7685,7 +8101,7 @@ end tell`;
         const langName = { en: "English", zh: "Simplified Chinese", ja: "Japanese",
           ko: "Korean", es: "Spanish", fr: "French", de: "German", hi: "Hindi",
           ar: "Arabic", pt: "Portuguese", ru: "Russian", id: "Indonesian",
-          vi: "Vietnamese" }[L] || L;
+          vi: "Vietnamese", it: "Italian" }[L] || L;
         // batch in chunks to keep prompts sane
         const chunks = [];
         for (let i = 0; i < missing.length; i += 60) chunks.push(missing.slice(i, i + 60));
@@ -7762,19 +8178,35 @@ end tell`;
       } catch { res.writeHead(400); res.end("bad json"); }
     });
 
+  } else if (req.method === "GET" && req.url === "/registry/local-status") {
+    // 🛟 Are the in-machine brains (Ollama :11434 / LM Studio :1234, or
+    // providerConfig[id].baseUrl) up right now, and which models do they serve? Parallel
+    // GET <base>/models probes, 1.5 s timeout, cached 3 s. Read-only (the fallback-brain
+    // picker shows ● running / ○ not running and offers the live model ids).
+    fallbackBrain.localStatus(reg).then((out) => {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify(out));
+    }).catch((e) => {
+      try { res.writeHead(500); res.end(String((e && e.message) || e)); } catch {}
+    });
+
   } else if (req.method === "POST" && req.url === "/registry/fallback") {
     // OPT-IN office-wide emergency fallback brain: which backend a sustainedly-overloaded
-    // agent is re-run on. Empty / "none" clears it (feature off). Only a known builtin or a
+    // agent is re-run on. Empty / "none" clears it (feature off). Only a known builtin, a
+    // local id (ollama / lmstudio) or a
     // configured custom provider is accepted — so a typo can't silently disable failover.
+    // Owner-only: it picks a brain AND a model id that ends up on the agent's command line.
+    if (!req.headers["x-bagidea-ui"]) { res.writeHead(403); return res.end("human UI only"); }
     readBody(req, (body) => {
       try {
         const b = JSON.parse(body);
         const p = String(b.provider || "").trim();
         if (!p || p === "none") { reg.fallbackProvider = ""; reg.fallbackModel = ""; }
         else {
-          if (!providers.PROVIDERS[p] && !((reg.providerConfig || {})[p])) throw new Error("unknown provider");
+          if (!fallbackBrain.validFallbackProvider(p, reg, providers.PROVIDERS)) throw new Error("unknown provider");
+          const model = fallbackBrain.cleanFallbackModel(b.model);
           reg.fallbackProvider = p;
-          reg.fallbackModel = String(b.model || "").slice(0, 60);
+          reg.fallbackModel = model;
         }
         saveReg();
         res.writeHead(200); res.end("ok");
@@ -7793,7 +8225,7 @@ end tell`;
       try {
         const { text, preset, agent, intro } = JSON.parse(body);
         const pid = preset || (reg.agents[agent] && reg.agents[agent].voice);
-        if (!pid) throw new Error("agent นี้ยังไม่ได้ตั้งเสียง");
+        if (!pid) throw new Error("this agent has no voice set");
         const say = intro ? voiceIntro(pid, reg.lang || "en") : text;
         if (!say) throw new Error("no text");
         ttsSpeak(pid, say).then((wav) => {
@@ -7821,11 +8253,11 @@ end tell`;
     readBodyRaw(req, (buf) => {
       if (!buf || buf.length < 4000) {
         res.writeHead(400, { "content-type": "text/plain; charset=utf-8" });
-        return res.end("เสียงสั้นเกินไป — กดค้างแล้วพูดให้จบก่อนปล่อย");
+        return res.end("Recording too short — hold the button and finish speaking before releasing");
       }
       if (buf.length > 24 * 1024 * 1024) {
         res.writeHead(413, { "content-type": "text/plain; charset=utf-8" });
-        return res.end("คลิปยาวเกินไป (จำกัด ~60 วินาที)");
+        return res.end("Clip too long (limit ~60 seconds)");
       }
       voiceTranscribe(buf).then((text) => {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
@@ -7967,7 +8399,7 @@ function handleLive(req, sock) {
     "Connection: Upgrade\r\nSec-WebSocket-Accept: " + wsAccept(key) + "\r\n\r\n");
   const toClient = (obj) => { try { sock.write(wsFrame(JSON.stringify(obj))); } catch {} };
   const gm = (reg.apiKeys || {}).GEMINI_API_KEY;
-  if (!gm) { toClient({ type: "error", text: "ต้องมี GEMINI_API_KEY (⚙ CONNECT) สำหรับ realtime" }); return; }
+  if (!gm) { toClient({ type: "error", text: "GEMINI_API_KEY (⚙ CONNECT) is required for realtime" }); return; }
 
   // Calling is for the MAIN agent only — it speaks for the whole office. Use the
   // voice the owner assigned to main; if none, fall back to a default preset.
@@ -7991,8 +8423,8 @@ function handleLive(req, sock) {
     if (callEnded || !callStart) return;
     callEnded = true;
     const s = Math.round((Date.now() - callStart) / 1000);
-    const dur = s >= 60 ? `${Math.floor(s / 60)} นาที ${s % 60} วิ` : `${s} วิ`;
-    logCall(`📞 คุยสายเสียงกับ ${a.name || "ผู้ช่วย"} · ${callStartStr} · นาน ${dur}`);
+    const dur = s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
+    logCall(`📞 Voice call with ${a.name || "assistant"} · ${callStartStr} · ${dur}`);
   };
 
   const gemini = require("./channels").wsConnect(
@@ -8130,6 +8562,7 @@ catch (e) { console.error("[startup] wireWorkspaceSettings failed:", e && e.mess
 ensureOnboarded();
 server.listen(OEP_PORT, "127.0.0.1", () => {
   console.log(`[oep] http+ws listening :${OEP_PORT}`);
+  sweepToolDetails();   // this process owns the office now
   // Fresh boot ⇒ nothing is running (runChildren starts empty). A task.started left
   // dangling in the journal by the previous (killed) run would otherwise REPLAY on the
   // next client connect and pin agents as "working" forever. Journal a reset so it
