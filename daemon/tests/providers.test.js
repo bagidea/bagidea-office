@@ -102,6 +102,14 @@ test("Atlas Cloud routes to the built-in proxy", () => {
   assert.deepStrictEqual(r.modelArgs, ["--model", "deepseek-ai/deepseek-v4-flash"]);
 });
 
+test("Atlara routes to the built-in proxy", () => {
+  const reg = { providerConfig: { atlara: { token: "atlara-key" } } };
+  const r = resolve("atlara", "DeepSeek-V4.1-Flash", reg, { proxyBase: "http://127.0.0.1:8787" });
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.env.ANTHROPIC_BASE_URL, "http://127.0.0.1:8787/proxy/atlara");
+  assert.deepStrictEqual(r.modelArgs, ["--model", "DeepSeek-V4.1-Flash"]);
+});
+
 test("custom anthropic-kind provider routes direct from providerConfig", () => {
   const reg = { providerConfig: { acme: { kind: "anthropic", baseUrl: "https://acme.ai/anthropic", token: "k", model: "acme-1" } } };
   const r = resolve("acme", "", reg, { proxyBase: "http://127.0.0.1:8787" });

@@ -254,6 +254,14 @@ test("upstreamFor: Atlas Cloud uses its API endpoint and provider token", () => 
   assert.strictEqual(u.fallbackModel, "deepseek-ai/deepseek-v4-flash");
 });
 
+test("upstreamFor: Atlara uses its API endpoint and provider token", () => {
+  const u = upstreamFor("atlara", { providerConfig: { atlara: { token: "atlara-key" } } });
+  assert.strictEqual(u.chat, "https://api.atlara.ai/v1/chat/completions");
+  assert.strictEqual(u.models, "https://api.atlara.ai/v1/models");
+  assert.strictEqual(u.key, "atlara-key");
+  assert.strictEqual(u.fallbackModel, "DeepSeek-V4.1-Flash");
+});
+
 test("upstreamFor: custom provider uses providerConfig baseUrl + token", () => {
   const u = upstreamFor("foo", { providerConfig: { foo: { baseUrl: "https://foo.ai/v1", token: "k" } } });
   assert.strictEqual(u.chat, "https://foo.ai/v1/chat/completions");
