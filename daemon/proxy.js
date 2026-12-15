@@ -30,6 +30,8 @@ const UPSTREAM = {
             fallbackModel: "gpt-4o-mini" },
   atlascloud: { url: "https://api.atlascloud.ai/v1/chat/completions",
                 fallbackModel: "deepseek-ai/deepseek-v4-flash" },
+  atlara: { url: "https://api.atlara.ai/v1/chat/completions",
+            fallbackModel: "DeepSeek-V4.1-Flash" },
   gemini: { url: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
             key: "GEMINI_API_KEY", fallbackModel: "gemini-2.5-flash" },
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", fallbackModel: "" },
