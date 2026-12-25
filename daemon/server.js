@@ -1348,7 +1348,7 @@ const COST_RATES = {
   gemini_transcribe_each: 0.002,     // Gemini STT fallback, per clip (~30s)
   openai_whisper_each:    0.003,     // OpenAI Whisper, per clip (~30s @ $0.006/min)
   openai_image_each:      0.04,      // OpenAI image, per image
-  gemini_video_each:      2.00,      // Veo, per clip — an order of magnitude
+  gemini_video_each:      0.70,      // Gemini Omni, per 10 s clip — an order of magnitude
                                      // above everything else here, which is why
                                      // the Studio says the price before you press
 };

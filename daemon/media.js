@@ -33,6 +33,8 @@ function req(opts, body, timeout) {
       const chunks = [];
       rs.on("data", (c) => chunks.push(c));
       rs.on("end", () => resolve({ status: rs.statusCode, buf: Buffer.concat(chunks) }));
+      // Cut off halfway there is no "end", and without this nobody ever hears.
+      rs.on("error", reject);
     });
     r.setTimeout(timeout || IMAGE_TIMEOUT, () => r.destroy(new Error("timed out after " + ((timeout || IMAGE_TIMEOUT) / 1000) + "s")));
     r.on("error", reject);
@@ -140,26 +142,26 @@ async function edit(file, prompt, ctx) {
 function videoStart(prompt, ctx, opts = {}) {
   const { keys = {} } = ctx;
   if (!keys.GEMINI_API_KEY) return Promise.reject(new Error("video needs GEMINI_API_KEY (⚙ CONNECT)"));
-  const model = String(opts.model || "veo-3.0-generate-001");
-  const instance = { prompt: String(prompt || "").slice(0, 2000) };
+  const model = String(opts.model || "gemini-omni-1.2-flash");
+  const ask = { model, background: true,
+    input: [{ type: "text", text: String(prompt || "").slice(0, 2000) }],
+    // Ten seconds is the model's own default. Said here, a length in the prompt
+    // cannot make the clip cost more than the button says.
+    response_format: { type: "video", aspect_ratio: opts.aspectRatio || "16:9", duration: "10s" } };
   if (opts.image) {
     // image → video: the still is the first frame.
     const data = fs.readFileSync(opts.image);
-    instance.image = {
-      bytesBase64Encoded: data.toString("base64"),
-      mimeType: MIME[path.extname(opts.image).toLowerCase()] || "image/png",
-    };
+    ask.input.unshift({ type: "image", data: data.toString("base64"),
+      mime_type: MIME[path.extname(opts.image).toLowerCase()] || "image/png" });
+    ask.generation_config = { video_config: { task: "image_to_video" } };
   }
-  const body = JSON.stringify({
-    instances: [instance],
-    parameters: { aspectRatio: opts.aspectRatio || "16:9" },
-  });
+  const body = JSON.stringify(ask);
   return req({ method: "POST", host: GEMINI_HOST,
-    path: "/v1beta/models/" + model + ":predictLongRunning?key=" + keys.GEMINI_API_KEY,
+    path: "/v1beta/interactions?key=" + keys.GEMINI_API_KEY,
     headers: { "content-type": "application/json", "content-length": Buffer.byteLength(body) } }, body)
     .then(({ buf }) => {
       const j = asJson(buf);
-      if (j && j.name) return { op: j.name, model };
+      if (j && j.id) return { op: "interactions/" + j.id, model };
       throw new Error(apiError(j, "the video request was not accepted"));
     });
 }
@@ -167,25 +169,40 @@ function videoStart(prompt, ctx, opts = {}) {
 // One poll. Returns { done:false } or { done:true, ...file } or throws.
 async function videoPoll(op, ctx) {
   const { keys = {}, uploads, onCost } = ctx;
-  const { buf } = await req({ method: "GET", host: GEMINI_HOST,
-    path: "/v1beta/" + String(op).replace(/^\/+/, "") + "?key=" + keys.GEMINI_API_KEY }, null, 60000);
-  const j = asJson(buf);
-  if (!j) throw new Error("could not read the operation status");
-  if (j.error) throw new Error(apiError(j, "video generation failed"));
-  if (!j.done) return { done: false };
-  const resp = j.response || {};
-  const sample = (resp.generateVideoResponse && resp.generateVideoResponse.generatedSamples &&
-    resp.generateVideoResponse.generatedSamples[0]) ||
-    (resp.generatedSamples && resp.generatedSamples[0]);
-  const uri = sample && sample.video && (sample.video.uri || sample.video.url);
-  if (!uri) throw new Error("the operation finished without a video — " +
-    JSON.stringify(resp).slice(0, 300));
-  // The file lives behind the same key.
-  const u = new URL(uri.includes("key=") ? uri : uri + (uri.includes("?") ? "&" : "?") + "key=" + keys.GEMINI_API_KEY);
-  const got = await req({ method: "GET", host: u.host, path: u.pathname + u.search }, null, 300000);
-  if (got.status !== 200) throw new Error("could not download the video (" + got.status + ")");
+  // A throw is the end: the caller lets go of the operation name, and with it of
+  // a clip that is paid for. So only an answer about the clip throws. A dropped
+  // connection, a 429 or a 5xx is not one: { done:false, why }, and ask again.
+  // Any other 4xx is: it would be the same at every look.
+  let st, j;
+  try {
+    st = await req({ method: "GET", host: GEMINI_HOST,
+      path: "/v1beta/" + String(op).replace(/^\/+/, "") + "?key=" + keys.GEMINI_API_KEY }, null, 60000);
+    j = asJson(st.buf);
+  } catch (e) { return { done: false, why: e.message }; }
+  if (st.status === 429 || st.status >= 500 || (!j && st.status < 400))
+    return { done: false, why: apiError(j, "could not read the operation status (" + st.status + ")") };
+  if (st.status >= 400 || j.error) throw new Error(apiError(j, "video generation failed (" + st.status + ")"));
+  if (j.status === "in_progress" || j.status === "queued") return { done: false };
+  const out = (j.steps || []).filter((s) => s.type === "model_output").flatMap((s) => s.content || []);
+  const clip = out.find((c) => c.type === "video" && (c.data || c.uri));
+  if (!clip) {
+    const said = [...(j.errors || []).map((e) => e.message), ...out.map((c) => c.text)].filter(Boolean).join(" ");
+    throw new Error("the operation finished without a video — " + (said || j.status));
+  }
+  let mp4 = clip.data && Buffer.from(clip.data, "base64");
+  if (!mp4) {
+    // Not in the answer itself: the file lives behind the same key.
+    const u = new URL(clip.uri);
+    u.searchParams.set("key", keys.GEMINI_API_KEY);
+    const got = await req({ method: "GET", host: u.host, path: u.pathname + u.search }, null, 300000)
+      .catch((e) => ({ lost: e.message }));
+    const why = "could not download the video (" + (got.lost || got.status) + ")";
+    if (got.lost || got.status === 429 || got.status >= 500) return { done: false, why };
+    if (got.status !== 200) throw new Error(why);
+    mp4 = got.buf;
+  }
   if (onCost) onCost("gemini", "video");
-  return { done: true, ...saveFile(uploads, ".mp4", got.buf) };
+  return { done: true, ...saveFile(uploads, ".mp4", mp4) };
 }
 
 // Convenience for callers that would rather just wait.

@@ -76,7 +76,6 @@
       <select id="vdRatio">
         <option value="16:9">16:9</option>
         <option value="9:16">9:16</option>
-        <option value="1:1">1:1</option>
       </select>
       <button class="go" id="vdBtn">🎬 <span id="tVidB">สร้างวิดีโอ</span></button>
       <span class="pricetag" id="tVidPrice"></span>
@@ -110,7 +109,7 @@
       makeT: "🖼 สร้างภาพ", makeD: "พิมพ์ว่าอยากได้ภาพอะไร (ภาษาอังกฤษได้ผลดีกว่า)", makeB: "สร้าง",
       editT: "✏️ แก้ภาพเดิม", editD: "เลือกภาพจากด้านล่างก่อน แล้วบอกว่าจะแก้อะไร — ภาพเดิมไม่ถูกทับ ได้เป็นไฟล์ใหม่เสมอ", editB: "แก้",
       vidT: "🎬 ทำวิดีโอ", vidD: "ทำจากข้อความ หรือเลือกภาพด้านล่างไว้เป็นเฟรมแรกก็ได้ · ใช้เวลาหลายนาที", vidB: "สร้างวิดีโอ",
-      vidPrice: "≈ $2 ต่อคลิป",
+      vidPrice: "≈ $0.70 ต่อคลิป",
       gal: "ที่ทำไว้แล้ว", galEmpty: "ยังไม่มีอะไรเลย — ลองสร้างภาพสักอันดูก่อน",
       pickNone: "ยังไม่ได้เลือกภาพ (กดที่ภาพด้านล่าง)", pickOne: "ใช้ภาพนี้",
       working: "กำลังทำ… อาจใช้เวลาสักครู่", vidWorking: n => "กำลังสร้างวิดีโอ… " + n + " วินาทีแล้ว (ปกติ 1–3 นาที)",
@@ -123,7 +122,7 @@
       makeT: "🖼 Make a picture", makeD: "Describe what you want (English tends to work better)", makeB: "Make",
       editT: "✏️ Change a picture", editD: "Pick one below, then say what to change — the original is never overwritten, you always get a new file", editB: "Change",
       vidT: "🎬 Make a video", vidD: "From text, or pick a picture below to use as the first frame · takes several minutes", vidB: "Make video",
-      vidPrice: "≈ $2 per clip",
+      vidPrice: "≈ $0.70 per clip",
       gal: "Made so far", galEmpty: "Nothing yet — try making a picture first",
       pickNone: "No picture picked (tap one below)", pickOne: "using this one",
       working: "Working… this can take a moment", vidWorking: n => "Generating… " + n + "s so far (usually 1–3 minutes)",
@@ -239,6 +238,8 @@
         say("vdStatus", t("vidWorking")(Math.round((Date.now() - t0) / 1000)));
         const st = await callJson("/gen/video?op=" + encodeURIComponent(started.op), null, { method: "GET" });
         if (st.done) { say("vdStatus", t("done")); await refresh(); break; }
+        // This look failed, the clip did not: say so and look again.
+        if (st.why) say("vdStatus", t("vidWorking")(Math.round((Date.now() - t0) / 1000)) + " — " + st.why, "warn");
       }
     } catch (e) { say("vdStatus", t("failed") + e.message, "err"); }
     busy("vdBtn", false);

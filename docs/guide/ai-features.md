@@ -67,7 +67,7 @@ the last result while writing the next instruction.
 |---|---|
 | 🖼 **Make** | text → PNG. OpenAI first, Gemini as the fallback. |
 | ✏️ **Change** | picture + instruction → a **new** PNG. *"make the sky darker"* |
-| 🎬 **Animate** | text, or a picture as the first frame → MP4 (Veo). |
+| 🎬 **Animate** | text, or a picture as the first frame → MP4 (Gemini Omni). |
 
 Everything lands in `workspace/uploads/`, so it shows in chat and is reachable
 from any project straight away.
@@ -78,7 +78,7 @@ A few deliberate choices:
   result becomes the selection — so a second instruction refines the first
   rather than starting over.
 - **Agents can make and change pictures; only you can make video.** A clip costs
-  around **$2**, an order of magnitude more than anything else the office spends,
+  around **$0.70**, an order of magnitude more than anything else the office spends,
   so `/gen/video` requires the UI and the button says the price next to it.
 - **Video is minutes, not seconds.** The Studio starts the job, then polls and
   keeps showing how long it has been, so a slow generation never looks like a
