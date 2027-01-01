@@ -36,10 +36,12 @@ function fakeHttps() {
     req.end = () => {
       const next = replies.shift() || { status: 200, body: "{}" };
       setImmediate(() => {
+        if (next.lost) return req.emit("error", new Error(next.lost));
         const res = new EventEmitter();
         res.statusCode = next.status;
         cb(res);
         res.emit("data", Buffer.isBuffer(next.body) ? next.body : Buffer.from(String(next.body)));
+        if (next.cut) return res.emit("error", new Error(next.cut));
         res.emit("end");
       });
     };
@@ -134,15 +136,31 @@ test("edit: a missing file says which file", async () => {
 });
 
 // ── video ──────────────────────────────────────────────────────────────
-test("video: the request carries the prompt and aspect ratio", async () => {
+// What GET /v1beta/interactions/<id> answers once the clip is there.
+const finished = (content) => JSON.stringify({ id: "v1_abc", status: "completed", steps: [
+  { type: "user_input", content: [{ type: "text", text: "a lobster walking" }] },
+  { type: "model_output", content: [content] },
+] });
+const mp4B64 = Buffer.from("mp4-bytes").toString("base64");
+
+test("video: the request carries the prompt, the aspect ratio and the length that is priced", async () => {
   reset();
-  replies = [{ status: 200, body: JSON.stringify({ name: "models/veo/operations/abc" }) }];
+  replies = [{ status: 200, body: JSON.stringify({ id: "v1_abc", status: "in_progress" }) }];
   const started = await M.videoStart("a lobster walking", { keys: { GEMINI_API_KEY: "g" } }, { aspectRatio: "9:16" });
-  assert.strictEqual(started.op, "models/veo/operations/abc");
-  assert.match(sent[0].opts.path, /:predictLongRunning/);
+  assert.strictEqual(started.op, "interactions/v1_abc");
+  assert.match(sent[0].opts.path, /^\/v1beta\/interactions\?/);
   const body = JSON.parse(sent[0].body);
-  assert.strictEqual(body.instances[0].prompt, "a lobster walking");
-  assert.strictEqual(body.parameters.aspectRatio, "9:16");
+  assert.deepStrictEqual(body.input, [{ type: "text", text: "a lobster walking" }]);
+  assert.deepStrictEqual(body.response_format, { type: "video", aspect_ratio: "9:16", duration: "10s" });
+  assert.strictEqual(body.background, true, "the request would be held open for the whole generation");
+});
+
+test("video: the model is not one Google has shut down", async () => {
+  // Every Veo model in the Gemini API is: 3.0 on 30 June 2026, 3.1 on 22 October.
+  reset();
+  replies = [{ status: 200, body: JSON.stringify({ id: "v1_abc", status: "in_progress" }) }];
+  await M.videoStart("x", { keys: { GEMINI_API_KEY: "g" } });
+  assert.doesNotMatch(sent[0].opts.path + sent[0].body, /veo-/);
 });
 
 test("video: an image becomes the first frame", async () => {
@@ -150,11 +168,14 @@ test("video: an image becomes the first frame", async () => {
   const dir = tmpDir();
   const src = path.join(dir, "first.png");
   fs.writeFileSync(src, "frame-bytes");
-  replies = [{ status: 200, body: JSON.stringify({ name: "ops/1" }) }];
+  replies = [{ status: 200, body: JSON.stringify({ id: "v1_abc", status: "in_progress" }) }];
   await M.videoStart("pan left", { keys: { GEMINI_API_KEY: "g" } }, { image: src });
-  const inst = JSON.parse(sent[0].body).instances[0];
-  assert.strictEqual(Buffer.from(inst.image.bytesBase64Encoded, "base64").toString(), "frame-bytes");
-  assert.strictEqual(inst.image.mimeType, "image/png");
+  const body = JSON.parse(sent[0].body);
+  assert.strictEqual(Buffer.from(body.input[0].data, "base64").toString(), "frame-bytes");
+  assert.strictEqual(body.input[0].mime_type, "image/png");
+  assert.strictEqual(body.input[1].text, "pan left");
+  // Without it the model decides from the prompt what the picture is for.
+  assert.strictEqual(body.generation_config.video_config.task, "image_to_video");
 });
 
 test("video: a rejected request surfaces the API's own words", async () => {
@@ -172,45 +193,87 @@ test("video: without a key it says which key, before spending anything", async (
 
 test("video: an unfinished operation reports not-done rather than failing", async () => {
   reset();
-  replies = [{ status: 200, body: JSON.stringify({ done: false }) }];
-  assert.deepStrictEqual(await M.videoPoll("ops/1", { keys: { GEMINI_API_KEY: "g" } }), { done: false });
+  replies = ["queued", "in_progress"].map((status) => ({ status: 200, body: JSON.stringify({ id: "v1_abc", status }) }));
+  for (let i = 0; i < 2; i++)
+    assert.deepStrictEqual(await M.videoPoll("interactions/v1_abc", { keys: { GEMINI_API_KEY: "g" } }), { done: false });
+  assert.strictEqual(sent[0].opts.path, "/v1beta/interactions/v1_abc?key=g");
 });
 
-test("video: a finished operation downloads the file", async () => {
+test("video: a finished operation writes the file and counts the cost once", async () => {
   reset();
-  const dir = tmpDir();
-  replies = [
-    { status: 200, body: JSON.stringify({ done: true, response: { generateVideoResponse: {
-      generatedSamples: [{ video: { uri: "https://generativelanguage.googleapis.com/v1beta/files/x:download" } }] } } }) },
-    { status: 200, body: Buffer.from("mp4-bytes") },
-  ];
-  const out = await M.videoPoll("ops/1", { keys: { GEMINI_API_KEY: "g" }, uploads: dir });
+  const costs = [];
+  replies = [{ status: 200, body: finished({ type: "video", mime_type: "video/mp4", data: mp4B64 }) }];
+  const out = await M.videoPoll("interactions/v1_abc", { keys: { GEMINI_API_KEY: "g" }, uploads: tmpDir(),
+    onCost: (...c) => costs.push(c) });
   assert.strictEqual(out.done, true);
   assert.match(out.url, /\.mp4$/);
   assert.strictEqual(fs.readFileSync(out.path, "utf8"), "mp4-bytes");
-  assert.match(sent[1].opts.path, /key=g/, "the download did not carry the key");
+  assert.deepStrictEqual(costs, [["gemini", "video"]]);
+});
+
+test("video: a file that comes as an address is downloaded with the key, and asked for again when that fails", async () => {
+  reset();
+  const byAddress = finished({ type: "video", mime_type: "video/mp4",
+    uri: "https://generativelanguage.googleapis.com/v1beta/files/x:download?alt=media" });
+  replies = [
+    { status: 200, body: byAddress }, { status: 503, body: "" },
+    { status: 200, body: byAddress }, { status: 200, body: Buffer.from("mp4-bytes") },
+  ];
+  const ctx = { keys: { GEMINI_API_KEY: "g" }, uploads: tmpDir() };
+  const first = await M.videoPoll("interactions/v1_abc", ctx);
+  assert.strictEqual(first.done, false);
+  assert.match(first.why, /download the video \(503\)/);
+  const out = await M.videoPoll("interactions/v1_abc", ctx);
+  assert.strictEqual(fs.readFileSync(out.path, "utf8"), "mp4-bytes");
+  assert.strictEqual(sent[3].opts.path, "/v1beta/files/x:download?alt=media&key=g", "the download did not carry the key");
+  // A lost connection is asked again too. A file that is gone is not: the Studio would wait for ever.
+  replies = [{ status: 200, body: byAddress }, { lost: "socket hang up" }, { status: 200, body: byAddress }, { status: 404, body: "" }];
+  assert.match((await M.videoPoll("interactions/v1_abc", ctx)).why, /download the video \(socket hang up\)/);
+  await assert.rejects(() => M.videoPoll("interactions/v1_abc", ctx), /download the video \(404\)/);
+});
+
+test("video: a poll that does not get through never ends the job", async () => {
+  // The caller holds the only copy of the operation name and drops it on an
+  // error, so a blip here would cost a clip that is already paid for.
+  const ctx = { keys: { GEMINI_API_KEY: "g" }, uploads: tmpDir() };
+  for (const [blip, why] of [
+    [{ status: 503, body: JSON.stringify({ error: { message: "the service is overloaded" } }) }, /overloaded/],
+    [{ status: 429, body: JSON.stringify({ error: { message: "slow down" } }) }, /slow down/],
+    [{ status: 502, body: "<html>Bad Gateway</html>" }, /502/],
+    [{ lost: "socket hang up" }, /socket hang up/],
+    [{ status: 200, body: '{"id":"v1_abc","sta', cut: "aborted" }, /aborted/],
+  ]) {
+    reset();
+    replies = [blip, { status: 200, body: finished({ type: "video", data: mp4B64 }) }];
+    const st = await M.videoPoll("interactions/v1_abc", ctx);
+    assert.strictEqual(st.done, false);
+    assert.match(st.why, why);
+    assert.strictEqual((await M.videoPoll("interactions/v1_abc", ctx)).done, true);
+  }
 });
 
 test("video: 'done' with no video in it is an error, not a silent success", async () => {
   reset();
-  replies = [{ status: 200, body: JSON.stringify({ done: true, response: { raiFilteredReason: "blocked" } }) }];
-  await assert.rejects(() => M.videoPoll("ops/1", { keys: { GEMINI_API_KEY: "g" }, uploads: tmpDir() }),
-    /finished without a video.*blocked/s);
+  replies = [
+    { status: 200, body: finished({ type: "text", text: "blocked by the safety filter" }) },
+    { status: 200, body: JSON.stringify({ id: "v1_abc", status: "failed", errors: [{ message: "quota exceeded" }] }) },
+  ];
+  const ctx = { keys: { GEMINI_API_KEY: "g" }, uploads: tmpDir() };
+  await assert.rejects(() => M.videoPoll("interactions/v1_abc", ctx), /finished without a video.*blocked/s);
+  await assert.rejects(() => M.videoPoll("interactions/v1_abc", ctx), /finished without a video.*quota exceeded/s);
 });
 
 test("video: an operation that errored reports the reason", async () => {
   reset();
-  replies = [{ status: 200, body: JSON.stringify({ error: { message: "internal" } }) }];
-  await assert.rejects(() => M.videoPoll("ops/1", { keys: { GEMINI_API_KEY: "g" } }), /internal/);
+  replies = [{ status: 404, body: JSON.stringify({ error: { message: "no such interaction" } }) },
+    { status: 403, body: "<html>Forbidden</html>" }];
+  await assert.rejects(() => M.videoPoll("interactions/nope", { keys: { GEMINI_API_KEY: "g" } }), /no such interaction/);
+  await assert.rejects(() => M.videoPoll("interactions/nope", { keys: { GEMINI_API_KEY: "g" } }), /\(403\)/);
 });
 
 test("video: the waiting form gives up with a message that says it may still finish", async () => {
   reset();
-  replies = [
-    { status: 200, body: JSON.stringify({ name: "ops/1" }) },
-    { status: 200, body: JSON.stringify({ done: false }) },
-    { status: 200, body: JSON.stringify({ done: false }) },
-  ];
+  replies = Array(9).fill({ status: 200, body: JSON.stringify({ id: "v1_abc", status: "in_progress" }) });
   await assert.rejects(
     () => M.video("x", { keys: { GEMINI_API_KEY: "g" }, uploads: tmpDir() }, { pollMs: 5, maxMs: 10 }),
     /still generating.*may still finish/s);
